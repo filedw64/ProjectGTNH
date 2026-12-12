@@ -3,7 +3,8 @@ package moze_intel.projecte.utils;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import moze_intel.projecte.config.ProjectEConfig;
-import moze_intel.projecte.gameObjs.entity.EntityLootBall;
+	import moze_intel.projecte.gameObjs.entity.EntityLootBall;
+	import moze_intel.projecte.integration.gt.PeOreHarvestState;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFlower;
 import net.minecraft.block.IGrowable;
@@ -188,13 +189,22 @@ public final class WorldHelper
 	public static ArrayList<ItemStack> getBlockDrops(World world, EntityPlayer player, Block block, ItemStack stack, int x, int y, int z)
 	{
 		int meta = world.getBlockMetadata(x, y, z);
+		final boolean silk = EnchantmentHelper.getEnchantmentLevel(Enchantment.silkTouch.effectId, stack) > 0;
 
-		if (EnchantmentHelper.getEnchantmentLevel(Enchantment.silkTouch.effectId, stack) > 0 && block.canSilkHarvest(world, player, x, y, z, meta))
-		{
+		if (silk && block.canSilkHarvest(world, player, x, y, z, meta))
 			return Lists.newArrayList(new ItemStack(block, 1, meta));
-		}
 
-		return block.getDrops(world, x, y, z, meta, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, stack));
+		// GT 的丝触靠 harvestBlock 置位的一个 static 标志，本方法绕过了 harvestBlock，
+		// 所以这里手动把"本次要丝触"交给 GT 侧（PeOreHarvestState 由 mixin 读取）。必须 finally 复原。
+		final ItemStack previous = PeOreHarvestState.push(stack, silk);
+		try
+		{
+			return block.getDrops(world, x, y, z, meta, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, stack));
+		}
+		finally
+		{
+			PeOreHarvestState.pop(previous);
+		}
 	}
 
 	/**
@@ -511,18 +521,44 @@ public final class WorldHelper
 					if (ent instanceof EntityArrow && ent.onGround)
 						continue;
 
-					// 废弃 Vec3 对象分配，禁止火把和 SWRG 每 tick 都会执行这个操作，避免大量创建 Vec3 对象
-					final double dX = ent.posX - x;
-					final double dY = ent.posY - y;
-					final double dZ = ent.posZ - z;
-					final double distance = Math.sqrt(dX * dX + dY * dY + dZ * dZ) + 0.1D;
-
-					ent.motionX += dX / 1.5D / distance;
-					ent.motionY += dY / 1.5D / distance;
-					ent.motionZ += dZ / 1.5D / distance;
+					pushAwayFromPoint(ent, x, y, z);
 				}
 			}
 		}
+	}
+
+	/**
+	 * 同一套推力，但"推谁"由调用方决定（宝石护腿的常驻驱散要按敌对/全部生物区分）。
+	 *
+	 * <p>推力本身仍是"朝外、按距离衰减"的那一条：方向取实体到中心点的向量除以其长度加 0.1，
+	 * 再乘 1/1.5 的系数。{@code filter} 为 {@code null} 时等于"来者不拒"，但调用方仍要自己跳过
+	 * 玩家本人。</p>
+	 */
+	public static void repelEntitiesInAABB(World world, AxisAlignedBB effectBounds, double x, double y, double z, java.util.function.Predicate<Entity> filter)
+	{
+		List<Entity> list = world.getEntitiesWithinAABB(Entity.class, effectBounds);
+
+		for (int i = 0, listSize = list.size(); i < listSize; i++) {
+			Entity ent = list.get(i);
+
+			if (filter != null && !filter.test(ent))
+				continue;
+
+			pushAwayFromPoint(ent, x, y, z);
+		}
+	}
+
+	private static void pushAwayFromPoint(Entity ent, double x, double y, double z)
+	{
+		// 废弃 Vec3 对象分配，禁止火把和 SWRG 每 tick 都会执行这个操作，避免大量创建 Vec3 对象
+		final double dX = ent.posX - x;
+		final double dY = ent.posY - y;
+		final double dZ = ent.posZ - z;
+		final double distance = Math.sqrt(dX * dX + dY * dY + dZ * dZ) + 0.1D;
+
+		ent.motionX += dX / 1.5D / distance;
+		ent.motionY += dY / 1.5D / distance;
+		ent.motionZ += dZ / 1.5D / distance;
 	}
 
 	public static void spawnEntityItem(World world, ItemStack stack, double x, double y, double z)

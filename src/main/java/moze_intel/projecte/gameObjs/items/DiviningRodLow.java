@@ -163,6 +163,10 @@ public class DiviningRodLow extends ItemPE implements IModeChanger
 
 	@Override
 	public byte getMode(ItemStack stack) {
+		// 同 ItemMode.getMode：NBT 未建时回答 0，不抛 NPE。
+		if (stack.stackTagCompound == null)
+			return 0;
+
 		return stack.stackTagCompound.getByte("Mode");
 	}
 
@@ -170,6 +174,10 @@ public class DiviningRodLow extends ItemPE implements IModeChanger
 	public void changeMode(EntityPlayer player, ItemStack stack) {
 		if (modes.length == 1)
 			return;
+		// 写路径补建 NBT：新造出来还没切过模式的占卜杖首切同样会 NPE（与 ItemMode 同一类）。
+		if (stack.stackTagCompound == null)
+			stack.stackTagCompound = new NBTTagCompound();
+
 		if (getMode(stack) == modes.length - 1)
 			stack.stackTagCompound.setByte("Mode", ((byte) 0));
 		else stack.stackTagCompound.setByte("Mode", ((byte) (getMode(stack) + 1)));

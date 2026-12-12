@@ -3,6 +3,7 @@ package moze_intel.projecte.events;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.relauncher.Side;
+import moze_intel.projecte.gameObjs.items.timewatch.MeasuredPollAccelerator;
 import moze_intel.projecte.handlers.PlayerChecks;
 import moze_intel.projecte.handlers.PlayerTimers;
 import moze_intel.projecte.handlers.StoneFoodStats;
@@ -12,8 +13,12 @@ public class TickEvents
 {
 	@SubscribeEvent
 	public void onServerTick(TickEvent.ServerTickEvent event) {
-		if (event.phase == TickEvent.Phase.END)
+		if (event.phase == TickEvent.Phase.END) {
 			PlayerTimers.update();
+			// MSPT 每 tick 只读一次并缓存到静态字段（规格 21.6.1）：tickTimeArray 是 long[100]，
+			// MathHelper.average 要循环 100 次，不能在遍历绑定的循环里反复读
+			MeasuredPollAccelerator.Safety.onServerTick();
+		}
 	}
 
 	@SubscribeEvent

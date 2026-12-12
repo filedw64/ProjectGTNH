@@ -33,14 +33,32 @@ public class ManualFontRenderer extends FontRenderer
         if (str.length() <= j)
         {
             return str;
-        } else
-        {
-            String s1 = str.substring(0, j);
-            char c0 = str.charAt(j);
-            boolean flag = c0 == 10; // Changed here: Remove check for space (ascii 32)
-            String s2 = getFormatFromString(s1) + str.substring(j + (flag ? 1 : 0));
-            return s1 + "\n" + this.wrapFormStringToWidth(s2, width);
         }
+
+        // sizeStringToWidth 把断行点报成「该行最后一个空格的下标」。若那个空格恰好成了剩余串的第一个
+        // 字符，它会返回 0——中文与英文/数字混排时很常见（正文里「…供给 EMC…」这种就够）。返回 0 时
+        // 下面那句 substring 一个字符都不前进，递归入参与原串相同 ⇒ 无限自递归 ⇒ StackOverflowError；
+        // 而 ManualPageHandler 在 Initializing game 阶段就把所有正文排一遍，等于启动即崩。
+        // 原版 FontRenderer 这里永远是 substring(j + 1)，天然前进一个字符；本类为了保留行尾空格改成了
+        // 只在换行时前进，因此必须自己补上「至少前进一次」的保证。丢掉那个空格也正是原版的行为。
+        if (j <= 0)
+        {
+            return this.wrapFormStringToWidth(str.substring(1), width);
+        }
+
+        String s1 = str.substring(0, j);
+        char c0 = str.charAt(j);
+        boolean flag = c0 == 10; // Changed here: Remove check for space (ascii 32)
+        String s2 = getFormatFromString(s1) + str.substring(j + (flag ? 1 : 0));
+
+        // 兜底：s1 里带 § 颜色码时 getFormatFromString 会把长度补回来；万一补回的量不小于前进量，
+        // 递归入参就没真正变短，仍会原地打转。宁可这一段不折行，也不要冒第二次无限递归的风险。
+        if (s2.length() >= str.length())
+        {
+            return str;
+        }
+
+        return s1 + "\n" + this.wrapFormStringToWidth(s2, width);
     }
 
     /*

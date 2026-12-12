@@ -1,6 +1,7 @@
 package moze_intel.projecte.gameObjs.items.tools;
 
 import moze_intel.projecte.utils.AchievementHandler;
+import moze_intel.projecte.config.ProjectEConfig;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
@@ -20,9 +21,6 @@ public class RedBow extends PEBowBase {
 	public boolean ignoresGravity() { return true; }
 
 	@Override
-	public boolean spawnsLightning() { return false; }
-
-	@Override
 	public int getEmcCost() { return 1024; }
 
 	@Override
@@ -36,6 +34,13 @@ public class RedBow extends PEBowBase {
 
 	@Override
 	public int getOverlayColor() { return 0x8E1620; } // 红物质 #8E1620
+
+	// 红物质弓的定位是"一发穿多"：命中活物不停，沿原方向继续飞，每穿一次伤害递减
+	@Override
+	public int getPierceCount() { return ProjectEConfig.bowPierceCount; }
+
+	@Override
+	public float getPierceDamageScale() { return ProjectEConfig.bowPierceDamageScale; }
 
 	@Override
 	public void onCreated(ItemStack stack, World world, EntityPlayer player) {

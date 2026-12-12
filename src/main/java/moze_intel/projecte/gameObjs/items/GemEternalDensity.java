@@ -157,9 +157,19 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 		return stack;
 	}
 
+	/**
+	 * 读 Target 字节；NBT 还没建（新造出来 / 展示用空壳栈）时回答 0（铁锭），不抛 NPE。
+	 * 这两处原来都是裸读 {@code stack.stackTagCompound.getByte(...)}，与 ItemMode 那个崩溃同类，
+	 * 一旦在物品栏渲染或网络包线程里抛，会被当成致命错误掐断连接。
+	 */
+	private static byte getTargetId(ItemStack stack)
+	{
+		return stack.stackTagCompound == null ? 0 : stack.stackTagCompound.getByte("Target");
+	}
+
 	private String getTargetName(ItemStack stack)
 	{
-		return switch (stack.stackTagCompound.getByte("Target")) {
+		return switch (getTargetId(stack)) {
 			case 0 -> "item.ingotIron.name";
 			case 1 -> "item.ingotGold.name";
 			case 2 -> "item.diamond.name";
@@ -171,14 +181,14 @@ public class GemEternalDensity extends ItemPE implements IAlchBagItem, IAlchChes
 
 	private static ItemStack getTarget(ItemStack stack)
 	{
-		return switch (stack.stackTagCompound.getByte("Target")) {
+		return switch (getTargetId(stack)) {
 			case 0 -> new ItemStack(Items.iron_ingot);
 			case 1 -> new ItemStack(Items.gold_ingot);
 			case 2 -> new ItemStack(Items.diamond);
 			case 3 -> new ItemStack(ObjHandler.matter, 1, 0);
 			case 4 -> new ItemStack(ObjHandler.matter, 1, 1);
 			default -> {
-				PELogger.logError("Invalid target for gem of eternal density: " + stack.stackTagCompound.getByte("Target"));
+				PELogger.logError("Invalid target for gem of eternal density: " + getTargetId(stack));
 				yield null;
 			}
 		};

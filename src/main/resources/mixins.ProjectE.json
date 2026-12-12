@@ -1,0 +1,27 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "moze_intel.projecte.mixins.ae2",
+	"refmap": "mixins.ProjectE.refmap.json",
+	"target": "@env(DEFAULT)",
+	"compatibilityLevel": "JAVA_8",
+	"plugin": "moze_intel.projecte.mixins.ae2.AEMixinPlugin",
+	"mixins": [
+		"PeGtInitMixin",
+		"PeGtHatchRoleMixin",
+		"PeGtHatchElementMixin",
+		"PeGtChemicalPlantMixin",
+		"PeGtQftCatalystMixin",
+		"PeGtTTHatchRoleMixin",
+		"PeGtEyeOfHarmonyAstralMixin",
+		"PeGtEngineerNoCollisionMixin",
+		"PeGtEngineerWrenchBridgeMixin",
+		"CraftingManagerBrickFormMixin",
+		"CraftingManagerWaterBucketMixin",
+		"SlotCraftingWaterBucketMixin",
+		"ContainerWorkbenchConcreteMixin",
+		"ContainerPlayerConcreteMixin"
+	],
+	"client": ["ExactStackOverlayMixin", "PeGtEngineerThinRenderMixin", "GemCruiseClientReportMixin", "GemCruiseClientTeleportMixin", "GemCruiseWorldFovMixin"],
+	"server": []
+}

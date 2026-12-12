@@ -28,6 +28,9 @@ public class TransmutationContainer extends Container
 	{
 		this.portable = portable;
 		transmutationInventory = inventory;
+		// 同一句的第二个入口：打开转化桌这一刻再问一次。函数是幂等的（字段只写一次），所以 postInit 已经写过时这里
+		// 什么都不做；它的作用只在 postInit 那条路没跑到（其它加载器 / 半途重启）时，让第一次打开就没被别人截断。
+		moze_intel.projecte.integration.gt.PeInfiniStackCompat.unclampTransmutationLimit();
 
 		// Transmutation Inventory
 		addSlotToContainer(new SlotInput(transmutationInventory, 0, 43, 23));
@@ -95,17 +98,31 @@ public class TransmutationContainer extends Container
 		}
 		else if (slotIndex >= 10 && slotIndex <= 25) // Output Slots
 		{
-			double emc = EMCHelper.getEmcValue(stack);
+			double unitEmc = EMCHelper.getEmcValue(stack);
 
+			// 一组的上限问物品自己：InfiniStack 把 getMaxStackSize() 抬到 1e9，并在这里的调用点用 @Redirect
+			// 夹到它的配置项 transmutationLimit（本机 32768）。写死 64 会少拿 3 个数量级。
 			int maxStackSize = stack.getMaxStackSize();
-			int count = (int) Math.min(maxStackSize, transmutationInventory.emc / emc);
+			int count = EMCHelper.getAffordableCount(maxStackSize, transmutationInventory.emc, unitEmc);
+
+			// 容量也要夹：InfiniStack 下 getSpaceFor 的逐格累加会溢出 int（详见 ItemHelper.getSpaceFor）
 			count = Math.min(count, ItemHelper.getSpaceFor(player.inventory.mainInventory, stack));
 
-			if (count <= 0) return null; // 确保至少能提取1个
+			// 再夹一次单格上限：setInventorySlotContents 会按 getInventoryStackLimit() 截断，
+			// 截断发生在 pushStackInInv 内部且不回传，截掉多少就白扣多少 EMC
+			int slotLimit = player.inventory.getInventoryStackLimit();
+			if (slotLimit > 0)
+				count = Math.min(count, slotLimit);
+
+			if (count <= 0) return null; // 一件都拿不出去：EMC、背包、输出槽都不许动
 
 			newStack.stackSize = count;
-			transmutationInventory.removeEmc(emc * count);
-			ItemHelper.pushStackInInv(player.inventory, newStack);
+			ItemStack leftover = ItemHelper.pushStackInInv(player.inventory, newStack);
+			// 按真正落进背包的件数扣费：pushStackInInv 放不下的余量会退回（非 null），不能按 count 计费
+			int moved = leftover == null ? count : count - Math.max(0, leftover.stackSize);
+			if (moved <= 0) return null;
+
+			transmutationInventory.removeEmc(unitEmc * moved);
 			transmutationInventory.updateOutputs();
 		}
 		else if (slotIndex >= 27) // Player Inventory

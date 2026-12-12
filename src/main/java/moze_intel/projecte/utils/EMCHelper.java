@@ -108,6 +108,43 @@ public final class EMCHelper
 		return EMCMapper.mapContains(ss);
 	}
 
+	/**
+	 * 「一次最多能买几件」：组上限与实际付得起的件数取小。转化桌输出槽的 Shift 点击就是它。
+	 *
+	 * <p>三个数都可能是坏值，所以先用有限性分出三类来源，再谈取整：</p>
+	 * <ul>
+	 *   <li>{@code unitEmc == 0}（含被 {@link #getEmcValue} 兜底成 0 的未知物品）：**免费物品**，一件不收费，
+	 *       组上限就是它的上限。这与 {@code SlotOutput.decrStackSize} 的放行口径一致
+	 *       （它只在 {@code amount * 0 > inv.emc} 时拒付，即从不拒付）。</li>
+	 *   <li>{@code unitEmc} 为 NaN / Infinity / 负数：定价不可用，一件都不许拿。**负数绝不能并进"免费"那一支**——
+	 *       调用方按 {@code unitEmc * moved} 扣费，负价会让 EMC 反而上涨。</li>
+	 *   <li>{@code availableEmc} 为 NaN / 负 / 不足一件：拿不出，返回 0。</li>
+	 * </ul>
+	 *
+	 * <p><b>为什么不能写成 {@code (int) Math.min(maxStackSize, availableEmc / unitEmc)}</b>：单件价值为 0 时
+	 * {@code 0/0 = NaN}、{@code (int) NaN = 0}，免费物品就一件也拿不出来；反过来 {@code x/0 = Inf} 又会被 int 饱和，
+	 * 把上限顶到 {@link Integer#MAX_VALUE}——两个方向都会静默出错，且只在「刚好免费/刚好没钱」的数值点上暴露。</p>
+	 *
+	 * @param maxStackSize 组上限。调用方应传 {@code ItemStack.getMaxStackSize()} 的实况值（InfiniStack 会把它抬到 1e9，
+	 *                     并在 {@code TransmutationContainer.transferStackInSlot} 里用 {@code @Redirect} 夹到它自己的
+	 *                     {@code transmutationLimit}），不要写死 64 或 1e9。
+	 * @param availableEmc 可花的 EMC（是快照，不是玩家身上的实时值，见 #CONTAINER-11）
+	 * @param unitEmc      单件物品的 EMC 价值
+	 * @return {@code [0, maxStackSize]} 内的整数
+	 */
+	public static int getAffordableCount(int maxStackSize, double availableEmc, double unitEmc)
+	{
+		if (maxStackSize <= 0) return 0;
+
+		if (Double.isNaN(unitEmc) || Double.isInfinite(unitEmc)) return 0; // 没有可信定价
+		if (unitEmc == 0) return maxStackSize;                             // 免费物品
+		if (unitEmc < 0) return 0;                                         // 负价：按它扣费会给玩家加 EMC，不许
+
+		double affordable = Math.floor(availableEmc / unitEmc);
+		if (!(affordable >= 1)) return 0;                                 // NaN / <1 / -Inf 都拿不出一件
+		return affordable >= maxStackSize ? maxStackSize : (int) affordable;
+	}
+
 	// 返回 double 避免拆装箱
 	public static double getEmcValue(Block block) {
 		if (block == null) return 0.0;

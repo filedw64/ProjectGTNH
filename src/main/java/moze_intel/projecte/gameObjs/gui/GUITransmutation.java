@@ -5,14 +5,17 @@ import moze_intel.projecte.gameObjs.container.TransmutationContainer;
 import moze_intel.projecte.gameObjs.container.inventory.TransmutationInventory;
 import moze_intel.projecte.gameObjs.container.slots.transmutation.SlotOutput;
 import moze_intel.projecte.gameObjs.gui.component.RefinedButton;
+import moze_intel.projecte.integration.NEI.NeiDraggedStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Slot;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
 public class GUITransmutation extends GuiContainer {
@@ -95,6 +98,13 @@ public class GUITransmutation extends GuiContainer {
 	@Override
 	protected void keyTyped(char par1, int par2) {
 		if (this.textBoxFilter.isFocused()) {
+			// 只有 Esc/Enter 退出输入：原先「背包键(E)也退焦」会让 e 永远打不进搜索框，
+			// 而搜索词里 e 极常见（末影、翡翠等），等于半个字母表搜不了。退焦不清空文本，玩家改词不用重输。
+			if (par2 == Keyboard.KEY_ESCAPE || par2 == Keyboard.KEY_RETURN) {
+				this.textBoxFilter.setFocused(false);
+				return;
+			}
+
 			this.textBoxFilter.textboxKeyTyped(par1, par2);
 
 			String srch = this.textBoxFilter.getText().toLowerCase();
@@ -103,9 +113,6 @@ public class GUITransmutation extends GuiContainer {
 				inv.searchpage = 0;
 				inv.updateOutputs();
 			}
-
-			if (par2 == 1 || par2 == this.mc.gameSettings.keyBindInventory.getKeyCode())
-				this.textBoxFilter.setFocused(false);
 		}
 		else super.keyTyped(par1, par2);
 	}
@@ -123,12 +130,25 @@ public class GUITransmutation extends GuiContainer {
 
 	@Override
 	protected void mouseClicked(int x, int y, int mouseButton) {
+		// 左键点搜索框：把光标上拖着的那件物品的名字填进来。真实物品在光标栈里，
+		// NEI 拖出来的幽灵在 PanelWidget.draggedStack 上（详见 NeiDraggedStack），两条都要认。
+		if (mouseButton == 0 && overSearchBox(x, y) && this.mc.thePlayer != null) {
+			ItemStack held = this.mc.thePlayer.inventory.getItemStack();
+			if (held == null) held = NeiDraggedStack.current();
+			if (held != null && held.getItem() != null) {
+				String name = held.getDisplayName();
+				this.textBoxFilter.setText(name);
+				this.textBoxFilter.setFocused(true);
+				inv.filter = name.toLowerCase();
+				inv.searchpage = 0;
+				inv.updateOutputs();
+				return;
+			}
+		}
+
 		super.mouseClicked(x, y, mouseButton);
 
-		final int minX = textBoxFilter.xPosition, maxX = minX + textBoxFilter.width;
-		final int minY = textBoxFilter.yPosition, maxY = minY + textBoxFilter.height;
-
-		if (mouseButton == 1 && x >= minX && x <= maxX && y >= minY && y <= maxY) {
+		if (mouseButton == 1 && overSearchBox(x, y)) {
 			inv.filter = "";
 			this.textBoxFilter.setText("");
 			inv.searchpage = 0;
@@ -136,6 +156,12 @@ public class GUITransmutation extends GuiContainer {
 		}
 
 		this.textBoxFilter.mouseClicked(x, y, mouseButton);
+	}
+
+	// 搜索框几何一律取字段现算：左键取名与右键清空共用这一处，几何若调整不会留下两份数字互相漂移
+	private boolean overSearchBox(int x, int y) {
+		return x >= textBoxFilter.xPosition && x < textBoxFilter.xPosition + textBoxFilter.width
+				&& y >= textBoxFilter.yPosition && y < textBoxFilter.yPosition + textBoxFilter.height;
 	}
 
 	@Override

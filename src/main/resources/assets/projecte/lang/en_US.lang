@@ -7,6 +7,24 @@ item.pe_klein_star_3.name=Klein Star Drei
 item.pe_klein_star_4.name=Klein Star Vier
 item.pe_klein_star_5.name=Klein Star Sphere
 item.pe_klein_star_6.name=Klein Star Omega
+item.pe_magnum_star_1.name=Magnum Star MK1
+item.pe_magnum_star_2.name=Magnum Star MK2
+item.pe_magnum_star_3.name=Magnum Star MK3
+item.pe_magnum_star_4.name=Magnum Star MK4
+item.pe_magnum_star_5.name=Magnum Star MK5
+item.pe_magnum_star_6.name=Magnum Star MK6
+item.pe_gargantuan_star_1.name=Gargantuan Star MK1
+item.pe_gargantuan_star_2.name=Gargantuan Star MK2
+item.pe_gargantuan_star_3.name=Gargantuan Star MK3
+item.pe_gargantuan_star_4.name=Gargantuan Star MK4
+item.pe_gargantuan_star_5.name=Gargantuan Star MK5
+item.pe_gargantuan_star_6.name=Gargantuan Star MK6
+item.pe_colossal_star_1.name=Colossal Star MK1
+item.pe_colossal_star_2.name=Colossal Star MK2
+item.pe_colossal_star_3.name=Colossal Star MK3
+item.pe_colossal_star_4.name=Colossal Star MK4
+item.pe_colossal_star_5.name=Colossal Star MK5
+item.pe_colossal_star_6.name=Colossal Star MK6
 item.pe_fuel_alchemical_coal.name=Alchemical Coal
 item.pe_fuel_mobius.name=Mobius Fuel
 item.pe_fuel_aeternalis.name=Aeternalis Fuel
@@ -93,6 +111,8 @@ item.pe_water_orb.name=Water Orb
 item.pe_lava_orb.name=Lava Orb
 item.pe_randomizer.name=Randomizer Orb
 item.pe_loot_ball.name=Loot Ball
+item.pe_wind_projectile.name=Wind Projectile
+item.pe_fire_projectile.name=Fire Projectile
 item.pe_dm_pick.name=Dark Matter Pickaxe
 item.pe_dm_axe.name=Dark Matter Axe
 item.pe_dm_shovel.name=Dark Matter Shovel
@@ -109,7 +129,7 @@ item.pe_rm_shears.name=Red Matter Shears
 item.pe_rm_hammer.name=Red Matter Hammer
 item.pe_dm_bow.name=Dark Matter Bow
 item.pe_rm_bow.name=Red Matter Bow
-item.pe_storm_bow.name=Storm Bow
+item.pe_storm_bow.name=Starlight Longbow
 item.pe_rm_katar.name=Red Katar
 item.pe_rm_morning_star.name=Red Morningstar
 item.pe_dm_armor_0.name=Dark Matter Helmet
@@ -130,6 +150,8 @@ item.pe_zero_ring.name=Zero Ring
 item.pe_tome.name=Tome of Knowledge
 item.pe_transmutation_tablet.name=Transmutation Tablet
 item.pe_arcane_transmutation_tablet.name=Arcane Transmutation Tablet
+item.pe_infinite_fuel.name=Infinite Fuel
+item.pe_infinite_steak.name=Infinite Steak
 item.pe_manual.name=Book of the Alchemist [WIP]
 
 pe.manual.tooltip1=Vol. 2
@@ -206,14 +228,21 @@ pe.arcana.mode.2=Harvest
 pe.arcana.mode.3=SWRG
 pe.arcana.inactive=Inactive!
 
-pe.arcane_tablet.rotate=Rotate (Clockwise)
-pe.arcane_tablet.rotate.shift=Rotate (Counter-Clockwise)
 pe.arcane_tablet.balance=Balance
 pe.arcane_tablet.balance.shift=Spread
 pe.arcane_tablet.focus_search=Focus Search Box
 pe.arcane_tablet.clear=Clear Crafting Grid
 pe.arcane_tablet.page_prev=Previous Page
 pe.arcane_tablet.page_next=Next Page
+pe.arcane_tablet.smelt_search=Smelt Search
+pe.arcane_tablet.smelt_search.tooltip=Scan 4 smelting slots; 64 EMC per learned product
+pe.arcane_tablet.smelt.learnable=Will learn: %s
+pe.arcane_tablet.smelt.learned=Already known
+pe.arcane_tablet.smelt.no_recipe=Nothing: no furnace recipe
+pe.arcane_tablet.smelt.no_emc=Nothing: product has no EMC
+pe.arcane_tablet.storage.hint=Storage: filled by recipe transfer, Shift-click to take
+pe.arcane_tablet.multiplier_craft=Craft x
+pe.arcane_tablet.multiplier_transfer=Transfer x
 
 pe.archangel.pedestal1=Fires arrows at nearby mobs
 pe.archangel.pedestal2=Triggers every %s
@@ -226,9 +255,9 @@ pe.bow.tooltip1=Costs %s EMC per shot
 pe.bow.tooltip2=Draw time: %s ticks
 pe.bow.tooltip3=Effect: %s
 pe.bow.tooltip4=Innate effects: Looting %s, Punch %s, Power %s
-pe.dm_bow.special=No special effect
-pe.rm_bow.special=Arrows ignore gravity
-pe.storm_bow.special=Arrows ignore gravity, track targets and call down lightning
+pe.dm_bow.special=Fires a fan of arrows in one shot
+pe.rm_bow.special=Arrows ignore gravity and pierce through targets
+pe.storm_bow.special=Hitscan: hits whatever you aim at instantly, no arrow travels
 
 pe.body.pedestal1=Restores nearby players' hunger and Nutrition values
 pe.body.pedestal2=Half a shank and extra Nutrition every %s
@@ -290,22 +319,75 @@ pe.evertide.tooltip3=Right click to fill tanks and cauldrons
 pe.evertide.tooltip4=All operations are completely free!
 pe.evertide.pedestal1=Create rain/snow storms
 pe.evertide.pedestal2=Attempts to start rain every %s
+pe.evertide.pedestal3=Acts as an infinite water source for pipes and tanks
 
 pe.gem.disabled=DISABLED
 pe.gem.enabled=ENABLED
 
-pe.gem.activate=Activated Gem Armor Offensive Abilities
-pe.gem.deactivate=Deactivated Gem Armor Offensive Abilities
 
 pe.gem.helm.lorename=Abyss Helmet
 pe.gem.chest.lorename=Infernal Armor
 pe.gem.legs.lorename=Gravity Greaves
 pe.gem.feet.lorename=Hurricane Boots
 
-pe.gem.nightvision_tooltip=Night Vision:
-pe.gem.nightvision.prompt=Press %s + %s to toggle Night Vision
-pe.gem.stepassist_tooltip=Step Assist:
-pe.gem.stepassist.prompt=Press %s to toggle Step Assist
+pe.gem.config.prompt=Press %s to open Gem Armor settings
+pe.gem.config.speed_tooltip=Move / Flight / Jump:
+pe.gem.config.no_boots=Wear the Gem Boots before opening their settings
+pe.gem.config.level=Level %s / %s
+pe.gem.config.hint=Arrows switch, ESC closes
+pe.gem.config.rf_level=Lv %s
+pe.gem.config.rf_rate=%s RF/t
+pe.gem.config.rf_tooltip=Solar Panel:
+pe.gem.config.upgrade=Upgrade
+pe.gem.config.upgrade_cost=Costs 1x %s
+pe.gem.config.maxed=Fully upgraded
+pe.gem.setting.move_speed=Move Speed
+pe.gem.setting.fly_speed=Flight Speed
+pe.gem.setting.jump_boost=Jump Boost
+pe.gem.setting.inertia_cancel=Inertia Cancel
+pe.gem.setting.repel_enabled=Repel Field
+pe.gem.setting.repel_all=Repel Every Creature
+pe.gem.setting.repel_hostile_only=Hostile mobs only
+pe.gem.setting.repel_radius=Repel Radius
+pe.gem.setting.phase_lock=Phase Lock
+pe.gem.setting.gravity_fall=Gravity Fall
+pe.gem.setting.insulation=Insulation
+pe.gem.setting.chaos_resist=Chaos Resist
+pe.gem.setting.thermal=Thermal Regulation
+pe.gem.setting.bee_guard=Bee Guard
+pe.gem.setting.camouflage=Camouflage
+pe.gem.setting.warp_purge=Warp Purge
+pe.gem.setting.magic_immunity=Magic Immunity
+pe.gem.setting.night_vision=Night Vision
+pe.gem.setting.engineer_mode=Engineer Mode
+pe.gem.setting.step_assist=Step Assist
+pe.gem.setting.magnet_enabled=Item Attraction
+pe.gem.setting.magnet_radius=Attraction Radius
+pe.gem.setting.rf_upgrade=Solar Panel
+pe.gem.setting.cleanse=Auto-cleanse
+pe.gem.setting.base_jump=Base Jump
+pe.gem.setting.sprint_only_boost=Boost While Sprinting
+pe.gem.setting.walk_weaken=Weaken While Walking
+pe.gem.setting.vertical_accel=Vertical Acceleration
+pe.gem.setting.walk_weaken_legs=Weaken While Walking
+pe.gem.setting.full_immunity=Full Damage Immunity
+pe.gem.setting.death_immunity=Death Immunity
+pe.gem.setting.auto_extinguish=Auto Extinguish
+pe.gem.setting.night_vision_lowlight=Night Vision In Darkness
+pe.gem.setting.cleanse_all_bad=Cleanse All Negative Effects
+pe.gem.setting.spirit_shuttle=Spirit Realm Shuttle
+pe.gem.setting.overlimit_cruise=Overlimit Cruise
+pe.gem.section.toggles=Switches
+pe.gem.section.tunes=Tuning
+pe.gem.section.none=Nothing here
+pe.gem.config.range=Range %s ~ %s
+pe.gem.config.value_hint=Click the box, type a value, press Enter
+pe.gem.cleanse.title=Auto-cleanse effects
+pe.gem.cleanse.open=Choose effects...
+pe.gem.cleanse.on=x
+pe.gem.cleanse.count=Selected: %s
+pe.gem.cleanse.hint=Click to toggle, ESC returns
+pe.gem.unit.blocks=blocks
 
 pe.gemdensity.blacklist=Blacklist
 pe.gemdensity.mode_switch=Set target to
@@ -330,6 +412,7 @@ pe.katar.mode1=Slay Hostile
 pe.katar.mode2=Slay All
 
 pe.key.armor_toggle=Armor Effects
+pe.key.armor_config=Gem Armor Settings
 pe.key.charge=Charge
 pe.key.extra_function=Extra Function
 pe.key.fire_projectile=Fire Projectile
@@ -392,9 +475,103 @@ pe.timewatch.mode_switch=Time control mode set to: %s
 pe.timewatch.off=Off
 pe.timewatch.rw=Rewind
 pe.timewatch.tooltip1=Become the master of time
-pe.timewatch.tooltip2=Right click to change mode
-pe.timewatch.pedestal1=Gives %d bonus ticks to nearby blocks every tick
-pe.timewatch.pedestal2=Each tick, nearby mobs move %.3f times the speed
+pe.timewatch.tooltip2=Press %s to cycle the four modes (one panel page each)
+pe.timewatch.bind.added=Bound dimension %d at %d, %d, %d
+pe.timewatch.bind.ae_bus=Bound AE network bus: dimension %d at %d, %d, %d, billed per item moved from the EU buffer
+pe.timewatch.bind.ae_no_bus=No AE import/export bus here - the AE page never falls back to block replay, so this binding does nothing
+pe.timewatch.bind.blacklisted=That block cannot be bound to the watch
+pe.timewatch.bind.full=Binding list is full (%d); remove one in the binding panel first
+pe.timewatch.bind.full.infinite=Bindings at the limit (unlimited)
+pe.timewatch.bind.no_tile=That block has no tile entity to accelerate
+pe.timewatch.bind.no_block=There is nothing to accelerate at that position
+pe.timewatch.bind.no_tick=That block has no random-tick behaviour, so binding it will not do anything
+pe.timewatch.bind.source=Bound a power source at dimension %d, %d, %d
+pe.timewatch.bind.source.emc=Bound an EMC power source (AEGU/UEGA) at dimension %d, %d, %d; it feeds the watch at 1 EMC = 2.5 EU
+pe.timewatch.bind.front_blocked=That power source has a cable or machine on its front face, so it cannot be bound. Clear the front face and try again.
+pe.timewatch.bound=Bound blocks: %d, global multiplier: x%d
+pe.timewatch.energy=Charge: %s / %s EU
+pe.timewatch.steam=Steam tank: %s / %s mB
+pe.timewatch.emc=EMC cache: %s / almost infinite
+pe.timewatch.gui.dim=Dim
+pe.timewatch.gui.energy=Charge: %s / %s EU (%d%%)
+pe.timewatch.gui.empty=No bound blocks. Shift + right click a block to bind it.
+pe.timewatch.gui.global=Global multiplier: x%d
+pe.timewatch.gui.budget=Acceleration cap: %d ms (now %.2f ms)
+pe.timewatch.gui.status.ok=Accelerating: MSPT %.1f ms (display only; the budget is a delta, independent of it)
+pe.timewatch.gui.status.tripped=PAUSED: last tick %.1f ms (avg %.1f ms), %d over, %.1f s cooldown
+pe.timewatch.gui.extreme=MAX
+pe.timewatch.gui.siphon.on=Siphon: ON
+pe.timewatch.gui.siphon.off=Siphon: OFF
+pe.timewatch.gui.siphon.hint=drains this block once a second (steam / EU / EMC)
+pe.timewatch.gui.stall=Pays even when unpowered
+pe.timewatch.gui.steam=Steam: %s / %s mB
+pe.timewatch.slot.battery=Battery
+pe.timewatch.slot.fuel=Fuel
+pe.timewatch.slot.battery.hint=Energy stars only (4 families x 6 tiers); click to take out, click an empty cell to insert from inventory, shift+click also takes out
+pe.timewatch.slot.fuel.hint=Alchemical fuel only (coal / mobius / aeternalis); the whole stack burns into EMC on insert and cannot be taken back
+pe.timewatch.slot.fuel.full=The watch EMC cache cannot hold the whole stack; the rest stays in the slot
+pe.timewatch.locate.done=Teleported to (%d, %d, %d)
+pe.timewatch.locate.failed=Teleport failed: no standable spot there or the chunk is not loaded
+pe.timewatch.gui.emc.prefix=EMC cache
+pe.timewatch.gui.emc.capacity=almost infinite
+pe.timewatch.gui.emc.infinity=infinite
+pe.timewatch.gui.hint== follows the global multiplier, x is custom; shift + right click a bound block to reopen this panel at its row
+pe.timewatch.gui.page=Page %d/%d
+pe.timewatch.gui.remove=Remove
+pe.timewatch.gui.section.accelerate=Acceleration targets (%d)
+pe.timewatch.gui.section.source=Power sources (%d)
+pe.timewatch.gui.title=Watch of Flowing Time
+pe.timewatch.tooltip3=Shift + right click a block to bind it wirelessly
+pe.timewatch.tooltip4=Shift + right click air to open the panel of the current mode
+pe.timewatch.wireless.disabled=Wireless binding disabled by server admin
+pe.timewatch.page.world=World time
+pe.timewatch.page.tile=Block boost
+pe.timewatch.page.ae=AE boost
+pe.timewatch.page.temp=Temp boost
+pe.timewatch.world.state.off=Stop
+pe.timewatch.world.state.rewind=Rewind
+pe.timewatch.world.state.still=Still
+pe.timewatch.world.state.slow=Slow
+pe.timewatch.world.state.fast=Fast
+pe.timewatch.world.jump.dawn=Next dawn
+pe.timewatch.world.jump.noon=Next noon
+pe.timewatch.world.jump.dusk=Next dusk
+pe.timewatch.world.jump.night=Next night
+pe.timewatch.world.rate=%d per tick (base %d x speed %d)
+pe.timewatch.world.rate.still=World time is frozen
+pe.timewatch.world.clock=World time %s
+pe.timewatch.world.hint=the five states are exclusive - click the active one again to stop; jumps only move forward
+pe.timewatch.world.jumped=Jumped to %s
+pe.timewatch.temp.dur.15=15s
+pe.timewatch.temp.dur.30=30s
+pe.timewatch.temp.dur.60=60s
+pe.timewatch.temp.dur.120=120s
+pe.timewatch.temp.dur.300=300s
+pe.timewatch.temp.dur.600=600s
+pe.timewatch.temp.cost=Cost %s EMC (%d ticks x %d)
+pe.timewatch.temp.line=Dim %d (%d, %d, %d) %d s left, rate x%s
+pe.timewatch.temp.empty=No temporary boost active. Right click a block to apply, shift + right click one to recall.
+pe.timewatch.temp.applied=Temporary boost on (%d, %d, %d) for %d s at rate x%d; paid %s EMC
+pe.timewatch.temp.no_emc=Not enough EMC in the watch; %s required (energy star in the battery cell, alchemical fuel in the fuel cell)
+pe.timewatch.temp.full=Already %d temporary boosts active; wait for one to end or recall one first
+pe.timewatch.temp.cancelled=Recalled the temporary boost on (%d, %d, %d)
+pe.timewatch.temp.none=No temporary boost on (%d, %d, %d)
+pe.timewatch.temp.expired=The temporary boost on (%d, %d, %d) has ended
+pe.timewatch.gui.ae.pending=AE boost: not implemented yet
+pe.timewatch.gui.ae.hint=placeholder page: binding and removal work, acceleration is handled elsewhere
+pe.timewatch.gui.hint.world=click a state to switch, click the active one again to stop
+pe.timewatch.gui.hint.temp=right click a block to apply / shift + right click to recall; shift + right click air opens this panel
+pe.timewatch.gui.hint.ae=placeholder page: binding and removal work, acceleration is not wired yet
+pe.timewatch.accel.title=Acceleration mode
+pe.timewatch.accel.auto=Auto
+pe.timewatch.accel.jump=Progress
+pe.timewatch.accel.step=Per-tick
+pe.timewatch.accel.hint.auto=Auto: follows the Extreme switch (progress injection when off, jump + per-tick reentry when on)
+pe.timewatch.accel.hint.jump=Progress: only advances the progress bar, never re-enters (even with Extreme on)
+pe.timewatch.accel.hint.step=Per-tick: runs a real tick every round, never jumps progress (even with Extreme off)
+pe.timewatch.accel.nogt=Not a GT machine: plain block replay has no progress/per-tick split, so this is disabled
+pe.timewatch.temp.rate=Temp boost rate
+pe.timewatch.temp.rate.follow=global
 
 pe.tome.tooltip1=Unlocks all transmutation knowledge when learned
 
@@ -429,6 +606,7 @@ pe.volcanite.tooltip3=Right click to fill tanks
 pe.volcanite.tooltip4=All operations cost 32 EMC!
 pe.volcanite.pedestal1=Prevents rain/snow storms
 pe.volcanite.pedestal2=Attempts to stop weather every %s
+pe.volcanite.pedestal3=Acts as an infinite lava source for pipes and tanks
 
 pe.zero.pedestal1=Extinguishes entities
 pe.zero.pedestal2=Freezes surroundings
@@ -453,7 +631,6 @@ pe.manual.pe_fuel_block_2=Like other solid fuels Aeternalis can be compressed in
 
 pe.manual.pe_alchemy_chest=It is no secret that alchemists like shiny things, a desire for endless gold comes with the territory, but normal storage solutions do not live up to these demands. Enter the Alchemical Chest which can store 104 item stacks, at the cost of one shiny and some Covalence Dust you can store practically endless shinies.
 
-pe.manual.pe_fuel_block_0=Like other solid fuels Alchemical Coal can be compressed into block form. Use it as a efficient fuel, or a poor mans Red Matter for decor.
 
 pe.manual.pe_relay_MK1=Relays are your one stop shop for providing EMC to a Condensers and other alchemical devices, simply attach it to the side of one and away you go. EMC can be provided by raw materials, or by an attached Collector. ToDo merge pages.
 
@@ -476,6 +653,141 @@ pe.manual.pe_nova_cataclysm=All the fun of the Nova Catalyst, but with double th
 pe.manual.pe_nova_catalyst=The Nova Catalyst is a powerful alchemical explosive, it causes quite the boom with the added benefit of preserving the nearby blocks for pickup.
 
 pe.manual.pe_transmutation_stone=The Transmutation Table allows the alchemist to study the makeup of materials, and break down others to create more of them. Dirt goes in, Diamonds come out!
+pe.manual.pe_dm_pick=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_dm_axe=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_dm_shovel=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_dm_sword=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_dm_hoe=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_dm_shears=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_dm_hammer=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_pick=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_axe=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_shovel=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_sword=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_hoe=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_shears=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_hammer=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_katar=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_morning_star=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_dm_armor_0=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_dm_armor_1=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_dm_armor_2=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_dm_armor_3=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_armor_0=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_armor_1=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_armor_2=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_rm_armor_3=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_gem_armor_0=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_gem_armor_1=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_gem_armor_2=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_gem_armor_3=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_ring_iron_band=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_black_hole=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_archangel_smite=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_harvest_god=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_ignition=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_zero_ring=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_swrg=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_time_watch=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_evertide_amulet=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_volcanite_amulet=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_gem_density=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_divining_rod_1=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_divining_rod_2=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_divining_rod_3=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_mercurial_eye=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_void_ring=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_arcana_ring=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_destruction_catalyst=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_hyperkinetic_lens=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_catalitic_lens=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_body_stone=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_soul_stone=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_mind_stone=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_life_stone=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_tome=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_transmutation_tablet=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_matter_dark=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_matter_red=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_fuel_alchemical_coal=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_fuel_mobius=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_fuel_aeternalis=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_covalence_dust_low=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_covalence_dust_medium=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_covalence_dust_high=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_klein_star_1=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_klein_star_2=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_klein_star_3=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_klein_star_4=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_klein_star_5=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+
+pe.manual.pe_klein_star_6=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
 
 # TextPages headers and bodies
 pe.manual.introduction=By opening this book you have taken the first steps on your journey to become a High Alchemist. Perhaps you are weary of performing the same grindy tasks over and over, or you simply desire more power for... purposes, or you'd like the utility and art of magic at your disposal. Regardless, alchemy is sure to fit your needs. Before you can begin however it is important to understand the past...    The art of alchemy has been known since ancient times. It was discovered by a man known as x3n0ph0b3, and refined through multiple iterations. After x3n0ph0b3's retirement, a new apprentice, Pahimar, took up development of the art, but many alchemists were displeased by his new methods, a war broke out between the two sides with strange audible chants akin to "lazy cheaters" and "EE2 OP!!!!!!" filling the air. x3n0's followers thought all was lost until a wander by the name of MozeIntel led them underground, he had studied and reproduced x3n0's work, thus the old art lived on. Eventually, for reasons unknown (reasons he strangely described as "IRL"), Moze retired, leaving his work to an eager apprentice, SinkillerJ. Sin went on to not only bring peace to the two sides allowing them to coexist, but to also form a council of alchemists dedicated to the preservation of the old art:    Williewillus - Lord of Refactors    Blubberbub - Alchemical Value Archivist    Lilylicious - Lady of Little Big Things    We, the council of alchemists, now impart upon you our most extensive knowledge of the alchemical arts, and welcome you, young alchemist, to the world of ProjectE.
@@ -487,12 +799,6 @@ pe.manual.img_alchchest.header=alchchest.png
 # Arcane Transmutation Tablet buttons
 pe.arcane_tablet.rotate=Rotate
 pe.arcane_tablet.rotate.shift=Rotate Counter-Clockwise
-pe.arcane_tablet.balance=Balance
-pe.arcane_tablet.balance.shift=Spread
-pe.arcane_tablet.focus_search=Focus Search Box
-pe.arcane_tablet.clear=Clear Crafting Grid
-pe.arcane_tablet.page_prev=Previous Page
-pe.arcane_tablet.page_next=Next Page
 
 pe.command.emc.rolled_back=EMC update failed. The command's file changes were rolled back; previous EMC values remain active.
 pe.command.emc.restore_failed=EMC update failed and the file could not be restored. Memory still uses previous values; check custom_emc.cfg and server logs.
@@ -531,3 +837,1517 @@ pe.builderswand.gui.focus.none=Not set (places the clicked block)
 pe.builderswand.gui.focus.clear=Clear focus
 pe.builderswand.hud.blocks=Blocks
 pe.builderswand.hud.emc=EMC
+
+# Optional Applied Energistics 2 integration
+pe.ae.bytes=bytes (no type overhead)
+pe.ae.types=types
+pe.ae.unlimited_types=Unlimited types
+pe.ae.cell_capacity.dark=Total capacity: 9,223,372,036,854,775,807 units
+pe.ae.cell_capacity.red=Per-type capacity: 9,223,372,036,854,775,807 units; unlimited total
+pe.ae.cell_capacity.gem=Arbitrary-precision storage: no fixed per-type or total limit
+pe.ae.dual=Items / fluids, shared capacity
+pe.ae.items_only=Item storage (install AE2FC for fluids)
+pe.ae.bound=Bound to security terminal network
+pe.ae.unbound=Bind a loaded, online security terminal first
+pe.ae.storage=ME Storage
+pe.ae.crafting=Crafting / crafting patterns
+pe.ae.patterns=Extended pattern inputs (256)
+pe.ae.outputs=Extended pattern outputs (128)
+pe.ae.interfaces=Network interface patterns
+pe.ae.fluids=Fluids
+pe.ae.no_fc=AE2FC not installed
+pe.ae.deposit_fluid=Empty container
+pe.ae.search_syntax=§7@mod · #count · !exclude · $craftable only (space combines) · Up/Down: search history
+pe.ae.storage_merged=Items + fluids (one list)
+pe.ae.drop_needs_discretizer=§eNo drops to hand out: the network has no ME fluid discretizer (filling a container still works)
+pe.ae.drop_none=§eThe network can hand out no drop of this fluid
+pe.ae.filter_essentia=Essentia
+pe.ae.essentia=Essentia (Thaumic Energistics)
+pe.ae.no_essentia=§7Thaumic Energistics is not installed: the essentia view stays empty
+pe.ae.essentia_no_container=§eThe cursor is not an essentia container: hold a phial or a warded jar
+pe.ae.essentia_no_permission=§eMissing the inject or extract permission on this network
+pe.ae.essentia_empty=§eThe network holds none of this essentia
+pe.ae.essentia_container_full=§eThat container is already full
+pe.ae.essentia_rejected=§eThe container refused the transfer: nothing changed
+pe.ae.essentia_deposited=§aDeposited %s %s essentia
+pe.ae.essentia_withdrawn=§aWithdrew %s %s essentia
+pe.ae.storage_gestures=§7Left: stack · Right: half · Shift: backpack · Middle: network craft
+pe.ae.storage_gestures_keys=§7R: recipes · U: usages · Ctrl+left: pin · Home/End: page · Shift+wheel: 5 pages
+pe.ae.fluid_gestures=§7Fluid containers: left-click a stack, right-click one. Filled containers pour into ME.
+pe.ae.encoder_gestures_put=§7Left: whole stack · Right: +1 (same kind / other kind replaces with 1 / empty hand −1)
+pe.ae.encoder_gestures_move=§7Ctrl+left: input <-> Yuheng row · Shift+right: clear · Middle: amount
+pe.ae.encoder_gestures_keys=§7Ctrl+Z: undo · Ctrl+C: copy · Ctrl+V: paste
+pe.ae.pin_added=§aPinned: %s
+pe.ae.pin_removed=§7Unpinned: %s
+pe.ae.pin_full=§eThe shortlist is full (%s entries): unpin one first
+pe.ae.clip_copied=§aCopied the encoder column (%s cells): Ctrl+V pastes it in any terminal
+pe.ae.clip_pasted=§aPasted %s cells into the encoder column, Ctrl+Z undoes it
+pe.ae.clip_empty=§eThe clipboard holds no encoder content
+pe.ae.clip_too_big=§eThe encoder content is too large for the clipboard
+pe.ae.rename_pattern=Rename pattern
+pe.ae.rename_pattern_done=§aRenamed: %s
+pe.ae.rename_pattern_empty=§eThat cell holds no encoded pattern
+pe.ae.interface_slot=Pattern slot
+pe.ae.encode_crafting=Encode craft
+pe.ae.encode_processing=Encode process
+pe.ae.offline=Security terminal offline
+pe.ae.no_permission=No network permission
+pe.ae.ghost_hint=Scroll: adjust ghost size
+pe.ae.click_hint=Left: one stack · Right: half · Middle: craft (storage) / set count (encoder)
+pe.ae.amount_label=Amount / craft
+pe.ae.amount_ok=OK
+pe.ae.prev_interface=< interface
+pe.ae.next_interface=interface >
+pe.ae.refill_blank=Refill blanks
+pe.ae.blank_refilled=Refilled %s blank patterns from the network
+pe.ae.blank_missing=No blank pattern in the network
+pe.ae.blank_blocked=The blank pattern slot holds another item
+pe.ae.interface_none=No interface on this network
+pe.ae.interface_title=Interface %s/%s  (%s)  %s  patterns %s  page %s/%s
+pe.ae.nei_truncated=Recipe has more inputs than one page: filled %s of %s
+pe.ae.nei_too_large=This recipe is too large to transfer at once: fill it by hand from the cursor
+pe.ae.craft_amount=Craft amount
+pe.ae.craft_confirm=Confirm craft
+pe.ae.craft_calculating=Calculating the plan...
+pe.ae.craft_bytes=Bytes needed:
+pe.ae.craft_plan_craft=craft
+pe.ae.craft_plan_stored=stock
+pe.ae.craft_cpus=CPU
+pe.ae.craft_start=Start
+pe.ae.cpu_auto=Automatic
+pe.ae.cpu_unnamed=CPU
+pe.ae.cpu_busy=busy
+pe.ae.cpu_no_space=no space
+pe.ae.craft_no_cpu=No crafting CPU on this network
+pe.ae.craft_impossible=No pattern on this network can craft that item
+pe.ae.craft_submitted=Submitted the craft to %s
+pe.ae.craft_failed=Craft failed: the network could not accept the order
+pe.ae.cancel=Cancel
+pe.ae.decoded=Pattern decoded: encoding again overwrites the pattern in the output slot
+pe.ae.decode_truncated=Pattern is too large: %s inputs and %s outputs were cut
+pe.ae.encode_kind=The output slot holds the other kind of encoded pattern: take it out first
+item.pe_ae_dark_terminal.name=Dark Matter Terminal
+item.pe_ae_red_terminal.name=Red Matter Terminal
+item.pe_ae_portable_terminal.name=Portable Tianquan Terminal
+item.pe_ae_dark_cell.name=Dark Matter ME Cell
+item.pe_ae_red_cell.name=Red Matter ME Cell
+item.pe_ae_gem_cell.name=Kaiyang ME Cell
+tile.pe_ae_dark_splitter.name=Dark Matter CPU Splitter
+tile.pe_ae_red_splitter.name=Red Matter CPU Splitter
+tile.pe_ae_gem_splitter.name=Tianshu CPU Splitter
+tile.pe_ae_dark_assembler.name=Dark Matter Assembler (Super Speed Card)
+tile.pe_ae_red_assembler.name=Red Matter Assembler (Superluminal Speed Card)
+tile.pe_ae_gem_assembler.name=Tianxuan Assembly Line
+tile.pe_ae_dark_drive.name=Dark Matter ME Drive
+tile.pe_ae_red_drive.name=Red Matter ME Drive
+tile.pe_ae_gem_drive.name=Tianji ME Drive
+tile.pe_ae_gem_terminal.name=Tianquan Terminal
+tile.pe_ae_dark_interface.name=Dark Matter ME Interface
+tile.pe_ae_red_interface.name=Red Matter ME Interface
+tile.pe_ae_gem_interface.name=Yuheng ME Interface
+tile.pe_ae_dark_energy.name=Dark Matter Energy Cell
+tile.pe_ae_red_energy.name=Red Matter Energy Cell
+tile.pe_ae_gem_energy.name=Yaoguang Energy Cell
+# External disks and extended network devices
+tile.pe_ae_dark_access.name=Dark Matter Wireless Connector
+tile.pe_ae_red_access.name=Red Matter Wireless Connector
+tile.pe_ae_gem_access.name=Zuofu Wireless Connector
+tile.pe_ae_dark_controller.name=Dark Matter Overlimit Controller
+tile.pe_ae_red_controller.name=Red Matter Overlimit Controller
+tile.pe_ae_gem_controller.name=Youbi Overlimit Controller
+tile.pe_ae_dark_cable.name=Dark Matter Superconducting Cable
+tile.pe_ae_red_cable.name=Red Matter Superconducting Cable
+tile.pe_ae_gem_cable.name=Youbi Superconducting Cable
+pe.ae.remote.selected=Connector selected: use on a device to link, sneak-use to unlink
+pe.ae.remote.bound=Wireless binding processed
+pe.ae.remote.failed=Cannot connect: check target limit, grid security and node state
+pe.ae.remote.denied=You do not have permission to modify this network
+pe.ae.remote.unloaded=Selected connector is missing or its chunk is not loaded
+pe.ae.remote.unsupported=Target does not expose a connectable AE2 node
+pe.ae.remote.nosource=§cSelect a wireless connector first: sneak-use one to select it
+pe.ae.remote.duplicate=§eThis device is already bound
+pe.ae.remote.removed=§aWireless binding removed
+pe.ae.remote.cleared=§eWireless connector selection cleared
+pe.ae.remote.full=§cCannot bind: this connector has no free target slot left
+pe.ae.remote.conflict=§cCannot bind: both networks carry a controller, AE2 cannot merge them across dimensions
+pe.ae.remote.notready=§eTarget is not online yet, please try again in a moment
+item.pe_ae_part_terminal.name=Tianquan Terminal
+item.pe_ae_part_interface.name=Yuheng ME Interface
+item.pe_ae_part_interface_dark.name=Dark Matter ME Interface
+item.pe_ae_part_interface_red.name=Red Matter ME Interface
+item.pe_ae_part_interface_gem.name=Yuheng ME Interface
+item.pe_ae_core_gem.name=Tianshu Core
+item.pe_ae_alloy.name=Superluminal Alloy
+pe.ae.craft_offline=§cCannot craft: the network is offline or not loaded
+pe.ae.craft_no_permission=§cCannot craft: you have no CRAFT permission on this network
+pe.ae.craft_grid_missing=§cCannot craft: the crafting grid has not published its patterns yet, try again shortly
+pe.ae.nc=YH
+pe.ae.nei_nc=§e%s ingredient(s) of this recipe are not consumed: they were placed in the Tianquan-Yuheng row
+pe.ae.encode_nc=§eSkipped %s not-consumed input cell(s): they are not written into the pattern
+pe.ae.backpack_full=§cNo room in the backpack: nothing was taken
+pe.ae.clear=Clear
+pe.ae.missing=§eMissing
+pe.ae.missing_bookmark=Missing→Bookmark
+pe.ae.bookmark_added=§aAdded %s missing item(s) to the NEI bookmarks
+pe.ae.bookmark_failed=§cNEI bookmarks are unavailable: %s missing item(s) were not added
+pe.ae.optimize=Optimize
+pe.ae.optimize_need_matrix=§cNo Pattern Optimization Matrix in this network: place one, wire it into this ME network and give it a channel
+pe.ae.optimize_done=§aOptimized %s pattern(s): every amount scaled, no pattern merged and no matching rule changed
+pe.ae.optimize_none=§eNothing to optimize: only single-source, non-workbench patterns are touched
+pe.ae.multiply_x=%sx
+pe.ae.nx=Nx
+pe.ae.nx_title=Custom factor
+pe.ae.nx_hint=Positive integer; Shift+Enter divides
+pe.ae.scale_hint=Shift+click = divide by this factor
+pe.ae.scale_done=§aScaled %s cell(s) by a factor of %s
+pe.ae.scale_skipped=§e%s cell(s) would overflow int or are not divisible: skipped
+pe.ae.scale_none=§eNothing to scale
+# W34 confirm panel: plan paging, the alert strip, and the NC rows a future feature writes into the same queue
+pe.ae.craft_plan_page=%s/%s · %s
+pe.ae.craft_plan_none=nothing to craft
+pe.ae.craft_plan_none_stored=the network already has it
+pe.ae.missing_summary=§emissing %s kind(s), %s total
+pe.ae.notices=Alerts
+pe.ae.nc_missing=§cNo usable Tianquan-Yuheng item in the network: %s (container %s)
+pe.ae.nc_timeout=§eTianquan-Yuheng item not returned in time: %s (container %s)
+pe.ae.nc_consumed=§cTianquan-Yuheng item was consumed: %s
+pe.ae.trimmed=§6too much data, trimmed
+pe.ae.cpu_range=%s-%s/%s
+pe.ae.assembler.queue=Queue %s / %s
+pe.ae.assembler.cards=Cards %s / %s
+pe.ae.assembler.mode_step=step
+pe.ae.assembler.mode_instant=instant
+pe.ae.assembler.no_card=no card
+pe.ae.assembler.progress=Progress %s%%
+pe.ae.interface.return_direct=return to ME
+pe.ae.locate=Locate
+pe.ae.locate_hint=Highlight this interface in the world
+pe.ae.locate_found=§eInterface at %s %s %s
+pe.ae.locate_wrong_dim=§cThis interface is in dimension %s
+pe.ae.rename=Rename
+pe.ae.rename_hint=Give this interface a name
+pe.ae.rename_title=Rename interface
+pe.ae.rename_note=Enter saves, Escape cancels; a blank name is not sent
+pe.ae.divide_x=/%s
+pe.ae.scale_x2_hint=Double every pattern of this interface
+pe.ae.scale_x8_hint=Take every pattern of this interface eight times
+pe.ae.scale_div2_hint=Halve every pattern of this interface
+pe.ae.scale_div8_hint=Divide every pattern of this interface by eight
+pe.ae.sort_name=A-Z
+pe.ae.sort_count=0-9
+pe.ae.sort_mod=Mod
+pe.ae.sort_asc=Up
+pe.ae.sort_desc=Dn
+pe.ae.filter_all=All
+pe.ae.filter_item=Itm
+pe.ae.filter_fluid=Fld
+pe.ae.filter_craft=Crf
+pe.ae.filter_nbt=NBT
+pe.ae.sort_key_hint=Sort the storage by name, count or mod
+pe.ae.sort_dir_hint=Sort the storage ascending or descending
+pe.ae.assembler.patterns=Patterns
+pe.ae.assembler.no_patterns=no pattern library
+# W46 teleport: Shift + locate puts the player on the ground next to the interface, inside the same dimension
+pe.ae.teleport_done=§aTeleported next to the interface: %s %s %s
+pe.ae.teleport_other_dim=§cThis interface is in dimension %s: no teleport across worlds
+pe.ae.teleport_no_spot=§eNo safe spot next to this interface, only the highlight was shown
+# W48 network search: mode, three queries, two filters (the third has no rule), result list and index progress
+pe.ae.mode_search=All
+pe.ae.mode_select=One
+pe.ae.mode_search_hint=Search every interface of this network by name, inputs or outputs
+pe.ae.mode_select_hint=Back to one interface at a time
+pe.ae.search_name=Name
+pe.ae.search_input=Input
+pe.ae.search_output=Output
+pe.ae.search_name_hint=Interface name, pinyin works too; Tab switches field, Enter searches, Escape goes back
+pe.ae.search_input_hint=Items a pattern of the interface takes (pinyin works too)
+pe.ae.search_output_hint=Items a pattern of the interface produces (pinyin works too)
+pe.ae.filter_empty=Empty
+pe.ae.filter_broken=Broken
+pe.ae.filter_empty_hint=Only interfaces with a free pattern slot
+pe.ae.filter_broken_hint=Only interfaces holding a broken recipe (AE2's own test)
+pe.ae.search_progress=indexing %s/%s  found %s
+pe.ae.search_hits=%s hits
+pe.ae.search_pending=indexing
+pe.ae.search_capped=limit
+pe.ae.search_none=No interface matches
+pe.ae.search_row_hint=double click locates
+item.pe.ae.nc_pattern.name=Tianquan-Yuheng Pattern
+pe.ae.encode_nc_pattern=§aEncoded a Tianquan-Yuheng pattern: %s not-consumed input cell(s) are taken from the network once per craft but never consumed
+pe.ae.nc_bind=§aBound as controller: §f%s§a (dimension %s)
+pe.ae.nc_bind_fail=§eThat block is not a GregTech machine: only a controller can be bound
+pe.ae.nc_bind_main=§eThat block is a hatch or a pipe: bind the machine's §fmain block§e instead (the controller, the one with the progress bar)
+pe.ae.nc_bound=§bBound controller: §f%s§b (dimension %s)
+pe.ae.nei_nc_dropped=§eNo room in the Tianquan-Yuheng row for %s not-consumed ingredient(s)
+pe.ae.nc_area=Tianquan-Yuheng (not consumed)
+pe.ae.nc_encode_button=Encode Yuheng
+pe.ae.nc_encode_hint=Encodes the input page plus this row: these items are never consumed
+pe.ae.nc_ignored_hint=The plain encode button ignores the Tianquan-Yuheng row: these items are not written
+pe.ae.nc_cell_hint=Left click: store the held item / empty hand clears (not consumed, stored as 0)
+pe.ae.encode_nc_empty=§eThe Tianquan-Yuheng row is empty: encoding a plain pattern
+pe.ae.encode_need_input=§eA pattern needs at least one consumed input: Tianquan-Yuheng cells alone are not enough
+pe.ae.nc_no_fluid=§eThe Tianquan-Yuheng row takes items only: put fluids into the input area
+
+# GregTech hatch line (wave 1: dark matter super hatch; the role table is HatchRole)
+gt.blockmachines.pe.super_hatch.dark_matter.name=Dark Matter Super Hatch
+pe.gt.hatch.gui.title=Super Hatch Roles
+pe.gt.hatch.gui.reserved=reserved
+pe.gt.hatch.gui.empty=No role enabled: this block does not count as a hatch
+pe.gt.hatch.gui.hint=Click: enable/disable  -  Shift+click: release the slot
+pe.gt.hatch.gui.released=Slot released. Press the machine's structure check key to re-form it
+pe.gt.hatch.gui.conflict_hint=Stocking input (role 3) and pattern input (role 1) cannot both be on - switch one of them off first
+pe.gt.hatch.gui.enable_available=Enable every available role
+pe.gt.hatch.state.active=Enabled
+pe.gt.hatch.state.idle=registered, currently off
+pe.gt.hatch.state.unset=not enabled
+pe.gt.hatch.role.me_output_bus=ME Item Output (bus)
+pe.gt.hatch.role.me_output_hatch=ME Fluid Output (hatch)
+pe.gt.hatch.info.state=ME state
+pe.gt.hatch.info.disabled=Disabled by config
+pe.gt.hatch.info.no_proxy=No ME proxy
+pe.gt.hatch.info.online=Online
+pe.gt.hatch.info.offline=Offline
+# Wave 1 close: the three blocks and the 18 row role table (only appended lines below)
+gt.blockmachines.pe.super_hatch.red_matter.name=Red Matter Ultimate Hatch
+gt.blockmachines.pe.super_hatch.pan_galactic.name=Pan-Galactic Hatch
+
+# Lore lines of the three super hatches: gt.blockmachines.<meta name>.desc.N, read by
+# MTEHatchProjectEBase#getDescription (item tooltip and NEI). Number from 1 and leave no holes:
+# the list ends at the first number without text. A block whose desc.1 is missing keeps the
+# English array its constructor was handed.
+gt.blockmachines.pe.super_hatch.dark_matter.desc.1=Super hatch, tier 6: one block, several GregTech hatch roles
+gt.blockmachines.pe.super_hatch.dark_matter.desc.2=Inputs: 0 pattern slots, 121 manual item slots (11x11), 25 manual fluid tanks of 12,800,000 mB
+gt.blockmachines.pe.super_hatch.dark_matter.desc.3=Outputs: wireless send bus (items) and hatch (fluids), no ME; bind with a Philosopher's Stone sneak-right-click, else take by hand. Muffler included.
+gt.blockmachines.pe.super_hatch.dark_matter.desc.4=Machine roles: quantum computer, ExxonMobil, QFT, replicator, assembly line, rocket engines
+gt.blockmachines.pe.super_hatch.dark_matter.desc.5=Modules: infinite parallel, petrochemical, nuclear control, blood tide, Botania
+gt.blockmachines.pe.super_hatch.dark_matter.desc.6=Maintenance tier: recipe time 80% to 120%, step 5
+gt.blockmachines.pe.super_hatch.dark_matter.desc.7=Right-click: the role switches, saved per block
+gt.blockmachines.pe.super_hatch.red_matter.desc.1=Ultimate hatch, tier 7: one block, several GregTech hatch roles
+gt.blockmachines.pe.super_hatch.red_matter.desc.2=Inputs: 576 pattern slots (item patterns only, fluid patterns are refused), a 4x4 manual grid (16 slots), 64+64 stocked types
+gt.blockmachines.pe.super_hatch.red_matter.desc.3=Outputs: ME item bus and ME fluid hatch, muffler, free maintenance
+gt.blockmachines.pe.super_hatch.red_matter.desc.4=Machine roles: quantum computer, ExxonMobil, QFT, replicator, assembly line, rocket engines
+gt.blockmachines.pe.super_hatch.red_matter.desc.5=Modules: infinite parallel, probability collapse, atomic spectral, MOX dream, altar overclock, Botania
+gt.blockmachines.pe.super_hatch.red_matter.desc.6=Maintenance tier: recipe time 50% to 200%, step 5
+gt.blockmachines.pe.super_hatch.red_matter.desc.7=Right-click: the role switches, saved per block
+gt.blockmachines.pe.super_hatch.pan_galactic.desc.1=Pan-galactic hatch, tier 8: one block, several GregTech hatch roles
+gt.blockmachines.pe.super_hatch.pan_galactic.desc.2=Inputs: 1152 pattern slots, a 4x4 manual grid (16 slots), 256+256 stocked types
+gt.blockmachines.pe.super_hatch.pan_galactic.desc.3=Outputs: ME item bus and ME fluid hatch, muffler, free maintenance
+gt.blockmachines.pe.super_hatch.pan_galactic.desc.4=Machine roles: quantum computer, ExxonMobil, QFT, replicator, assembly line, rocket engines
+gt.blockmachines.pe.super_hatch.pan_galactic.desc.5=Modules: multiverse collapse, cosmic energy, harmony, divergence, spacetime, spectral
+gt.blockmachines.pe.super_hatch.pan_galactic.desc.6=Modules: second self, the hot ingot pair, the quantum beam pair, Sinopec, phonon, Botania
+gt.blockmachines.pe.super_hatch.pan_galactic.desc.7=Celestial maintenance tier: recipe time 1% to 10000%, plus a duration lock
+gt.blockmachines.pe.super_hatch.pan_galactic.desc.8=Right-click: the role switches, saved per block
+pe.gt.hatch.gui.page_prev=< Prev
+pe.gt.hatch.gui.page_next=Next >
+pe.gt.hatch.role.pattern_input=Super Pattern Input (bus/assembly)
+pe.gt.hatch.role.manual_input_4x4=Manual Input Bus
+pe.gt.hatch.role.dual_input_me=Super Stocking Input Assembly (ME)
+pe.gt.hatch.role.essentia_output_me=Essentia Output to ME
+pe.gt.hatch.role.muffler=Muffler
+pe.gt.hatch.gui.me_output_hatch_body=The host's fluid output goes into the ME network
+pe.gt.hatch.gui.me_output_hatch_hint=No parameters: switched off, the host fills its own fluid hatches again
+pe.gt.hatch.gui.muffler_body=The host's exhaust and pollution leave through this block
+pe.gt.hatch.gui.muffler_hint=No parameters: the muffler is a slot the host counts, and switching it off hands the slot back
+pe.gt.hatch.role.maintenance=Maintenance
+pe.gt.hatch.role.uncertainty_parser=Debug Uncertainty Parser
+pe.gt.hatch.role.catalyst=Catalyst
+pe.gt.hatch.role.bulk_catalyst=Bulk Catalyst
+pe.gt.hatch.role.data_orb=Data Orb
+pe.gt.hatch.role.data_access=Data Access
+pe.gt.hatch.role.water_intake=Water Intake
+pe.gt.hatch.role.air_intake=Air Intake
+pe.gt.hatch.role.cloud_client=Cloud Computing Data Client
+pe.gt.hatch.role.cloud_server=Cloud Computing Data Server
+pe.gt.hatch.role.debug_data_hatch=Debug Data
+# Role 18: the computation value is typed into the role page, so the labels below describe a typed input.
+pe.gt.hatch.gui.debug_data_body=Creative computation source: feeds this block's host with quantum computation
+pe.gt.hatch.gui.debug_data_value=Computation
+pe.gt.hatch.gui.debug_data_range=Type a value from %s to %s, then press Enter
+pe.gt.hatch.gui.debug_data_off=Switched off: no computation is produced
+pe.gt.hatch.gui.debug_data_conflict=Another data input role keeps the slot: one per block
+# Wave 10, role 19: the machine's parallel ceiling. Read-only pane - the ceiling is the int ceiling narrowed by what the
+# machine can pay for, so there is no number for the player to choose here.
+pe.gt.hatch.role.infinite_parallel=Parallel Amplifier / Ouroboros Module
+pe.gt.hatch.gui.parallel_body=Dark: native x1.5; red: x2.35; celestial wireless: one arbitrary-precision batch limited by materials and total EU.
+pe.gt.hatch.gui.parallel_off=bigParallel is off in gt_hatch.cfg - the machine keeps GregTech's own parallel ceiling.
+pe.gt.hatch.gui.parallel_host=Limited by resources, power and output room; highest installed tier wins.
+pe.gt.hatch.gui.parallel_target=Batch duration: at least %s ticks. A floor costs EU: the power per tick is unchanged and the batch simply runs longer.
+pe.gt.hatch.gui.parallel_throughput=Duration: as fast as the resources allow.
+pe.gt.hatch.gui.second_self_needs_cosmic=Needs the Cosmic Energy Hatch role (role 22) on this block as well: this block only adds the recipe table it claims to the host's own search, the host runs the batches and pays for them, and role 22 is where the machine gets its power from.
+pe.gt.hatch.gui.cosmic_holds_second_self=Switch the Second Self Compression Stack role off first: the host runs the batches of the table this block claims, and their power comes in through this hatch.
+# Chance collapse: GregTech renders a CheckRecipeResult as GT5U.gui.text.<id>, so this key lives under GT's own prefix.
+GT5U.gui.text.pe_collapse_need_parallel=Not enough input for an exact batch: the chanced outputs of this recipe need more parallels than the inputs can support. Add input or switch probabilityCollapse off.
+GT5U.gui.text.pe_pcb_surface_fluid=PCB surface treatment fluid is short: the immersion gold / hot-air tin / immersion silver / OSP row cannot pay for this batch. Add the fluid, or switch that finish off. Extra fluids are read from the whole machine (fluid hatches and the stocking input assembly), so they do not go into the pattern.
+GT5U.gui.text.pe_pcb_matter_fluid=PCB matter surcharge is short: one execution needs 2304 L of Dark Flux (M) and 2304 L of Red Flux (R), not scaled by the parallel count; the celestial tier owes 2304 L of each as well. Dark Flux / Red Flux come only from GT's fluid extractor (fed dark / red matter); pipe them into the machine's fluid hatches.
+pe.gt.hatch.gui.collapse_body=Chanced item outputs are produced as their exact expectation: the parallel count is rounded down to the smallest multiple that makes every output an integer.
+pe.gt.hatch.gui.collapse_off=probabilityCollapse is off in gt_hatch.cfg - chanced outputs roll exactly as in GregTech.
+pe.gt.hatch.gui.parallel_exact_note=This role needs parallels that make whole units: if the inputs cannot fill one exact batch, the machine stops and says so - that is not a fault.
+
+pe.gt.hatch.info.patterns=Patterns
+pe.gt.pattern.gui.open=Open pattern bus...
+# The pattern bus window is a vanilla container now: the page is picked on the server and the screen only draws it
+pe.gt.pattern.gui.title=Super Pattern Bus
+pe.gt.pattern.gui.shared=Shared 9x9
+# The one cell to the right of the shared grid: an integrated circuit every pattern of this bus sees as an extra input.
+pe.gt.pattern.gui.shared_circuit=Shared circuit (circuit only)
+# The short name drawn right beside the cell; the full sentence above goes under the player inventory.
+pe.gt.pattern.gui.shared_circuit_short=Circuit
+pe.gt.pattern.gui.shared_page=Shared 9x9
+pe.gt.pattern.gui.back=Overview
+pe.gt.pattern.gui.hit=Found
+pe.gt.pattern.gui.no_hit=No match
+
+# 第 2 波 W2d：左侧角色栏 + 分面板（以下只追加）
+pe.gt.hatch.gui.back_overview=< Overview
+pe.gt.hatch.gui.toggle_on=Switch this role on
+pe.gt.hatch.gui.toggle_off=Switch this role off
+pe.gt.hatch.gui.rail_locked=Enable this role in the overview first
+pe.gt.hatch.gui.role_state=Role
+pe.gt.hatch.gui.placeholder=Not provided yet
+pe.gt.hatch.gui.placeholder_hint=The switch works: the choice is stored, synced and releasable
+pe.gt.hatch.gui.pattern_off=Switched off. Turn it on to open the pattern window
+pe.gt.hatch.gui.pattern_opening=Opening the pattern window...
+pe.gt.hatch.gui.pattern_hint=ESC closes it; the window shows the paged pattern grid
+pe.gt.hatch.me.link=ME link
+pe.gt.hatch.me.power=Power
+pe.gt.hatch.me.cache=Cached item types
+pe.gt.hatch.me.note=No amount cap: I:outputCacheTypes limits item types only (0 = no limit)
+
+# 第 3 波 W3：人工输入 / 存储输入 / 维护仓三页的界面文案（以下只追加）
+pe.gt.manual.gui.title=Manual Input
+pe.gt.manual.gui.slots=slots
+# Wave 25 GUI round 2: the three pages of rows 64/65/66 and the fluid cells of the two fluid pages
+pe.gt.send_bus.gui.title=Wireless Send Bus Cache
+pe.gt.manual_fluid.gui.title=Manual Input Hatch
+pe.gt.send_hatch.gui.title=Wireless Send Hatch
+pe.gt.fluid_cell.tanks=tanks
+pe.gt.fluid_cell.empty=Empty
+pe.gt.fluid_cell.capacity=Capacity: %1$s L
+pe.gt.fluid_cell.fill_hint=Hold a fluid container and %1$s to fill or empty this slot
+pe.gt.fluid_cell.one_hint=%1$s handles one item per click
+pe.gt.fluid_cell.lmb=<Left click>
+pe.gt.fluid_cell.rmb=<Right click>
+pe.gt.stocking.gui.title=Stocking Input (virtual markers)
+pe.gt.stocking.gui.code_hint=Click: declare | Shift+click marker: clear | Shift+right: group
+pe.gt.stocking.gui.cap=Cap (x int32)
+pe.gt.stocking.gui.refresh=Declare every (ticks)
+pe.gt.stocking.gui.min=Min per slot
+pe.gt.stocking.gui.fluid=Fluid markers (ghost)
+pe.gt.stocking.gui.fluid_empty=no fluid declared
+pe.gt.stocking.gui.fluid_more=more
+pe.gt.stocking.gui.bad_input=%1$s is not a number, the field keeps its value
+pe.gt.stocking.gui.clamped=%1$s is outside %2$s..%3$s, so %4$s was applied
+pe.gt.stocking.gui.input_not_number=Not a number - the field keeps the stored value
+pe.gt.stocking.gui.input_clamped=Out of range - the nearest legal value was applied
+pe.gt.maintenance.gui.title=Maintenance
+pe.gt.maintenance.gui.repair=Auto repair: no tools, no supplies
+pe.gt.maintenance.gui.multiplier=Time multiplier
+pe.gt.maintenance.gui.lock_ticks=Lock duration
+pe.gt.maintenance.gui.lock=Lock
+pe.gt.maintenance.gui.lock_on=ON
+pe.gt.maintenance.gui.lock_off=OFF
+pe.gt.maintenance.gui.lock_hint=(EU/t unchanged, time only)
+pe.gt.maintenance.gui.hint_input=Type a value, Enter applies it; Escape discards
+pe.gt.maintenance.gui.no_scaling=(no scaling)
+pe.gt.maintenance.gui.fixed=(fixed)
+pe.gt.maintenance.gui.ticks=ticks
+pe.gt.hatch.gui.manual_body=Plain item slots: what the machine reads as its input
+pe.gt.hatch.gui.manual_hint=The page loads and unloads them by hand; a right click on the block loads the held stack
+pe.gt.hatch.gui.stocking_body=Items and fluids pulled out of the network on demand
+pe.gt.hatch.gui.stocking_hint=Configure virtual item/fluid markers; inspect available and consumed quantities
+pe.gt.hatch.gui.maintenance_body=Repairs the machine for free: no tools, no supplies
+pe.gt.hatch.gui.maintenance_hint=The page holds the recipe parameters of this block's tier
+pe.gt.hatch.gui.open_page=Open page
+pe.gt.hatch.gui.page_off=Switch this role on to open its page
+pe.gt.hatch.gui.catalyst_body=GT++ ExxonMobil plant catalyst: right click the block loads the held one
+pe.gt.hatch.gui.catalyst_hint=Off, the slots are handed back, so the machine reads no catalyst at all
+pe.gt.hatch.gui.bulk_catalyst_body=Quantum force transformer catalyst: right click the block loads the held one
+pe.gt.hatch.gui.bulk_catalyst_hint=An input bus takes that slot first: keep this the only input role here
+pe.gt.hatch.gui.data_orb_body=GT++ large elemental replicator: holds the data orbs the machine runs on
+pe.gt.hatch.gui.data_orb_hint=The circuit picks the orb slot; with no orb the machine idles
+pe.gt.hatch.gui.data_access_body=Assembly line, drill, data bank, advanced assembly line: holds their data sticks
+pe.gt.hatch.gui.data_access_hint=Right click loads a programmed stick; off, the line sees no recipe at all
+pe.gt.hatch.gui.uncertainty_parser_body=TecTech quantum computer: on means certain, so the machine runs
+pe.gt.hatch.gui.uncertainty_parser_hint=Off reads as unresolved; the machine forms with exactly one of these
+# Wave 8 W5: roles 14 and 15 (water / air intake) - the two GT++ supply hatches, notes only
+pe.gt.hatch.gui.water_intake_body=Any multiblock with an input hatch; fills itself, no pipes
+pe.gt.hatch.gui.water_intake_hint=Always filling: 2000000000 L in ~5 s; off: the machine reads none
+pe.gt.hatch.gui.air_intake_body=Large rocket engines: the controller's front face must be air
+pe.gt.hatch.gui.air_intake_hint=5000 L every 20 ticks, cap 128000 L; a blocked face stops it
+# Role 15 (air intake), three tiers redone: per-block names, bodies and the three-state gas path button
+# (PLAN 0.0 override 2 / 3.10). The two keys above stay as the fallback for every case without a per-block answer.
+pe.gt.hatch.role.dark_matter.air_intake=Air Intake
+pe.gt.hatch.role.red_matter.air_intake=Atmospheric Intake
+pe.gt.hatch.role.pan_galactic.air_intake=Gas Giant Devourer
+pe.gt.hatch.gui.air_intake_body.dark_matter=One air block anywhere in the 5x5x5 around this block is enough; 256,000 L capacity, 25,600 L/s
+pe.gt.hatch.gui.air_intake_body.red_matter=One air block anywhere in the 7x7x7 around this block is enough; 7,680,000 L capacity, 2,560,000 L/s
+pe.gt.hatch.gui.air_intake_body.pan_galactic=No blockage check at all; 2,000,000,000 L capacity, filled every 20 ticks
+pe.gt.hatch.gui.air_intake_hint.dark_matter=The pane cycles the gas path: gas / liquid / rare; switching drops the old fluid in the tank
+pe.gt.hatch.gui.air_intake_hint.red_matter=The pane cycles the gas path: gas / liquid / rare; switching drops the old fluid in the tank
+pe.gt.hatch.gui.air_intake_hint.pan_galactic=The Zero-Cooling module forces liquid; the dimension marker picks the family, an empty slot uses the current dimension
+pe.gt.hatch.gui.air_intake_capacity=Capacity
+pe.gt.hatch.gui.air_intake_clearance_cube=Clearance %s
+pe.gt.hatch.gui.air_intake_clearance_always=Clearance: none needed
+pe.gt.hatch.gui.air_intake_clearance_parent=Clearance: the host's front face rule
+pe.gt.hatch.gui.air_intake_gas_on=Gas
+pe.gt.hatch.gui.air_intake_liquid_on=Liquid
+pe.gt.hatch.gui.air_intake_rare_on=Rare
+pe.gt.hatch.gui.air_intake_liquid_off=Gas
+pe.gt.hatch.gui.air_intake_liquid_forced=Liquid (forced)
+pe.gt.hatch.gui.air_intake_marker=Marker
+pe.gt.hatch.gui.air_intake_marker_empty=Marker: empty (gas of the current dimension)
+pe.gt.hatch.gui.air_intake_marker_hint=Standard slot: click to place or take, Shift+click to move it; only the pan-galactic tier carries this slot
+pe.gt.hatch.gui.air_intake_marker_only_pan=Only the pan-galactic tier has this slot
+pe.gt.hatch.gui.air_intake_output=Producing: %s
+pe.gt.hatch.gui.air_intake_snl_missing=ScienceNotLeisure is not installed, the End falls back to plain air
+# Role 15's gas chamber page (Constants.PEGT_GAS_CHAMBER_GUI; op 31 opens it, op 30 cycles the gas path): one real marker slot
+# plus a read-only readout.
+pe.gt.hatch.gui.gas_chamber_title=Gas Chamber
+pe.gt.hatch.gui.gas_chamber_path=Gas path
+pe.gt.hatch.gui.gas_chamber_stock=Stock
+pe.gt.hatch.gui.gas_chamber_dimension=Dimension
+pe.gt.hatch.gui.gas_chamber_marker=Marker
+pe.gt.hatch.gui.gas_chamber_cycle=Gas path: %s (click to cycle)
+pe.gt.hatch.gui.gas_chamber_forced=The Zero-Cooling module is on: the gas path is locked to liquid, the cycle button is off
+pe.gt.hatch.gui.gas_chamber_hint=The button cycles the gas path: gas / liquid / rare; switching drops the old fluid in the tank
+# Pan-galactic rare tier, the multi-gas direct outlet (PLAN §0.4 v5): no tank at all, so the stock row becomes the product
+# list of this dimension. The two %s are the GT-localised fluid name and the L/s figure with thousands separators.
+pe.gt.hatch.gui.gas_chamber_rare_line=%s %s L/s
+pe.gt.hatch.gui.gas_chamber_rare_missing=%s (no material)
+pe.gt.hatch.gui.gas_chamber_rare_empty=No product resolves on this dimension
+# Empty-output dimensions (EA/As/Ha/BE/BF/VB/MB and every key outside the table) and the note rows (this slice): a note is
+# not a product, it is one extra printed row. The orange/blue colour comes from the code (PeAirIntakeRules.Note#color);
+# no colour code and no dimension name is written here (dimension names come from gtnop.world.*).
+pe.gt.hatch.gui.gas_chamber_rare_none=No usable component can be captured on this dimension
+pe.gt.hatch.gui.gas_chamber_note_sputter=Surface sputtering is clearly visible
+pe.gt.hatch.gui.gas_chamber_note_anomaly=An anomalous substance is detected
+pe.gt.hatch.gui.gas_chamber_note_paradox=A paradox
+pe.gt.hatch.gui.gas_chamber_note_ionized_atmosphere=An ionised atmosphere
+# Role 7 (muffler; HatchRole.MUFFLER is ordinal 6) under v4-b: fixed reduction, clearance and input recycling per block
+# (PLAN §0.0 HOLD 1 / §3.10). The old keys pe.gt.hatch.gui.muffler_body / pe.gt.hatch.gui.muffler_hint stay as fallbacks.
+# The numbers travel as %s arguments (750/875/1000 permille, 100/250/500 per myriad, 1/5/10 permille = 10/50/100 per myriad), so no literal
+# percent sign appears here: a bare '%' would break the formatted lookup.
+pe.gt.hatch.gui.muffler_body.dark_matter=The host's exhaust and pollution leave through this block; this tier reduces it by a fixed ratio, still settled by GregTech
+pe.gt.hatch.gui.muffler_body.red_matter=The host's exhaust and pollution leave through this block; this tier reduces it by a fixed ratio, still settled by GregTech
+pe.gt.hatch.gui.muffler_body.pan_galactic=The host's exhaust and pollution leave through this block; this tier reduces it completely, the emission is 0 and the host stops accumulating pollution
+pe.gt.hatch.gui.muffler_hint.dark_matter=No blocking: one air block anywhere in the 5x5x5 around this block is enough; with the role off nothing is reduced
+pe.gt.hatch.gui.muffler_hint.red_matter=No blocking: one air block anywhere in the 7x7x7 around this block is enough; with the role off nothing is reduced
+pe.gt.hatch.gui.muffler_hint.pan_galactic=No blocking: vents unconditionally, air is never checked; with the role off nothing is reduced
+pe.gt.hatch.gui.muffler_reduction=Reduction %s
+pe.gt.hatch.gui.muffler_chance=Trigger chance %s (once per batch)
+pe.gt.hatch.gui.muffler_refund=On a hit, refunds %s of what the batch actually consumed
+pe.gt.hatch.gui.muffler_refund_note=Rounded down per item type, the remainder is dropped and never carried over; nothing is granted if it does not fit
+pe.gt.hatch.gui.muffler_off=Role switched off: nothing is reduced or recycled, the host pollutes as before
+
+
+# Wave 8 W4-4b: role 16 (cloud client) - its own pane in the role rail, the one parameter edited there
+pe.gt.hatch.gui.cloud_client_body=Downloads the computation this block asks for from its owner's cloud
+pe.gt.hatch.gui.cloud_client_value=Requested computation
+pe.gt.hatch.gui.cloud_client_range=Range %s..%s, step %s (Shift: %s)
+pe.gt.hatch.gui.cloud_client_off=Switched off: nothing is downloaded, the pending packet is dropped
+pe.gt.hatch.gui.cloud_client_conflict=The server role keeps the slot: one cloud role per block
+# Wave 8 W5: role 17 (cloud server) - the upload half of the cloud pair, notes only
+pe.gt.hatch.gui.cloud_server_body=TecTech quantum computer: uploads its computation to the network
+pe.gt.hatch.gui.cloud_server_hint=No wireless mode needed (that is the download side); stops within 20 t
+
+pe.gt.hatch.role.spacetime_stasis=Spacetime Stasis Device
+pe.gt.hatch.role.hyperspacetime_boost=Hyperspacetime Boost Engine
+pe.gt.hatch.role.spectral_decomposition=Mathematical Space Spectral Decomposition Hatch
+pe.gt.hatch.gui.spacetime_stasis_body=Plasma Forge and TST MK-II: native minimum catalyst consumption
+pe.gt.hatch.gui.spacetime_stasis_hint=No warm-up required; disabling restores the original runtime progression
+pe.gt.hatch.gui.hyperspacetime_boost_body=Space Elevator, Plasma Forge and Forge of Gods: 4x speed / 2x EU per OC
+pe.gt.hatch.gui.hyperspacetime_boost_hint=Connected modules inherit; native GT sub-tick OC converts speed to free parallels
+pe.gt.hatch.gui.spectral_decomposition_body=Final output of each item and fluid type scales by ceil(n^E); E is typed in this pane (0.50 to 1.50, step 0.05, default 1.25)
+pe.gt.hatch.gui.spectral_decomposition_hint=Merge before rounding; modules inherit; hatches do not stack; the red matter block's row 28 stays a fixed ceil(5n/4)
+pe.gt.hatch.gui.spectral_exponent=Exponent E
+pe.gt.hatch.gui.spectral_exponent_range=Type 0.50 to 1.50 (step 0.05) and press Enter; default 1.25
+pe.gt.hatch.gui.spectral_order=Order
+pe.gt.hatch.gui.spectral_order_parallel_first=parallel first
+pe.gt.hatch.gui.spectral_order_amplify_first=amplify first
+pe.gt.hatch.gui.child_inherit_on=Applies to all submodules: ON
+pe.gt.hatch.gui.child_inherit_off=Applies to all submodules: OFF
+pe.gt.hatch.gui.child_inherit_hint=This block's roles also serve every submodule of its host controller (Forge of the Gods, space elevator); off, only the machine the block sits in uses them - the block's own role is never affected
+pe.gt.hatch.gui.child_modules_open=Submodules
+pe.gt.hatch.gui.child_modules_title=Submodules (the controller's current module list)
+pe.gt.hatch.gui.child_modules_empty=No connected submodules: this block has no controller
+pe.gt.hatch.gui.child_modules_full=The exclusion list is full (64): switch one back on in the list before excluding another
+pe.gt.hatch.gui.child_module_on=inherited
+pe.gt.hatch.gui.child_module_off=not inherited
+# Wave 14, role 28: the atomic spectral analysis system - the linear ceil(5n/4) ceiling row 27 used to carry
+pe.gt.hatch.role.atom_spectral=Atomic Spectral Analysis System
+pe.gt.hatch.gui.atom_spectral_body=Final output of each item and fluid type scales by ceil(5n/4), merged and rounded once
+pe.gt.hatch.gui.atom_spectral_hint=Modules inherit; multiple hatches do not stack; the pan-galactic power rule ceil(n^1.25) wins
+# Wave 15, role 29: the second self compression stack - the first exclusive row (one recipe mode, one block per structure)
+pe.gt.hatch.role.second_self_stack=Second Self Compression Stack
+pe.gt.hatch.gui.second_self_recipe_source=Second Self
+pe.gt.hatch.gui.second_self_clone_label=Clonable:
+pe.gt.hatch.gui.second_self_clone_unavailable=Clonable: none (this host offers no table to clone)
+pe.gt.hatch.gui.second_self_host_unformed=Clonable: unavailable (no host formed here)
+pe.gt.hatch.gui.second_self_active_label=Active:
+pe.gt.hatch.gui.second_self_active_none=none
+pe.gt.hatch.gui.second_self_conflict=Taken by another block of this structure
+pe.gt.hatch.gui.second_self_prev=<
+pe.gt.hatch.gui.second_self_next=>
+# Wave 15, roles 30 and 31: two ways to rewrite the blast furnace's hot ingot - one product stack leaves one way only
+pe.gt.hatch.role.hot_ingot_zero_cooling=Entropy-Zero Cooling Module
+pe.gt.hatch.gui.hot_ingot_zero_cooling_body=Hot ingots -> cooled ingots (excl. heat)
+pe.gt.hatch.role.hot_ingot_heat_transfer=Lossless Heat Transfer Module
+pe.gt.hatch.gui.hot_ingot_heat_transfer_body=Ingots/nuggets -> molten (144/16mB each, excl. cooling)
+# Wave 15, roles 32 and 33: the quantum beam pair - one private family, two frequencies, one decoherence rule
+pe.gt.hatch.role.quantum_beam_emitter=Sub-Quark Hyper-Quantized Fixed-Frequency Emitter
+pe.gt.hatch.gui.quantum_beam_emitter_body=Publishes one fixed-frequency beam: two emitters on one frequency decohere every frequency
+pe.gt.hatch.gui.quantum_beam_emitter_hint=Energy, focus, particle and frequency are this block's own; switching the role off releases the frequency at once
+pe.gt.hatch.gui.quantum_beam_energy=Beam energy
+pe.gt.hatch.gui.quantum_beam_energy_range=Type 1 to 7500 keV, then press Enter
+pe.gt.hatch.gui.quantum_beam_focus=Focus
+pe.gt.hatch.gui.quantum_beam_focus_range=Type 1 to 100, then press Enter
+pe.gt.hatch.gui.quantum_beam_photon=Particle
+pe.gt.hatch.gui.quantum_beam_photon_on=Particle: photon
+pe.gt.hatch.gui.quantum_beam_photon_off=Particle: electron
+pe.gt.hatch.gui.quantum_beam_frequency=Frequency
+pe.gt.hatch.gui.quantum_beam_frequency_range=Type 1 to 64, then press Enter
+pe.gt.hatch.role.quantum_beam_observer=Sub-Quark Anti-Quantized Fixed-Frequency Observer
+pe.gt.hatch.gui.quantum_beam_observer_body=Observes the beam on this block's own frequency; two observers on one frequency decohere every frequency
+pe.gt.hatch.gui.quantum_beam_observer_hint=The observer has one parameter only: the frequency it listens on; a chamber fed this way never wears its mask out
+pe.gt.hatch.gui.quantum_beam_observer_frequency=Observed frequency
+pe.gt.hatch.gui.quantum_beam_observer_frequency_range=Type 1 to 64, then press Enter
+# Role 31's particle selector: one label for the row, one name per state. The photon is not a state - it is the override
+# beside the selector, which keeps its own two keys above (quantum_beam_photon_on / _off).
+pe.gt.hatch.gui.quantum_beam_particle=Source particle
+pe.gt.hatch.gui.quantum_beam_particle_electron=Electron
+pe.gt.hatch.gui.quantum_beam_particle_neutron=Neutron
+pe.gt.hatch.gui.quantum_beam_particle_proton=Proton
+pe.gt.hatch.gui.quantum_beam_particle_alpha=Alpha
+# Flavour row: one shared label, one name per role, key suffix matching role.*; role 29 keeps second_self_recipe_source as its name
+pe.gt.hatch.gui.recipe_flavor_label=Available recipe:
+pe.gt.hatch.gui.second_self_pick=Click an available mode to claim it
+pe.gt.hatch.gui.second_self_clear=Release claim
+pe.gt.hatch.gui.second_self_host=Host mode
+pe.gt.hatch.gui.second_self_taken=Occupied
+pe.gt.hatch.gui.second_self_selected=Selected
+pe.gt.hatch.gui.second_self_free=Available
+pe.gt.hatch.gui.recipe_flavor.infinite_parallel=Transfinite Parallel Construction
+pe.gt.hatch.gui.recipe_flavor.multiverse_collapse=Timeline Convergence
+pe.gt.hatch.gui.recipe_flavor.cosmic_energy=Stellar Grid Direct Draw
+pe.gt.hatch.gui.recipe_flavor.boundless_harmony=Primordial Genesis
+pe.gt.hatch.gui.recipe_flavor.celestial_divergence=Omega Timeline Divergence
+pe.gt.hatch.gui.recipe_flavor.spacetime_stasis=Time Rivet
+pe.gt.hatch.gui.recipe_flavor.hyperspacetime_boost=Hyperthread Fold
+pe.gt.hatch.gui.recipe_flavor.spectral_decomposition=Hilbert Power Mapping
+pe.gt.hatch.gui.recipe_flavor.petrochem_dark_matter=Supercritical Carbon-Chain Dissociation
+pe.gt.hatch.gui.recipe_flavor.petrochem_red_matter=Hydrocarbon Rectification
+pe.gt.hatch.gui.recipe_flavor.petrochem_pan_galactic=Sinopec Petrochemical Complex
+
+pe.gt.hatch.role.probability_collapse=Probability Collapse Module
+pe.gt.hatch.role.multiverse_collapse=Multiverse Collapse Module
+pe.gt.hatch.role.cosmic_energy=Cosmic Energy Hatch
+pe.gt.hatch.role.boundless_harmony=Boundless Harmony Hatch
+pe.gt.hatch.role.celestial_divergence=Celestial Divergence Engine
+pe.gt.hatch.gui.probability_collapse_body=Exact expected outputs through integral batches
+pe.gt.hatch.gui.probability_collapse_hint=Waits for a complete batch; multiverse collapse takes priority
+pe.gt.hatch.gui.multiverse_collapse_body=All chance outputs guaranteed, including QFT and Eye of Harmony
+pe.gt.hatch.gui.multiverse_collapse_hint=Preserves catalyst checks, fluid conversion and recipe validation
+pe.gt.hatch.gui.cosmic_energy_body=Withdraws actual EU usage from the hatch owner's wireless network
+pe.gt.hatch.gui.cosmic_energy_hint=Stops when funds run out; custom power handlers need separate support
+pe.gt.hatch.gui.boundless_harmony_body=Eye of Harmony: set recipe duration and success probability; astral array cap 1,024,184 (exponent 30, parallel 2^30)
+pe.gt.hatch.gui.harmony_values=Duration %s ticks; success %s%%
+pe.gt.hatch.gui.harmony_parallel_label=Ceiling
+pe.gt.hatch.gui.harmony_parallel_line=Arrays allow %s -> effective %s
+pe.gt.hatch.gui.harmony_parallel_unknown=not measured
+pe.gt.hatch.gui.harmony_parallel_hint=Ceiling is the exact parallel count and EU is billed on it; default 1 = one parallel, raise it to use the arrays
+pe.gt.hatch.gui.harmony_spacetime_on=Spacetime: ON
+pe.gt.hatch.gui.harmony_spacetime_off=Spacetime: OFF
+pe.gt.hatch.gui.boundless_harmony_hint=Hold Shift for larger steps; multiverse collapse guarantees success; switching the role off returns to the native 8,637 and keeps stored arrays
+pe.gt.hatch.gui.celestial_divergence_body=Each lane prepays EU/t x duration from the owner's wireless grid; zero running EU
+GT5U.gui.text.pe_wireless_prepaid_insufficient=Insufficient wireless EU: this lane did not consume real inputs.
+GT5U.gui.text.pe_pending_outputs=Completed outputs are pending delivery; restore the celestial output hatch.
+pe.gt.hatch.wide_parallel=Accumulated parallels in this batch: %s
+pe.big.output=Produced (after amplification)
+GT5U.gui.text.pe_prepaid_duration_changed=Custom processing changed the prepaid duration; refunded without consuming inputs.
+pe.gt.hatch.gui.celestial_divergence_hint=One big plan per recipe; candidate checks have a budget; stops at material or EU limits
+pe.gt.hatch.gui.celestial_divergence_slot=Astral arrays
+pe.gt.hatch.gui.celestial_divergence_threads=Threads
+pe.gt.hatch.gui.celestial_divergence_paradox=Paradox Infinity
+pe.gt.hatch.gui.celestial_divergence_slot_hint=Left click: put the held stack in, right click: take the slot back
+pe.gt.hatch.gui.daisy_field_insert=Put the held daisies in
+pe.gt.hatch.gui.daisy_field_withdraw=Take the daisies back
+pe.gt.hatch.gui.daisy_field_empty=No pure daisies in this field
+pe.gt.hatch.gui.violent_moon_empty=No machine in the slots yet - open the page to fill them
+pe.gt.hatch.violent_moon.tier_refused=%s is not a machine this tier runs; this block only takes: %s
+pe.gt.hatch.violent_moon.area.no_machine=Violent moon area %s: %s - the machine slot is empty, so nothing in that area can run
+pe.gt.hatch.violent_moon.area.wrong_kind=Violent moon area %s: %s - the machine slot holds something this tier does not run
+pe.gt.hatch.violent_moon.area.no_recipe=Violent moon area %s: %s - no recipe of this machine takes the inputs that pattern declares
+pe.gt.hatch.violent_moon.area.needs_items=Violent moon area %s: %s - that pattern declares fewer items than any recipe of this machine consumes
+pe.gt.hatch.violent_moon.area.wrong_output=Violent moon area %s: %s - that pattern declares a product this machine does not make
+pe.gt.hatch.violent_moon.areas_ok=Violent moon: every area holding a pattern can be served
+pe.gt.violent_moon.gui.machine=Machine
+pe.gt.violent_moon.machine.petal_apothecary=Petal Apothecary
+pe.gt.violent_moon.machine.elven_gateway=Elven Gateway Core
+pe.gt.violent_moon.machine.rune_altar=Runic Altar
+pe.gt.violent_moon.machine.terra_plate=Terrestrial Agglomeration Plate
+pe.gt.violent_moon.machine.none=No machine
+pe.gt.hatch.gui.status_pending=Waiting for the block...
+pe.gt.hatch.pool.bound=Super hatch bound to the mana pool at %s, %s, %s
+pe.gt.hatch.pool.none=No mana pool along the hatch's facing %s or its back within %s blocks - the binding is unchanged
+pe.gt.hatch.pool.unbound=Mana pool binding cleared
+pe.gt.hatch.machine.bound.terra_plate=Super hatch bound to the terra plate at %s, %s, %s
+pe.gt.hatch.machine.bound.rune_altar=Super hatch bound to the rune altar at %s, %s, %s
+pe.gt.hatch.machine.none=No terra plate or rune altar along the hatch's facing %s or its back within %s blocks - the binding is unchanged
+pe.gt.hatch.machine.unbound=Terra plate / rune altar binding cleared
+pe.gt.hatch.gui.vacuum_daybloom=Daybloom
+pe.gt.hatch.gui.vacuum_nightshade=Nightshade
+pe.gt.hatch.gui.vacuum_daybloom_insert=+ stack
+pe.gt.hatch.gui.vacuum_daybloom_withdraw=- all
+pe.gt.hatch.gui.vacuum_nightshade_insert=+ stack
+pe.gt.hatch.gui.vacuum_nightshade_withdraw=- all
+pe.gt.hatch.gui.vacuum_empty=No flower in this chamber
+pe.gt.hatch.gui.endoflame_flowers=Endoflame
+pe.gt.hatch.gui.endoflame_dandelifeon=Dandelifeon
+pe.gt.hatch.gui.endoflame_seeds=Overgrowth seed
+pe.gt.hatch.gui.endoflame_insert=+ stack
+pe.gt.hatch.gui.endoflame_withdraw=- all
+pe.gt.hatch.gui.endoflame_dandelifeon_insert=+ stack
+pe.gt.hatch.gui.endoflame_dandelifeon_withdraw=- all
+pe.gt.hatch.gui.endoflame_seed_insert=+ stack
+pe.gt.hatch.gui.endoflame_seed_withdraw=- all
+pe.gt.hatch.gui.endoflame_empty=No flower in this array
+pe.gt.hatch.gui.celestial_empty=Nothing to drain yet - bind a mana pool and switch the row on
+pe.gt.hatch.gui.alchemy_empty=No encodable pattern yet - open the page and fill an area
+pe.gt.hatch.gui.gaia_empty=No katar in slot 0 - open the page and put one in
+pe.gt.endoflame.gui.fuel_title=Fuel Port
+pe.gt.endoflame.gui.cell_title=Dandelifeon Cell Port
+pe.gt.hatch.gui.arcane_title=Arcane Core
+pe.gt.hatch.gui.crucible_title=Crucible Core
+pe.gt.hatch.gui.arcane_area=Area
+pe.gt.hatch.gui.crucible_area=Area
+pe.gt.hatch.gui.arcane_areas=%s areas - 2 header + 27 pattern slots each
+pe.gt.hatch.gui.crucible_areas=%s areas - 1 crucible + 27 pattern slots each
+pe.gt.hatch.gui.arcane_empty=No arcane workbench in an area's first slot - open the page and fill one
+pe.gt.hatch.gui.crucible_empty=No crucible in an area's slot - open the page and fill one
+pe.gt.hatch.gui.arcane_power_wand=Second slot of every area: a wand - the row above reads the vis it stores
+pe.gt.hatch.gui.arcane_power_node=Second slot of every area: a jarred node - this tier runs on nodes, not wands
+pe.gt.hatch.gui.crucible_crucible_slot=First slot of every area: a crucible
+pe.gt.hatch.gui.infusion_title=Infusion Matrix Core
+pe.gt.hatch.gui.infusion_page=Page
+pe.gt.hatch.gui.infusion_pedestals=Pedestals
+pe.gt.hatch.gui.infusion_stabilisers=Stabilisers
+pe.gt.hatch.gui.infusion_stability=stability
+pe.gt.hatch.gui.infusion_empty=No runic matrix in the structure slot - open the page and fill one
+pe.gt.hatch.gui.infusion_hint=First row: matrix + two absorbing wells; 4 stone, 4 bricks; 5 pages of 27 patterns
+pe.gt.hatch.gui.infusion_absorb=Two wells beside the matrix: pedestals and stabilisers - each tick absorbs what fits
+pe.gt.hatch.gui.infusion_order=Slot 1 runic matrix | slot 2 pedestals | slot 3 stabilisers
+pe.gt.hatch.gui.infusion_takeback=Each tick absorbs what fits; the rest stays in the well to take back
+# Role 55 (celestial node anchor) and role 56 (heavenly research table): two one-slot pages.
+pe.gt.hatch.gui.node_anchor_title=Celestial Node Anchor
+pe.gt.hatch.gui.node_anchor_empty=No node read on this side - open the page for the type list, the five switches and the binding
+pe.gt.hatch.gui.node_anchor_hint=Page: type list (pick, then Apply), refined, charged, stabilised, stabilised+ and view radius
+pe.gt.hatch.gui.node_type_normal=Normal
+pe.gt.hatch.gui.node_type_unstable=Unstable
+pe.gt.hatch.gui.node_type_pure=Pure
+pe.gt.hatch.gui.node_type_tainted=Tainted
+pe.gt.hatch.gui.node_type_hungry=Hungry
+pe.gt.hatch.gui.node_apply=Apply
+pe.gt.hatch.gui.node_switch_refined=Refined
+pe.gt.hatch.gui.node_switch_charged=Charged
+pe.gt.hatch.gui.node_switch_stabilised=Stab.
+pe.gt.hatch.gui.node_switch_stabilised_advanced=Stab.+
+pe.gt.hatch.gui.node_switch_view_radius=Radius
+pe.gt.hatch.gui.node_need_stabilised=Stabilised+ needs stabilised first
+pe.gt.hatch.gui.node_need_hungry=View radius needs a hungry node
+pe.gt.hatch.gui.node_need_normal_node=Needs a normal node
+pe.gt.hatch.gui.node_need_stabilised_any=Needs a stabiliser first
+pe.gt.hatch.gui.node_hint=Pick a type, then Apply - a real switch cuts every cap to 4/5; slot 0 is destroyed for its essentia; radius 16 = native, 0 = off
+pe.gt.hatch.gui.on=ON
+pe.gt.hatch.gui.off=OFF
+pe.gt.hatch.gui.research_title=Heavenly Research Table
+pe.gt.hatch.gui.research_empty=No research note in the queue - open the page and put one in
+pe.gt.hatch.gui.research_hint=Nine note slots convert by themselves, one book each per 20 ticks: 10 of each primordial aspect of the bound node
+# The status words of the two aura cores (no workbench / no wand / vis short N / ready / no crucible /
+# catalyst mismatch / aspects short / no recipe) come back from PeAuraCoreArcane#pe$status and
+# PeAuraCoreCrucible#pe$status as plain English on purpose: the line is what the machine is blocked by, it is
+# identical on both sides, and adding a key per word would only let the two halves disagree. No status keys.
+GT5U.gui.text.pe_big_output_required=Enable the corresponding celestial ME item/fluid output for big parallel processing.
+GT5U.gui.text.pe_big_input_changed=Input reservation failed; reserved materials returned and wireless EU refunded.
+
+pe.gt.stocking.gui.hover=Hover a slot for exact quantities
+pe.gt.stocking.gui.fluid_controls=Container: set | Right: clear
+pe.gt.stocking.gui.group_controls=Shift+right: change group
+pe.gt.stocking.gui.groups=Group
+pe.gt.stocking.gui.ore_filter=Ore filter: dust*,ingot* (Enter)
+pe.gt.stocking.gui.quota=Quota
+pe.gt.stocking.gui.available=Available to pull
+pe.gt.stocking.gui.consumed=Last consumed
+
+pe.gt.stocking.gui.auto=Auto markers
+
+# Roles 34/35/36 (ordinals 33/34/35): the petrochemical module. Each row is carried by its own block; the body line says
+# which five oil recipes run here (very heavy oil included) plus the logged sixth row (any log -> charcoal dust + 17
+# fluids) with the fluid counts and the lubricant factor, the hint carries EU/t, both durations (oil per kilolitre, wood
+# per log), the arbitration and the fluid overflow. body 3 lines + hint 5 lines = the 8-line pane budget.
+pe.gt.hatch.role.petrochem_dark_matter=Extreme Steam-Desulfurization Optimization Structure
+pe.gt.hatch.role.petrochem_red_matter=Globally Optimal Distillation & Rectification Module
+pe.gt.hatch.role.petrochem_pan_galactic=Sinopec Petrochemical Module
+pe.gt.hatch.gui.petrochem_dark_matter_body=Six recipes: five on oil (oil / oil medium / oil light / oil heavy / very heavy oil, where 1.5 kL of very heavy oil counts as 1 kL of oil heavy) and one wood recipe (any logWood log -> small pile of charcoal dust + 17 fluids); six fluids and sulfur dust on each oil row, lubricant 250 L per kL
+pe.gt.hatch.gui.petrochem_dark_matter_hint=Always 480 EU/t; oil duration = kilolitres x 64 / 32 / 21 / 100 / 150 ticks; wood duration = ceil(logs x 5 / 16), i.e. 16 logs = 5 ticks; modules on one machine arbitrate celestial > red matter > dark matter; fluids past the tower's layer count need role 5 (ME output hatch), otherwise GT drops them as before
+pe.gt.hatch.gui.petrochem_red_matter_body=Six recipes: five on oil (oil / oil medium / oil light / oil heavy / very heavy oil, where 1.5 kL of very heavy oil counts as 1 kL of oil heavy) and one wood recipe (any logWood log -> small pile of charcoal dust + 17 fluids); fifteen or sixteen fluids plus tiny carbon and sulfur dust on each oil row, lubricant 750 L per kL
+pe.gt.hatch.gui.petrochem_red_matter_hint=Always 480 EU/t; oil duration = kilolitres x 64 / 32 / 21 / 100 / 150 ticks; wood duration = ceil(logs x 5 / 16), i.e. 16 logs = 5 ticks; modules on one machine arbitrate celestial > red matter > dark matter; fluids past the tower's layer count need role 5 (ME output hatch), otherwise GT drops them as before
+pe.gt.hatch.gui.petrochem_pan_galactic_body=Sinopec petrochemical module (recipe type: Sinopec Petrochemical Complex): six recipes - five on oil (oil / oil medium / oil light / oil heavy / very heavy oil, where 1.5 kL of very heavy oil counts as 1 kL of oil heavy) and one wood recipe (any logWood log -> small pile of charcoal dust + 17 fluids); sixteen fluids plus tiny carbon and sulfur dust on each oil row, lubricant 4000 L per kL
+pe.gt.hatch.gui.petrochem_pan_galactic_hint=Always 480 EU/t; oil duration = kilolitres x 64 / 32 / 21 / 100 / 150 ticks; wood duration = ceil(logs x 5 / 16), i.e. 16 logs = 5 ticks; this module wins the celestial > red matter > dark matter arbitration; fluids past the tower's layer count need role 5 (ME output hatch), otherwise GT drops them as before
+# Roles 37/38/39 (ordinal 36/37/38): the IC2 reactor trio. One module per block, each carried by one block only, and all
+# three are detached (HatchRole.Target.PRIVATE_IC2_REACTOR): they reach no GT list, need no structure check, and are on by
+# default. body = what the module does to the reactor it stands next to; hint = how it is used and what it cannot do.
+pe.gt.hatch.role.self_control_reactor=Self-Control Reactor Module
+pe.gt.hatch.role.mox_reactor_dream=MOX Reactor Dream Module
+pe.gt.hatch.role.phonon_circulation=Phonon Circulation Module
+pe.gt.hatch.gui.self_control_reactor_body=IC2 nuclear control for the dark matter super hatch: while this module is on and the block stands next to an IC2 reactor, that reactor is regulated - at 100%% of its heat capacity the explosion is intercepted and the reactor is stopped at once, and it only runs again once its heat has fallen to the restart temperature set on this pane
+pe.gt.hatch.gui.self_control_reactor_hint=The block has to touch the reactor (any chamber will do); the restart temperature is a percentage of the hull's own heat capacity, so 50%% means the same on every reactor; the overclock mode instead pins the heat at 0 and multiplies the EU output by the average remaining durability of every fuel rod in it; restart range 10..90%%, step 5; this block is never turned into lava by reactor heat
+pe.gt.hatch.gui.mox_reactor_dream_body=MOX dream for the red matter ultimate hatch: while this module is on and the block stands next to an IC2 reactor, the reactor runs for heat - it is held at 99%% of its heat capacity, the largest output a MOX reactor gives without melting; every pulse output E gains a final exponent of E^1.04 (at 99%% heat E moves from 4.96 to about 5.29, a slight gain); a MOX fuel rod spends 1 point of durability on only 25%% of cycles, while uranium rods still roll every cycle
+pe.gt.hatch.gui.mox_reactor_dream_hint=A heat lock, not a stop: the reactor keeps running at the 99%% line, so it never cools down by itself - keep the cooling running; the module has no parameters of its own, its rows are read-only; this block is never turned into lava by reactor heat
+pe.gt.hatch.gui.phonon_circulation_body=Phonon circulation for the pan-galactic hatch: while this module is on and the block stands next to an IC2 reactor, that reactor's heat cap rises to 10007%% of its heat capacity (1,000,700 heat at maxHeat 10000); every fuel rod's pulse output E gains a final exponent of E^1.07; breeder cells (glowstone rods, lithium rods and the like, ItemBreederCell) turn reactor heat into breeding progress 1:1 per cycle and finish the recipe when it fills (glowstone rod, then depleted glowstone rod, then a thermal centrifuge for sunlit compound); every fuel rod spends 1 point of durability on only 50%% of cycles
+pe.gt.hatch.gui.phonon_circulation_hint=The cap is 10007%% of heat capacity, not infinite: cooling holds the reactor at that line and all four high-heat side effects are suppressed; the 50%% durability roll is applied by the reactor itself, per rod and per cycle; this block is never turned into lava by reactor heat
+# Roles 40/41/42/43 (ordinal 39/40/41/42): the BloodMagic family. Three altar rows, one per block of the line, plus one
+# ritual row on the pan-galactic block; all four are detached (HatchRole.Target.PRIVATE_BLOOD_ALTAR and
+# PRIVATE_RITUAL_STONE) - they reach no GT list, need no structure check and are on by default.
+# body = what the module does to the altar or ritual it stands next to; hint = how it is used and what it cannot do.
+pe.gt.hatch.role.blood_tide_dark_matter=Dark Matter Blood Torrent Module
+pe.gt.hatch.role.altar_overclock_red_matter=Red Matter Ultimate Overcapacity Altar
+pe.gt.hatch.role.amonk_heart_pan_galactic=Pan-Galactic Heart of Amonk
+pe.gt.hatch.role.star_crushing_pan_galactic=Pan-Galactic Star Crushing Ritual
+
+# Roles 44-51 (ordinal 43-50): the Botania family, eight placeholder rows on HatchRole.Target.PRIVATE_BOTANIA.
+# No block carries them yet, so no port is registered and no GT list ever sees them.
+pe.gt.hatch.role.mana_vacuum_dark=Mana Vacuum Negative-Pressure Chamber
+pe.gt.hatch.role.endoflame_array_red=Endoflame Mana Circulation Array
+pe.gt.hatch.role.celestial_mana_overflow=Celestial Mana Overflow Array
+pe.gt.hatch.role.sage_alchemy_red=Great Sage Alchemy Chamber
+pe.gt.hatch.role.solar_transmute_celestial=Primeval Xihe Solar Transmutation Chamber
+pe.gt.hatch.role.gaia_nightmare=Gaia's Nightmare
+pe.gt.hatch.role.pure_daisy_field=Pure Daisy Field
+pe.gt.hatch.role.violent_moon=Vazkii's Violent Moon
+# Roles 52-56 (ordinal 51-55): the Thaumcraft family, five rows on HatchRole.Target.PRIVATE_THAUMCRAFT.
+pe.gt.hatch.role.aura_core_arcane=Azanor's Aura Core · Arcane Workbench
+pe.gt.hatch.role.aura_core_crucible=Azanor's Aura Core · Crucible
+# Wave 19: the celestial three, carried by the pan-galactic block alone. Their base layer is two seams -
+# the infusion table (PeThaumcraftRecipes.pe$infusion) and ME essentia extraction (PeEssentiaNetwork, pure reflection).
+pe.gt.hatch.role.infusion_matrix_celestial=Infusion Matrix Core
+pe.gt.hatch.role.node_anchor_celestial=Celestial Node Anchor
+pe.gt.hatch.role.research_table_celestial=Heavenly Research Table
+pe.gt.hatch.role.pcb_factory=PCB Factory Upgrade Panel
+pe.gt.hatch.role.bee_eden_red=Eden - Humming Swarm
+pe.gt.hatch.role.bee_paradise_pan=Paradise - Humming Echo
+pe.gt.hatch.role.continuum_mechanics=Continuum Mechanics
+pe.gt.hatch.role.dark_matter.continuum_mechanics=Continuization
+pe.gt.hatch.role.red_matter.continuum_mechanics=Smoothification
+pe.gt.hatch.role.pan_galactic.continuum_mechanics=Holomorphization
+# Wave 20: the bacterial vat pair. Row 61 keeps a real radioactive specimen and supplies its sievert forever; row 62
+# records up to four ghost culture dishes and takes nothing from the player. One block carries one row.
+pe.gt.hatch.role.biosphere_red=Artificial Biosphere
+pe.gt.hatch.role.heaven_plan_pan=Heaven Plan
+pe.gt.hatch.pcb.tier2=Structure tier 2
+pe.gt.hatch.pcb.tier3=Structure tier 3
+pe.gt.hatch.pcb.bio=Bio processing upgrade
+pe.gt.hatch.pcb.coolant_water=Water-cooled overclock
+pe.gt.hatch.pcb.coolant_air=Air-cooled overclock
+pe.gt.hatch.gui.pcb_level=Structures unlocked
+pe.gt.hatch.gui.pcb_granted=Unlocked
+pe.gt.hatch.gui.pcb_needs=Needs
+pe.gt.hatch.gui.pcb_ready=Ready
+pe.gt.hatch.gui.pcb_short=Materials missing
+pe.gt.hatch.gui.pcb_need_prerequisite=Unlock the structure this one builds on first
+pe.gt.hatch.gui.pcb_need_materials=Not enough materials in your inventory
+pe.gt.hatch.gui.pcb_already_granted=That structure is unlocked already
+pe.gt.hatch.gui.pcb_info=PCB factory: tier set %s / structures unlocked %s
+pe.gt.hatch.gui.pcb_param_d=D thickness %s-%s mm
+pe.gt.hatch.gui.pcb_param_c=C copper %s-%s oz
+pe.gt.hatch.gui.pcb_param_l=L spacing %s-%s um
+pe.gt.hatch.gui.pcb_flag_g=G gold
+pe.gt.hatch.gui.pcb_flag_s=S tin
+pe.gt.hatch.gui.pcb_flag_a=A silver
+pe.gt.hatch.gui.pcb_flag_o=O OSP
+pe.gt.hatch.gui.pcb_flag_m=M dark matter
+pe.gt.hatch.gui.pcb_flag_r=R red matter
+pe.gt.hatch.gui.pcb_group_finish=Surface finish, one at most
+pe.gt.hatch.gui.pcb_group_matter=Matter grade, one at most
+pe.gt.hatch.gui.pcb_factors=My %s Mt %s Mc %s η %s
+pe.gt.hatch.gui.pcb_w_value=W=%sum
+pe.gt.hatch.gui.pcb_factors_invalid=My/Mt/Mc/yield: a parameter is out of its range
+pe.gt.hatch.gui.pcb_refused_unknown=That parameter cannot be changed that way
+pe.gt.hatch.gui.pcb_refused_domain=That change would leave the parameter set outside the formula's domain
+pe.gt.hatch.gui.pcb_refused_thick_copper=Refused: fine work on heavy copper needs C <= 2L
+pe.gt.hatch.gui.pcb_refused_thin_board=Refused: heavy copper on a thin board needs C <= 2D
+pe.gt.hatch.gui.pcb_refused_current=Refused: the current i = C*L/100 must stay within 0.25-4
+pe.gt.hatch.gui.pcb_group_finish_multi=Surface finish, any combination
+pe.gt.hatch.gui.pcb_group_matter_multi=Matter grade, any combination
+pe.gt.hatch.gui.pcb_celestial=Celestial mode
+pe.gt.hatch.gui.pcb_celestial_on_fixed=on (fixed output)
+pe.gt.hatch.gui.pcb_celestial_off=off
+pe.gt.hatch.gui.pcb_preset_low_material=Least material
+pe.gt.hatch.gui.pcb_preset_min_time=Shortest time
+pe.gt.hatch.gui.pcb_preset_compromise=Compromise
+pe.gt.hatch.gui.pcb_preset_baseline=Balanced baseline
+pe.gt.hatch.gui.pcb_preset_no_host=No controller answered: the block took the preset, the line width was left alone
+pe.gt.hatch.gui.pcb_preset_refused_width=The controller refused that line width; nothing was written
+# Wave 20: the two bee nests (roles 57/58), one page id and two rows. The pane keys are <role>_body / <role>_hint,
+# derived from HatchRole by Screen.pe$noteKey; the twenty-three bee_status_<n> keys follow MTEHatchBeePort's
+# PE_BEE_STATUS_* order (0 idle, 1 ok, 2 role off, 3 no forestry, 4 empty slot, 5 not a bee, 6 no mutation, 7 mutation block,
+# 8 output busy, 9 build failed, 10 unresolved allele, 11 no EMC, 12 gate, 13 population full, 14 empty row,
+# 15 needs pair, 16 wrong variant, 17 no alleles, 18 output refused, 19 bad request, 20 no product, 21 payout truncated,
+# 22 not pure).
+pe.gt.hatch.gui.bee_eden_red_body=Nine slots of bees and one block slot: purify a carrier, modify a genome, equalize two bees into a third, evolve the swarm or harvest row 6.
+pe.gt.hatch.gui.bee_eden_red_hint=Page: the ten slots in one grid, then six tabs - every button there is one request, and the answer is printed on the bar below.
+pe.gt.hatch.gui.bee_paradise_pan_body=The same six operations without slot D: the pan nest reads its mutation from the two parents alone and pays row 6 in combs of the princess' species.
+pe.gt.hatch.gui.bee_paradise_pan_hint=Page: the nine slots in one grid, then six tabs - Mercy replaces Extinct, because this nest pays a row out instead of deleting it.
+pe.gt.hatch.gui.continuum_mechanics_body=Drops the floors from this machine's stair-step coefficients and evaluates the same curve: heat discount -0.0057% per 1K (was -5% per 900K), recipe time -0.0770% per 1K from heat overclocking (was one whole perfect overclock per 1800K). Both curves equal GregTech's on every 900K/1800K multiple and only pay out the space in between.
+pe.gt.hatch.gui.continuum_mechanics_hint=The name is the depth: Continuization does the heat discount, Smoothification adds a fractional heat overclock (same EU bill), Holomorphization adds a fractional regular overclock (leftover power becomes speed, up to about x2 throughput). Two blocks never stack - the highest grade in the structure wins.
+# Rows 61/62: the two slot panes. Every line here fits the 228px column - the slot rows print one short fact each.
+pe.gt.hatch.gui.biosphere_red_slot=Radioactive material
+pe.gt.hatch.gui.biosphere_red_slot_empty=Empty
+pe.gt.hatch.gui.biosphere_red_no_sievert=-
+pe.gt.hatch.gui.biosphere_red_sievert=Radioactivity
+pe.gt.hatch.gui.biosphere_red_not_radioactive=Not radioactive
+pe.gt.hatch.gui.biosphere_red_held=Held by block: never used up
+pe.gt.hatch.gui.biosphere_red_slot_hint=LMB put in / RMB take back
+pe.gt.hatch.gui.heaven_plan_pan_count=Dishes
+pe.gt.hatch.gui.heaven_plan_pan_enabled=At least one dish: the row can enable
+pe.gt.hatch.gui.heaven_plan_pan_missing=Needs at least one dish
+pe.gt.hatch.gui.heaven_plan_pan_needs_dish=Needs a Petri dish
+# Both bacterial vat rows: their slots are on the page, because that window has the player inventory and NEI's item panel.
+pe.gt.hatch.gui.biovat_open_page=Open the page to set it up
+pe.gt.hatch.gui.heaven_plan_pan_ghost=Ghost: copy only, nothing taken
+pe.gt.hatch.gui.heaven_plan_pan_slot_hint=LMB record / RMB clear
+pe.gt.hatch.gui.bee_tab_purify=Purify
+pe.gt.hatch.gui.bee_tab_modify=Modify
+pe.gt.hatch.gui.bee_tab_equalize=Equalize
+pe.gt.hatch.gui.bee_tab_evolve=Evolve
+pe.gt.hatch.gui.bee_tab_swarm=Swarm
+pe.gt.hatch.gui.bee_tab_kill=Kill
+pe.gt.hatch.gui.bee_row_species=Species
+pe.gt.hatch.gui.bee_trait_lifespan=Lifespan
+pe.gt.hatch.gui.bee_trait_speed=Speed
+pe.gt.hatch.gui.bee_trait_flowering=Pollination
+pe.gt.hatch.gui.bee_trait_flower_provider=Flowers
+pe.gt.hatch.gui.bee_trait_fertility=Fertility
+pe.gt.hatch.gui.bee_trait_territory=Territory
+pe.gt.hatch.gui.bee_trait_effect=Effect
+pe.gt.hatch.gui.bee_trait_temperature=Temperature
+pe.gt.hatch.gui.bee_trait_humidity=Humidity
+pe.gt.hatch.gui.bee_trait_nocturnal=Nocturnal
+pe.gt.hatch.gui.bee_trait_tolerant_flyer=Rain
+pe.gt.hatch.gui.bee_trait_cave_dwelling=Cave
+pe.gt.hatch.gui.bee_state_a_asis=A as is
+pe.gt.hatch.gui.bee_state_b_asis=B as is
+pe.gt.hatch.gui.bee_state_a_dominant=AA dominant
+pe.gt.hatch.gui.bee_state_a_recessive=aa recessive
+pe.gt.hatch.gui.bee_state_b_dominant=BB dominant
+pe.gt.hatch.gui.bee_state_b_recessive=bb recessive
+pe.gt.hatch.gui.bee_state_cross=cross-breed
+pe.gt.hatch.gui.bee_type_drone=Drone
+pe.gt.hatch.gui.bee_type_princess=Princess
+pe.gt.hatch.gui.bee_confirm=Confirm
+pe.gt.hatch.gui.bee_allele_prev=<
+pe.gt.hatch.gui.bee_allele_next=>
+pe.gt.hatch.gui.bee_evolve=Evolve the swarm
+pe.gt.hatch.gui.bee_send=Send to the world
+pe.gt.hatch.gui.bee_freeze=Freeze
+pe.gt.hatch.gui.bee_destroy=Extinct
+pe.gt.hatch.gui.bee_mercy=Mercy
+pe.gt.hatch.gui.bee_kill_six=Harvest row 6
+pe.gt.hatch.gui.bee_cross=Result
+pe.gt.hatch.gui.bee_forestry_on=Forestry is loaded: the six operations work while this row is on
+pe.gt.hatch.gui.bee_forestry_off=Forestry is not installed: every operation of this nest is refused
+pe.gt.hatch.gui.bee_no_port=Waiting for the block to describe its nest...
+pe.gt.hatch.gui.bee_rows_on_page=The three population rows are printed on the page: this side cannot read the nest
+pe.gt.hatch.gui.bee_state_on_page=This nest's own state is shown on the page: the panel cannot read it
+pe.gt.hatch.gui.bee_row_empty=<empty>
+pe.gt.hatch.gui.bee_male=M
+pe.gt.hatch.gui.bee_female=F
+pe.gt.hatch.gui.bee_frozen=frozen
+pe.gt.hatch.gui.bee_gate=Gate
+pe.gt.hatch.gui.bee_gate_open=Gate: open
+pe.gt.hatch.gui.bee_use_slots=Slots
+pe.gt.hatch.gui.bee_no_slots=No slots
+pe.gt.hatch.gui.bee_keep=keep
+pe.gt.hatch.gui.bee_status_0=Idle
+pe.gt.hatch.gui.bee_status_1=Done
+pe.gt.hatch.gui.bee_status_2=This row is switched off
+pe.gt.hatch.gui.bee_status_3=Forestry is not installed
+pe.gt.hatch.gui.bee_status_4=An input slot is empty
+pe.gt.hatch.gui.bee_status_5=That stack is not a bee
+pe.gt.hatch.gui.bee_status_6=Those two bees have no mutation
+pe.gt.hatch.gui.bee_status_7=The mutation needs its block in slot D
+pe.gt.hatch.gui.bee_status_8=The output slot is busy
+pe.gt.hatch.gui.bee_status_9=The bee could not be built
+pe.gt.hatch.gui.bee_status_10=An allele is unresolved
+pe.gt.hatch.gui.bee_status_11=Not enough EMC
+pe.gt.hatch.gui.bee_status_12=The ten second gate is still running
+pe.gt.hatch.gui.bee_status_13=The population already holds three species
+pe.gt.hatch.gui.bee_status_14=That population row is empty
+pe.gt.hatch.gui.bee_status_15=This needs a drone and a princess
+pe.gt.hatch.gui.bee_status_16=Wrong bee type in that slot
+pe.gt.hatch.gui.bee_status_17=No allele is registered for that chromosome
+pe.gt.hatch.gui.bee_status_18=The output slot refused the stack
+pe.gt.hatch.gui.bee_status_19=That request was refused
+pe.gt.hatch.gui.bee_status_20=The registry lists no product for that species, so nothing was consumed
+pe.gt.hatch.gui.bee_status_21=That second's payout hit the stack cap with combs owed, so the population did not advance
+pe.gt.hatch.gui.bee_status_22=The genome could not be made pure; the slot is unchanged
+
+# Role lore: pe.gt.hatch.lore.<role>.<n>, numbered from 1 and ending at the first number without text
+# (the same rule the block tooltip's desc lines follow).
+# Per-tier form: pe.gt.hatch.lore.<dark_matter|red_matter|pan_galactic>.<role>.<n>, for a role that reads
+# differently on one block; it wins over the general entry. Only two roles are split today:
+# infinite_parallel (general = Parallel Amplifier, pan-galactic = Ouroboros) and pure_daisy_field (all three tiers).
+# 33 of the 51 roles carry lore; celestial_divergence has one since this pass, the plain input/output rows do not.
+pe.gt.hatch.lore.infinite_parallel.1=Linear time once decreed that one space cannot hold two causes at once
+pe.gt.hatch.lore.infinite_parallel.2=Local phase-space folding dissolved that narrow rule
+pe.gt.hatch.lore.infinite_parallel.3=Why must an industrial step be a whole number?
+pe.gt.hatch.lore.infinite_parallel.4=Inside briefly interleaved time bubbles, even half a breath is made real
+pe.gt.hatch.lore.pan_galactic.infinite_parallel.1=The ancients drew the unnameable infinite as a serpent swallowing its own tail
+pe.gt.hatch.lore.pan_galactic.infinite_parallel.2=Once head and tail bit shut on a closed timelike curve, process lost its meaning
+pe.gt.hatch.lore.pan_galactic.infinite_parallel.3=One is all, all is one
+pe.gt.hatch.lore.pan_galactic.infinite_parallel.4=In the instant folded into a singularity, endless causes arrive together
+pe.gt.hatch.lore.probability_collapse.1=The die hangs frozen mid-air in an unseen field, and luck and ruin lose their border
+pe.gt.hatch.lore.probability_collapse.2=The law of large numbers needed ten million trials to show its cold symmetry
+pe.gt.hatch.lore.probability_collapse.3=Now the fog of the wave function is pulled shut and every random drift flattens at once
+pe.gt.hatch.lore.probability_collapse.4=No miracle's favour, no hungry sigh: only the mathematical balance of absolute reason
+pe.gt.hatch.lore.multiverse_collapse.1=Every recipe run splits the quantum sea into endless worlds, some fed and some empty
+pe.gt.hatch.lore.multiverse_collapse.2=The ordinary obey probability, the careful settle for the average, and the ambitious demand all of them
+pe.gt.hatch.lore.multiverse_collapse.3=Snuff out every dim branch that came back empty and drag the one timeline that held the miracle here
+pe.gt.hatch.lore.multiverse_collapse.4=Once a one-in-ten-million chance is cast into law, probability is a thing you simply pick up
+pe.gt.hatch.lore.cosmic_energy.1=However bright a superconductor's inscription, a physical port is still a narrow cage round the thunder's throat
+pe.gt.hatch.lore.cosmic_energy.2=Only erasing the wall between machine and star-grid ends the endless quarrel over voltage and amps
+pe.gt.hatch.lore.cosmic_energy.3=This is not a chamber that receives power but a rift cut straight to the floor of the cosmic energy sea
+pe.gt.hatch.lore.cosmic_energy.4=The machine's pulse is one with the galaxy's grid, and ten thousand lightnings pour down unbound
+pe.gt.hatch.lore.boundless_harmony.1=That primeval eye that swallows tiny universes once tested fire-thieves with harsh odds and long aeons
+pe.gt.hatch.lore.boundless_harmony.2=Now a measureless field bursts the star array's capacity and forges every star into the eye of creation
+pe.gt.hatch.lore.boundless_harmony.3=How long a cosmos evolves, which way its collapse falls - the maker who holds this hatch sets them freely
+pe.gt.hatch.lore.boundless_harmony.4=Under a rewritten law of genesis, a liquid torrent of spacetime pours out as you will it
+pe.gt.hatch.lore.spacetime_stasis.1=Great industrial beasts are cursed by inertia; every stop throws a long warm-up away
+pe.gt.hatch.lore.spacetime_stasis.2=A stasis field dams the machine's veins and nails the passing pendulum to its loudest peak
+pe.gt.hatch.lore.spacetime_stasis.3=The outside world's gaps and sleeps cannot reach this isolated pocket of spacetime; the warmth of inertia survives frozen
+pe.gt.hatch.lore.spacetime_stasis.4=It never has to wake slowly again, for every start begins at yesterday's unextinguished crest
+pe.gt.hatch.lore.hyperspacetime_boost.1=Classic overclocking is brute waste, doubling the thunder for a thin gain in efficiency
+pe.gt.hatch.lore.hyperspacetime_boost.2=Even the celebrated perfect resonance never escaped the law that speed and draw rise together
+pe.gt.hatch.lore.hyperspacetime_boost.3=But when hyperspatial thrust cuts causality into interleaved threads, the flow of time outranks energy
+pe.gt.hatch.lore.hyperspacetime_boost.4=For half the lightning, the machine's rhythm crosses twice the distance in folded time
+pe.gt.hatch.lore.spectral_decomposition.1=In three flat dimensions matter multiplies thinly and gently, forever caged by linear arithmetic
+pe.gt.hatch.lore.spectral_decomposition.2=Project the product into a higher mathematical space and spectral decomposition hands you an exponent
+pe.gt.hatch.lore.spectral_decomposition.3=A fine dial drifts between quiet convergence and violent expansion, letting you redefine the dimension of "amount"
+pe.gt.hatch.lore.spectral_decomposition.4=With the power law acting directly on reality, abundance becomes an equation you tune
+pe.gt.hatch.lore.atom_spectral.1=Classical chemists made mass conservation an idol, sure the scales could never tilt
+pe.gt.hatch.lore.atom_spectral.2=Between atom-thin spectral lines lies the unexcited zero-point fluctuation of vacuum
+pe.gt.hatch.lore.atom_spectral.3=Catch the ghost of virtual particles shed by an electron jump and intangible energy is woven into matter
+pe.gt.hatch.lore.atom_spectral.4=Matter grows from nothing in fine resonance, and every output steps past the law of conservation
+pe.gt.hatch.lore.second_self_stack.1=Ordinary machines are cast to one fate: a furnace cannot cut, a lathe cannot smelt
+pe.gt.hatch.lore.second_self_stack.2=But what if a thousand alien machine souls were stacked and forced into this steel hull's deep subconscious?
+pe.gt.hatch.lore.second_self_stack.3=A second self wakes in the tangled logic and blurs every hard border between industrial callings
+pe.gt.hatch.lore.second_self_stack.4=When a machine forgets its own name under cognitive overwrite, all the world's crafts fit in its hands
+pe.gt.hatch.lore.hot_ingot_zero_cooling.1=Metal born in a blazing furnace carries a violent afterheat, tamed only by long vacuum cooling
+pe.gt.hatch.lore.hot_ingot_zero_cooling.2=The shadow of the universe's final heat-death is cut out and set as a zero-kelvin marker at a ten-thousand-degree mouth
+pe.gt.hatch.lore.hot_ingot_zero_cooling.3=Perfect heat and perfect silence share a strange life there, and boiling molecular motion halts the instant it forms
+pe.gt.hatch.lore.hot_ingot_zero_cooling.4=The ingot has not touched the air before its burn is erased into nothing
+pe.gt.hatch.lore.hot_ingot_heat_transfer.1=Casting boiling metal into an ingot and paying to melt it again is a foolish waste of enthalpy
+pe.gt.hatch.lore.hot_ingot_heat_transfer.2=With an absolute adiabatic barrier sealing every pore of the furnace, the lattice never gets its chance to freeze
+pe.gt.hatch.lore.hot_ingot_heat_transfer.3=The wild furnace fire stays locked in the flowing phase and not a measure of warmth escapes
+pe.gt.hatch.lore.hot_ingot_heat_transfer.4=No more solid-to-liquid round trips: the metal leaves as a pouring, glowing stream
+pe.gt.hatch.lore.quantum_beam_emitter.1=In the shallow standard model, leptons, baryons and photons sit behind unbridgeable quantum numbers
+pe.gt.hatch.lore.quantum_beam_emitter.2=Down in the sub-quark deep, everything is only a different vibration of one fundamental string
+pe.gt.hatch.lore.quantum_beam_emitter.3=Pluck the microscopic string and a particle's true name changes: energy and focus trimmed to the finest mark
+pe.gt.hatch.lore.quantum_beam_emitter.4=Free of clumsy rings and waveguides, the tuned torrent is projected true across the void
+pe.gt.hatch.lore.quantum_beam_observer.1=A high-energy beam is a microscopic blizzard, wearing a fragile mask away in Heisenberg's fog
+pe.gt.hatch.lore.quantum_beam_observer.2=A fixed-frequency gaze lands like a god's move and pins the incoming wave function to sub-quark precision
+pe.gt.hatch.lore.quantum_beam_observer.3=Each particle sheds its scatter in the anti-quantised instant and threads the hollow array like silk through a needle
+pe.gt.hatch.lore.quantum_beam_observer.4=A hit true to the hair, leaving the delicate etching die as untouched after a billion strikes as on its first day
+pe.gt.hatch.lore.petrochem_dark_matter.1=The remains of buried aeons stir in thick black blood, rank with sulphur
+pe.gt.hatch.lore.petrochem_dark_matter.2=Classical fractionation only sifts sand, chained to the thermodynamic staircase
+pe.gt.hatch.lore.petrochem_dark_matter.3=A Maxwell's-demon interference tames the violent molecular storm by force
+pe.gt.hatch.lore.petrochem_dark_matter.4=Carbon chains of every length fall into place at once, and hell's dross is stripped clean
+pe.gt.hatch.lore.petrochem_red_matter.1=Cracking and reforming once spread steel mazes over the land just to unpick that tangled black molecule
+pe.gt.hatch.lore.petrochem_red_matter.2=Repeated steam and hydrogen washes only traded losses inside a local optimum
+pe.gt.hatch.lore.petrochem_red_matter.3=When Laplace's demon looks down the whole hydrocarbon chain, every bond meets its end at the same moment
+pe.gt.hatch.lore.petrochem_red_matter.4=No long run through pipes: the ancient sludge collapses at once into every cornerstone a civilization needs
+pe.gt.hatch.lore.petrochem_pan_galactic.1=Steel tower forests rise to the clouds in unbroken ranks, an industrial torch on the spine of an eastern dragon
+pe.gt.hatch.lore.petrochem_pan_galactic.2=A grandeur beyond mere mathematical proof swallows whole seas of black crude
+pe.gt.hatch.lore.petrochem_pan_galactic.3=Under a roar that never stops, day or night, the torrent is remade into the billions of litres that keep a civilization running
+pe.gt.hatch.lore.petrochem_pan_galactic.4=From the finest carbon dust to the lightest inert gas, every drop of the ancient gift is spent to the last
+pe.gt.hatch.lore.self_control_reactor.1=The wild fire of fission pities no mortal who plays with it; ruin takes one lost instant
+pe.gt.hatch.lore.self_control_reactor.2=Now the sword above the core wears the shackle of absolute reason
+pe.gt.hatch.lore.self_control_reactor.3=You may rein it in at the lip of the abyss and calm the boiling heart
+pe.gt.hatch.lore.self_control_reactor.4=Or give up part of the roaring thunder for a freeze that defies thermodynamics
+pe.gt.hatch.lore.mox_reactor_dream.1=The wild strength mixed oxide wakes to in heat is the forbidden sweet every nuclear smith craves and fears
+pe.gt.hatch.lore.mox_reactor_dream.2=Now the core is pinned at the last mark before ruin, waltzing forever at the cliff of meltdown
+pe.gt.hatch.lore.mox_reactor_dream.3=Scorching radiation and rolling afterheat still rage around, showing a mortal the beast's teeth
+pe.gt.hatch.lore.mox_reactor_dream.4=But the explosion that ends everything is struck from cause and effect, leaving only the peak roar of fury
+pe.gt.hatch.lore.phonon_circulation.1=Phonons shaking the lattice carried the message of heat death; here they are woven into a closed circuit of shared life
+pe.gt.hatch.lore.phonon_circulation.2=The heat that once vaporised a core a hundred times is now a loud symphony in a standing-wave net
+pe.gt.hatch.lore.phonon_circulation.3=Violent heat no longer ends in an explosion but soaks into breeding matter, driving fission power to its exponent peak
+pe.gt.hatch.lore.phonon_circulation.4=Cradled by phonon resonance, even the decay fate of the fuel itself is quietly pardoned at half its peaks
+pe.gt.hatch.lore.blood_tide_dark_matter.1=The one on the brass throne never asks where the blood comes from, only that it flows
+pe.gt.hatch.lore.blood_tide_dark_matter.2=The old altar's narrow veins can no longer feed an industrial appetite for sacrifice
+pe.gt.hatch.lore.blood_tide_dark_matter.3=Tear the stone shackles away; the trickle becomes a pouring crimson river
+pe.gt.hatch.lore.blood_tide_dark_matter.4=The hungry maw stands wide open, waiting for the essence of ten thousand lives
+pe.gt.hatch.lore.altar_overclock_red_matter.1=Where cold singularity tech forces its way into old rites, sacrifice becomes an industrial spectacle
+pe.gt.hatch.lore.altar_overclock_red_matter.2=Hundreds of runes overlap in folded space and build a crimson vortex that swallows all
+pe.gt.hatch.lore.altar_overclock_red_matter.3=The fragile soul network of mortals is stretched until it meets the counting limit of this universe's law
+pe.gt.hatch.lore.altar_overclock_red_matter.4=No patient waiting, no prayer: an endless sea of blood sublimates matter in an instant
+pe.gt.hatch.lore.amonk_heart_pan_galactic.1=The blood god who looks down on mountains and keeps once bled a thousand worlds for boredom
+pe.gt.hatch.lore.amonk_heart_pan_galactic.2=Now that ever-beating heart of creation is fitted here, an inexhaustible crimson singularity
+pe.gt.hatch.lore.amonk_heart_pan_galactic.3=The cause of sacrifice is inverted: this heart is itself the universe's life essence overflowing
+pe.gt.hatch.lore.amonk_heart_pan_galactic.4=When the god's pulse resonates with the web of automation, all things are reborn in blood on cue
+pe.gt.hatch.lore.star_crushing_pan_galactic.1=The old rites came with fireballs across the sky and clumsy digging in the dirt
+pe.gt.hatch.lore.star_crushing_pan_galactic.2=A true conqueror never lets the thing from beyond land whole
+pe.gt.hatch.lore.star_crushing_pan_galactic.3=Once the offering's focus locks on deep space, a higher-dimensional blade takes it apart in flight
+pe.gt.hatch.lore.star_crushing_pan_galactic.4=The star dust never reaches the air; it is a pure torrent of information, fed into the void network
+pe.gt.hatch.lore.mana_vacuum_dark.1=Wild flowers should keep to the seasons, sipping the thin spirit of the world
+pe.gt.hatch.lore.mana_vacuum_dark.2=A greedy array instead cages a hundred day-and-night blooms into a loop that never wilts
+pe.gt.hatch.lore.mana_vacuum_dark.3=The blaze of noon and the shadow of night resonate and make a vortex that eats free mana
+pe.gt.hatch.lore.mana_vacuum_dark.4=An absolute vacuum pressure that withers everything near, wringing out every last breath of nature
+pe.gt.hatch.lore.endoflame_array_red.1=An old, pedantic law once chained the flower of flame, forbidding it to swallow great crystals
+pe.gt.hatch.lore.endoflame_array_red.2=That taboo is broken now: endless fuel pours out of the digital void and the fire eats the sky
+pe.gt.hatch.lore.endoflame_array_red.3=Ringed by flame, the evolving cell array plays out life and death on the optimal mathematical line
+pe.gt.hatch.lore.endoflame_array_red.4=When ash and green growth resonate, the rushing mana forges god-tier gear in an instant
+pe.gt.hatch.lore.celestial_mana_overflow.1=While mortal botanists still count a flower's breath, the seeker carves runes into the deep void
+pe.gt.hatch.lore.celestial_mana_overflow.2=Why sip the world's spirit? With the array formed, this small pool is wired straight to the star-sea
+pe.gt.hatch.lore.celestial_mana_overflow.3=Every pulse of the pattern is a forced flood of heaven that ignores capacity and flow
+pe.gt.hatch.lore.celestial_mana_overflow.4=Against such absolute fullness, every convergence and inscribing completes in a heartbeat
+pe.gt.hatch.lore.sage_alchemy_red.1=Tossing matter into the pool and waiting is a journeyman's rough, lossy guess
+pe.gt.hatch.lore.sage_alchemy_red.2=The core that bears the Great Sage's name has already parsed mana's taint into cold inscriptions of truth
+pe.gt.hatch.lore.sage_alchemy_red.3=Here the iron law of equivalent exchange is quietly levered open, and every drop of mana sheds its waste
+pe.gt.hatch.lore.sage_alchemy_red.4=Full creation bought with a broken price: this is alchemy above the laws of nature
+pe.gt.hatch.lore.solar_transmute_celestial.1=Even the finest conversion never escaped its dependence on the mana pool
+pe.gt.hatch.lore.solar_transmute_celestial.2=Only the primeval solar chariot, six dragons in hand, burns the shackle of cost to nothing
+pe.gt.hatch.lore.solar_transmute_celestial.3=Infusion and catalysis melt together in star-grade flame and reshape what things are made of
+pe.gt.hatch.lore.solar_transmute_celestial.4=No longer beg the pool for spirit: the will of the sun is itself the absolute law of transmutation
+pe.gt.hatch.lore.gaia_nightmare.1=The mother of earth set a sacred trial, hoping strict law would measure a mortal's worth
+pe.gt.hatch.lore.gaia_nightmare.2=But that blade of red-alchemical perfection tore the old rite into a bloody joke
+pe.gt.hatch.lore.gaia_nightmare.3=Feed it earth-metal and a living spirit, and a closed illusion stages a thousand quick godslayings
+pe.gt.hatch.lore.gaia_nightmare.4=In that endless replay of death, the former guardian can only keep handing over its relics
+pe.gt.hatch.lore.dark_matter.pure_daisy_field.1=A lone white bloom needs long patience to wash stone and wood of the ordinary
+pe.gt.hatch.lore.dark_matter.pure_daisy_field.2=But when dozens sway side by side in a tight greenhouse, gentle breaths become a brisk chorus
+pe.gt.hatch.lore.dark_matter.pure_daisy_field.3=The cycle of life shortens as the field thickens, turning long waiting into a change per breath
+pe.gt.hatch.lore.dark_matter.pure_daisy_field.4=No more clumsy placing in the dirt: batches of plain matter wake fast in this white sea
+pe.gt.hatch.lore.red_matter.pure_daisy_field.1=When the white sea grows to thousands, the greenhouse edge becomes an endless pale plain
+pe.gt.hatch.lore.red_matter.pure_daisy_field.2=Time here is crushed to the beat of a second hand, and overflowing purification spreads sideways through space
+pe.gt.hatch.lore.red_matter.pure_daisy_field.3=Tens of thousands of petals tremble at once; the tide of life drowns mountains of ore in an instant
+pe.gt.hatch.lore.red_matter.pure_daisy_field.4=This is no gentle blessing of nature but industrial assimilation in the name of white
+pe.gt.hatch.lore.pan_galactic.pure_daisy_field.1=After every piled-up field, the seeker grasped the truth of the One at the end of collapse
+pe.gt.hatch.lore.pan_galactic.pure_daisy_field.2=No crowded flowerbed is needed: pour all spacetime curvature into a single daisy
+pe.gt.hatch.lore.pan_galactic.pure_daisy_field.3=It blooms alone at the centre of an event horizon, and each unfolding petal holds infinite breadth
+pe.gt.hatch.lore.pan_galactic.pure_daisy_field.4=Whatever is cast into this singularity's view is sublimated whole in its solitary glance
+pe.gt.hatch.lore.violent_moon.1=The maker of natural magic looked to a violet moon and warned against turning flowers into cold numbers
+pe.gt.hatch.lore.violent_moon.2=Then the violent moonlight tore the sky, and that graceful pastoral was crushed into industrial surge
+pe.gt.hatch.lore.violent_moon.3=From the dark and red abyss up to the pan-galactic heaven, apothecary, gateway and altar are stamped into rows
+pe.gt.hatch.lore.violent_moon.4=In exploding geometric dimension the old fussy rites roar at a violence that makes gods shiver
+#
+# Available-recipe names (the "Available recipe:" line in the role panel).
+pe.gt.hatch.gui.recipe_flavor.atom_spectral=Atomic Line Reconstruction
+pe.gt.hatch.gui.recipe_flavor.mox_reactor_dream=Supercritical Reactor
+pe.gt.hatch.gui.recipe_flavor.second_self_stack=Id
+pe.gt.hatch.gui.recipe_flavor.hot_ingot_zero_cooling=Thermal Entropy Stripping
+pe.gt.hatch.gui.recipe_flavor.hot_ingot_heat_transfer=Adiabatic Phase Melt
+pe.gt.hatch.gui.recipe_flavor.quantum_beam_emitter=Sub-Quark Superstring Modulation
+pe.gt.hatch.gui.recipe_flavor.quantum_beam_observer=Sub-Quark Lossless Local Observation
+pe.gt.hatch.gui.recipe_flavor.altar_overclock_red_matter=Scarlet Rite
+pe.gt.hatch.gui.recipe_flavor.amonk_heart_pan_galactic=Blessing of the Blood God
+pe.gt.hatch.gui.recipe_flavor.star_crushing_pan_galactic=Shatter the Star
+pe.gt.hatch.gui.recipe_flavor.endoflame_array_red=Born of Fire
+pe.gt.hatch.gui.recipe_flavor.celestial_mana_overflow=The Heavenly Way
+pe.gt.hatch.gui.recipe_flavor.sage_alchemy_red=Truth Conversion
+pe.gt.hatch.gui.recipe_flavor.solar_transmute_celestial=Solar Phase Shift
+pe.gt.hatch.gui.recipe_flavor.gaia_nightmare=Endless Recurrence
+pe.gt.hatch.gui.blood_tide_dark_matter_body=Blood torrent for the dark matter super hatch: while this module is on and the block stands against a BloodMagic altar (TEAltar, directly below is the natural spot), the altar's capacity is raised to 2147483647 (a ceiling only - this module never feeds life essence into it), infusion runs at more than ten times the stock cadence (the 100-tick start gate and the 500-tick cold start are bypassed), and every rune counts as if 8 had been built
+pe.gt.hatch.gui.blood_tide_dark_matter_hint=The block has to stand against the altar and any of the six neighbouring faces counts; the module changes no recipe and does not raise the altar tier, so the altar still does its own crafting; a rune count higher than 8 is kept as it is, so a player who built more is never weakened; this row ships OFF and must be switched on by hand when a blood altar appears on any neighbouring face, after which the panel switch owns it
+pe.gt.hatch.gui.altar_overclock_red_matter_body=Ultimate overcapacity altar for the red matter ultimate hatch: while this module is on and the block stands against a BloodMagic altar (TEAltar), the altar's capacity is raised to 2147483647 (a ceiling only - this module feeds no life essence and never touches the soul network), every rune counts as if 16 had been built, and the block feeds the altar one item at a time out of its own 64 input slots
+pe.gt.hatch.gui.altar_overclock_red_matter_hint=Recipes are still gated by the tier the altar was actually built to - this module does not raise it; the products are amplified by this block's own spectral row (the fixed +25%, rounded up), with one rounding per item type per 40-tick window; this row ships OFF and must be switched on by hand when a blood altar appears on any neighbouring face, after which the panel switch owns it
+pe.gt.hatch.gui.amonk_heart_pan_galactic_body=Heart of Amonk for the pan-galactic hatch: while this module is on and the block stands against a BloodMagic altar (TEAltar), capacity, stored life essence and the owner's soul network are all locked at 2147483647, every rune counts as if 32 had been built, and the altar's inputs are pulled on demand from this block's 256 pattern slots
+pe.gt.hatch.gui.amonk_heart_pan_galactic_hint=The widest of the three altar modules; a pattern only picks the material, which is still withdrawn from the ME network, and the altar keeps its own tank and its own crafting; the products are amplified by this block's spectral row as ceil(n^E), one rounding per item type per 40-tick window; this row ships OFF and must be switched on by hand when a blood altar appears on any neighbouring face, after which the panel switch owns it
+pe.gt.hatch.gui.star_crushing_pan_galactic_body=Star crushing ritual for the pan-galactic hatch: this row ships OFF and must be switched on by hand while the block is the single block directly below a BloodMagic ritual master stone (the panel switch owns it afterwards); while that stone runs the falling-tower ritual, the ritual emits the meteor's expected products into this block's ME output instead of summoning a meteor
+pe.gt.hatch.gui.star_crushing_pan_galactic_hint=The host is the ritual master stone, not an altar, and only the single block directly below it is probed; this module takes the falling-tower ritual over and nothing else; the products are amplified by this block's spectral row too, and a refusing network backs them up in the window and the queue instead of dropping them
+pe.gt.hatch.gui.ic2_linked=Reactor: linked
+pe.gt.hatch.gui.ic2_unlinked=Reactor: not linked
+pe.gt.hatch.gui.ic2_shutdown=Shut down for %s s
+pe.gt.hatch.gui.ic2_heat=Heat: %s%%
+pe.gt.hatch.gui.ic2_heat_none=Heat: -
+pe.gt.hatch.gui.ic2_stop_at=Restart below: %s%% (resumes at or under this heat)
+pe.gt.hatch.gui.ic2_threshold_down=-
+pe.gt.hatch.gui.ic2_threshold_up=+
+pe.gt.hatch.gui.ic2_overclock_on=Overclock radiator: ON
+pe.gt.hatch.gui.ic2_overclock_off=Overclock radiator: OFF
+
+# NEI category names: the unlocalizedName of the three private RecipeMaps - plain text, no section sign, no formatting.
+pe.recipe.petrochemical.dark_matter=Supercritical Carbon-Chain Dissociation
+pe.recipe.petrochemical.red_matter=Hydrocarbon Rectification
+pe.recipe.petrochemical.pan_galactic=Sinopec Petrochemical Complex
+
+fluid.molten_dark_matter=Dark Flux
+fluid.molten_red_matter=Red Flux
+pe.fuel.tooltip1=Dark Flux / Red Flux also burn as auxiliary fuel: power x ln(x) / x cbrt(x), paying the same amount the cycle burned of the fuel itself
+pe.continuum.tooltip=Continuum mechanics hatch (optional - dark matter: Continuization, red matter: Smoothification, celestial: Holomorphization): EU usage -%s%% per 1K above the recipe heat, recipe time -%s%% per 1K, and Holomorphization also turns leftover power into a fractional overclock
+
+# Portable Tianquan terminal phase 1 (P1-5): session interruption lines. The server closes the window and says why in chat, so every line names its own cause.
+pe.ae.session.offline=§eThe network is offline: the Tianquan terminal has been closed
+pe.ae.session.security_unloaded=§eCannot find the security terminal: its chunk is not loaded, so the Tianquan terminal has been closed
+pe.ae.session.security_missing=§eCannot find the security terminal: it was removed or rekeyed, so the Tianquan terminal has been closed
+pe.ae.session.dimension=§eYou left the dimension the terminal was opened in: the Tianquan terminal has been closed
+pe.ae.session.host_lost=§eThe terminal is no longer in its slot: its contents were dropped at your feet
+
+# W59 pattern cache area (36 slots, two rows on screen) and the five management switches. Only the expanded switch has
+# a button in this round, the other four keys are P2-B, but all five are stored and read back (in the terminal's own
+# NBT, the server is the only writer and the client reads them from the snapshot).
+pe.ae.cache=Pattern cache
+pe.ae.cache_folded=§7The management area is expanded, so the cache is folded away (click the button on the right)
+pe.ae.expand_on=Expand
+pe.ae.expand_off=Fold
+pe.ae.expand_hint=Expanding the management area folds the pattern cache away: nothing is lost, it is only hidden
+
+
+# P2-A2 delivery loop: the manual delivery button (Shift stores a map entry), the four failure lines of an automatic
+# delivery, the two ambiguity lines and the three replies of the upload map. One key each, paired with zh_CN.lang.
+pe.ae.upload=Deliver
+pe.ae.upload_hint=§7Write the encoded pattern into the selected interface | Shift click = tie this search key to it
+pe.ae.upload_done=§aPattern delivered to "%s"
+pe.ae.upload_nothing=§eNothing to deliver: the encoder output and the cache area are both empty
+pe.ae.upload_not_pattern=§eThat is not an encoded pattern, nothing was delivered
+pe.ae.upload_full=§c"%s" has no free pattern slot, so the pattern stayed where it was
+pe.ae.upload_no_permission=§cYou have no BUILD permission on "%s", so the pattern stayed where it was
+pe.ae.upload_gone=§cThe target interface is gone (broken, chunk unloaded, or not on this network); the pattern stayed where it was
+pe.ae.upload_none=§eNo interface is named or located by "%s"; the pattern was staged into cell %s of the cache area
+pe.ae.upload_ambiguous=§e"%s" matches %s interfaces; the pattern was staged into cell %s of the cache area
+pe.ae.upload_cache_full=§cNo cell of the cache area that is on screen is free, so the pattern stayed in the encoder slot
+pe.ae.upload_map_saved=§aRemembered: search "%s" -> "%s"
+pe.ae.upload_map_removed=§aRemoved the mapping of the search key "%s"
+pe.ae.upload_map_full=§cThe upload map is full (%s entries); remove an old entry first
+pe.ae.free_cell_hint=§7Free %s of %s | click to put the pattern on your cursor into the first free slot
+pe.ae.insert_done=§aPattern moved into the first free slot
+pe.ae.insert_nothing=§eNo pattern on the cursor
+pe.ae.insert_not_pattern=§eThe item on the cursor is not an encoded pattern, so nothing was moved
+pe.ae.insert_full=§cEvery pattern slot of that interface is full; the pattern stayed on the cursor
+pe.ae.insert_no_permission=§cYou have no BUILD permission on that network; the pattern stayed on the cursor
+pe.ae.insert_gone=§cThat interface is gone (broken, unloaded or no longer on this network); the pattern stayed on the cursor
+pe.ae.row_upload=Upload here
+pe.ae.row_upload_hint=§7Deliver the pattern of the source slot (encoder output or cache) to this one interface | the target is this row, not the selection
+pe.ae.row_open=Open GUI
+pe.ae.row_open_hint=§7Open this interface's own GUI | needs BUILD permission and it must still be on this network
+pe.ae.row_highlight=Highlight
+pe.ae.row_highlight_hint=§7Mark this interface's position in the world | client only, no packet, the window stays open
+pe.ae.open_no_permission=§cYou have no BUILD permission on "%s", so its GUI was not opened
+pe.ae.open_gone=§cThat interface is gone or not on this network, so its GUI was not opened
+
+# P2-B2: management area - four switches, mapping board, ambiguity badge
+pe.ae.sw_upload=Upload %s
+pe.ae.sw_display=Show %s
+pe.ae.sw_slots=Slots %s
+pe.ae.sw_search=Search %s
+pe.ae.sw_on=on
+pe.ae.sw_off=off
+pe.ae.sw_show=on
+pe.ae.sw_hide=off
+pe.ae.sw_all=all
+pe.ae.sw_visible=vis
+pe.ae.sw_not_full=free
+pe.ae.sw_output=out
+pe.ae.sw_input=in
+pe.ae.sw_both=both
+pe.ae.sw_upload_hint=§7Deliver a freshly encoded pattern automatically | on = resolved by the map or by name; off = it waits in the encoder output for you to deliver it
+pe.ae.sw_display_hint=§7Which interfaces the browser lists | all = every interface; vis = the ones you still have BUILD on; free = the ones with a free pattern slot
+pe.ae.sw_slots_hint=§7Whether the free cells of the pattern page are drawn | on = free cells and the free slot summary are there (click the summary to put the held pattern into the first free slot); off = only the cells that hold a pattern
+pe.ae.sw_search_hint=§7How the two pattern queries of the network view are used | out = only the outputs query filters; in = only the inputs query; both = both of them
+pe.ae.staged_hint=§eThis cell holds a pattern staged from an ambiguous delivery: deliver it, take it or replace it and the badge ends
+pe.ae.map_title=Upload map %s entries (on board %s)
+pe.ae.map_live=§a%s -> %s
+pe.ae.map_gone=§c%s -> target is gone (%s)
+pe.ae.map_missing=§7%s -> not stored
+pe.ae.map_add=Add
+pe.ae.map_remove=Remove
+pe.ae.map_reload=Reload
+pe.ae.map_cancel=Cancel
+pe.ae.map_key_hint=§7The mapping key: a field of its own, used for the upload map only | it no longer borrows the storage search box | Enter = reload
+pe.ae.map_add_hint=§7Tie the key in the field to the interface the browser shows (an existing entry of that key is replaced) | stored in the terminal's own NBT
+pe.ae.map_remove_hint=§7Remove the mapping of the key in the field | a key that is not stored changes nothing
+pe.ae.map_reload_hint=§7Show who the key in the field points at right now | a vanished target is shown in red | client only, no packet
+pe.ae.map_cancel_hint=§7Clear the field and the selection | client only, no packet
+pe.ae.rotate_outputs=Rotate
+pe.ae.rotate_hint=Rotate the order of the output column by one step: every occupied output cell takes the next occupied one, empty cells stay empty
+pe.ae.rotate_none=§eFewer than two outputs: nothing to rotate
+pe.ae.ratio_hint=Divide every amount by their shared GCD - it never sets the amounts to one
+pe.ae.ratio_done=§aReduced %s cell(s) by their shared GCD of %s
+pe.ae.ratio_empty=§eNo cell carries an amount (empty, or every amount is 0): the pattern is unchanged
+pe.ae.ratio_coprime=§eThe shared GCD of the amounts is 1: already the smallest ratio, nothing changed
+pe.ae.ratio_inexact=§eA cell is not divisible by the shared GCD: the whole pattern is unchanged
+pe.ae.attr_substitute=Subst
+pe.ae.attr_besubstitute=BeSub
+pe.ae.attr_substitute_hint=Written into the pattern: inputs may be substituted by equivalent items
+pe.ae.attr_besubstitute_hint=Written into the pattern: the product may stand in for another pattern's product
+pe.ae.sw_merge=Merge:%s
+pe.ae.sw_merge_hint=§7Only the NEI transfer (the + button of a recipe page) | same item and same NBT only; fluids never merge; a sum above one stack does not merge; a grid you placed by hand is never folded
+pe.ae.sw_cycle=Cycle:%s
+pe.ae.sw_cycle_hint=§7After every successful processing encode the output column rotates by one step - the same action the Rotate plate sends
+pe.ae.select_lost=§eThe selected interface was filtered out of the list: fell back to the first one
+pe.ae.cycle_gesture=§7Shift+wheel: cycle this cell through its alternatives, keeping the amount
+pe.ae.cycle_hint=§7Alternative %s/%s: %s
+pe.ae.sw_hot_ingot=Hot ingot:%s
+pe.ae.sw_hot_ingot_hint=§7Before a cell is written, a hot ingot becomes the cooled ingot of the same material (alternatives too); encoder column only, never the 3x3 hand grid or a not-consumed row
+pe.ae.sw_craft_mode=Encode mode:%s
+pe.ae.sw_craft_mode_hint=§7Encode mode: an NEI transfer writes ghosts into the encoder and needs nothing from you. Crafting mode: the 3x3 holds real items, so a transfer may only take what the network really has and leaves the rest empty
+pe.ae.sw_prioritize=Fluid:%s
+pe.ae.sw_prioritize_hint=§7AE2FC's fluid prioritization | decides the order Shift+click on this button produces: on -> the fluid cells of both regions first; off -> the item cells first
+pe.ae.sw_invert=Invert:%s
+pe.ae.sw_invert_hint=§7AE2FC's PatternTerminal.Invert: the input and output regions swap bands (output on top) and the pagers follow; no cell keeps a different meaning
+pe.ae.prioritize_done=§aRe-sorted the encoder regions with the current priority: %s cells
+pe.ae.encode_modifier_hint=§7Shift+click = encode straight into your inventory; Ctrl+Shift = take the rest of the blank stack with it
+pe.ae.encode_nc_fluid=§eThis pattern holds both not-consumed cells and fluid: the fluid is written with AE2's integer amount, not AE2FC's long form
+pe.ae.bookmark_strict=Strict
+pe.ae.bookmark_wide=Wide
+pe.ae.bookmark_strict_hint=§7Adds the cells the network neither stores nor can craft to NEI's bookmarks - the materials this pattern is really short of
+pe.ae.bookmark_wide_hint=§7Adds both the missing cells and the ones the network already holds; a cell the network can craft is not a material and stays out
+pe.ae.bookmark_none=§eNo cell of this column needs a bookmark
+pe.ae.state_stored=§7Wash: already in the network
+pe.ae.state_craftable=§7Wash: not in the network, but craftable
+pe.ae.state_missing=§7Wash: not in the network and not craftable
+pe.ae.undo_none=§eNothing to undo
+pe.ae.undo_done=§aStepped back one edit, %s more available
+pe.ae.nc_full=§eThe Tianquan-Yuheng row is full
+pe.ae.input_full=§eNo free cell left in the input region
+pe.ae.upload_duplicate=§e"%s" already holds this pattern: nothing was added twice
+pe.ae.upload_multiple=§eThat slot holds a whole stack of patterns: an interface slot takes one, split the stack first
+pe.ae.pull_done=§ePulled %s cells from the network, registered %s cells as missing
+pe.ae.pull_filled=§aAuto-filled %s registered cells
+pe.ae.pull_none=§7Pull: the network holds nothing this cell needs
+pe.ae.status_button=Status
+pe.ae.status_title=Crafting status
+pe.ae.status_summary=%s CPUs, %s busy
+pe.ae.status_hint=Wheel pages the CPU list; Esc returns to the terminal
+pe.ae.status_progress=left %s/%s · %s%%
+pe.ae.status_idle_cpu=idle
+pe.ae.status_denied=No craft permission: job status is hidden
+
+# Status lines: sent as key|args... and translated on the client (PEGTHatchClient#pe$status).
+pe.gt.hatch.status.alchemy.free=Infusion + alchemy recipes, mana free
+pe.gt.hatch.status.alchemy.cost=Infusion recipes, mana %s/%s
+pe.gt.hatch.status.alchemy.short=Infusion recipes, mana %s/%s (cannot pay)
+pe.gt.hatch.status.overflow.pool=Pool filled every %s t
+pe.gt.hatch.status.overflow.nopool=No pool bound
+pe.gt.hatch.status.overflow.machine=Pool filled every %s t · %s %s%s
+pe.gt.hatch.status.overflow.nopool_machine=No pool bound · %s %s%s
+pe.gt.hatch.status.kind.terra=Terra plate
+pe.gt.hatch.status.kind.rune=Rune altar
+pe.gt.hatch.status.done= (done)
+pe.gt.hatch.status.machine.unbound=Unbound · no machine
+pe.gt.hatch.status.machine.adjacent=Adjacent %s %s%s
+pe.gt.hatch.status.machine.no_world=Unbound · no world
+pe.gt.hatch.status.machine.no_botania=Unbound · no Botania
+pe.gt.hatch.status.pool.unbound=No pool bound
+pe.gt.hatch.status.pool.no_world=Unbound · no world
+pe.gt.hatch.status.pool.no_botania=Unbound · no Botania
+
+pe.gt.hatch.status.violent_moon.no_machine=No machine in the slots
+pe.gt.hatch.status.gaia.no_katar=No red matter katar
+pe.gt.hatch.status.gaia.pending=Katar ready, %s stack(s) still leaving
+pe.gt.hatch.status.gaia.idle=Katar ready, idle
+pe.gt.hatch.status.gaia.next=Katar ready, next %s
+
+pe.gt.hatch.lore.celestial_divergence.1=When people face something they do not understand, they say the world should not be like this
+pe.gt.hatch.lore.celestial_divergence.2=Usually that only exposes their ignorance - but sometimes they are not wrong
+pe.gt.hatch.lore.celestial_divergence.3=From the Omega baseline timeline, miniature multiverse timelines branch away
+pe.gt.hatch.lore.celestial_divergence.4=The power of the astral arrays can gather the hypothetical threads of parallel spacetime again
+pe.gt.hatch.lore.celestial_divergence.5=With the arrays fully seated, you may reach the paradox timeline at the very edge
+
+# The daisy row is named per tier (pe.gt.hatch.role.<block>.<role>); the plain key stays as the fallback.
+pe.gt.hatch.role.dark_matter.pure_daisy_field=Pure Daisy Field
+pe.gt.hatch.role.red_matter.pure_daisy_field=Greater Pure Daisy Field
+pe.gt.hatch.role.pan_galactic.pure_daisy_field=Pure Daisy Singularity
+
+item.pe_pure_note.name=Pure Note
+item.pe_brickform_dark.name=Dark Matter Brick Form
+item.pe_brickform_red.name=Red Matter Brick Form
+pe.gt.node.bound=ProjectE: node bound at %s
+pe.gt.node.none=ProjectE: no node within %s blocks along %s
+tic.trait.pe.gengu=Foundation
+tic.trait.pe.feixian=Ascension
+tic.trait.pe.zhifu=Payment
+tic.trait.pe.zhifu2=Payment II
+tic.trait.pe.zhuzai=Dominion
+tic.trait.pe.zhuzai2=Dominion II
+tic.trait.pe.forgotten.dm=Forlorn (Dark)
+tic.trait.pe.forgotten.rm=Forlorn (Red)
+bw.werkstoff.26000.name=Dark Matter
+bw.werkstoff.26001.name=Red Matter
+
+# ---- role 63: the underground-oil guard (地脉保护单元 / 压射反应仓 / 龙脉分析仪) ----
+pe.gt.hatch.role.oil_field_guard=Oil Field Guard
+pe.gt.hatch.role.dark_matter.oil_field_guard=Leyline Protection Unit
+pe.gt.hatch.role.red_matter.oil_field_guard=Pressure Injection Chamber
+pe.gt.hatch.role.pan_galactic.oil_field_guard=Dragon Vein Analyzer
+pe.gt.hatch.gui.oil_field_title=Underground Oil Field
+pe.gt.hatch.gui.oil_field_title.dark_matter=Leyline Protection Unit
+pe.gt.hatch.gui.oil_field_title.red_matter=Pressure Injection Chamber
+pe.gt.hatch.gui.oil_field_title.pan_galactic=Dragon Vein Analyzer
+pe.gt.hatch.gui.oil_field_powered=Powered: next settlement in %ss
+pe.gt.hatch.gui.oil_field_idle=No fuel: the guard is idle
+pe.gt.hatch.gui.oil_field_last=Last growth: %s L
+pe.gt.hatch.gui.oil_field_area=Area: %s chunks
+pe.gt.hatch.gui.oil_field_fuel_name=Fuel: %s
+pe.gt.hatch.gui.oil_field_hint=This slot belongs to the block: Shift+click moves a whole stack, and closing the page keeps the fuel inside
+pe.gt.hatch.gui.oil_field_hint.dark_matter=One Dark Matter per 30 s: this chunk +5%, capped at the fluid's maximum
+pe.gt.hatch.gui.oil_field_hint.red_matter=One Red Matter per 30 s: the whole 8x8 field +10%, capped at 3x the fluid's maximum
+pe.gt.hatch.gui.oil_field_hint.pan_galactic=A Klein Star Omega keeps it running: the 5x5 veins around this block's own vein (1600 chunks) +25%, and one drill drains every fluid kind in all 25 fields in rotation, capped at 10x the fluid's maximum
+pe.gt.hatch.gui.oil_field_pane_area=Area: %s chunks
+pe.gt.hatch.gui.oil_field_pane_fuel=Fuel: %s, cap %sx
+pe.gt.hatch.gui.oil_field_pane_state=Open the page to load the fuel and read the field
+pe.gt.hatch.gui.oil_field_unsupported=This block does not carry the underground-oil guard
+pe.ae.push_face.button=Push face: click to pick which side auto-crafting pushes into
+pe.ae.push_face.title=Face
+pe.ae.push_face.down=down
+pe.ae.push_face.up=up
+pe.ae.push_face.north=north
+pe.ae.push_face.south=south
+pe.ae.push_face.west=west
+pe.ae.push_face.east=east
+# --- Wave 25: the three rows the dark matter block gained (roles 64 / 65 / 66) ---
+pe.gt.hatch.role.wireless_send_bus=Wireless Send Bus
+pe.gt.hatch.role.manual_fluid_input=Manual Input Hatch
+pe.gt.hatch.role.wireless_send_hatch=Wireless Send Hatch
+pe.gt.hatch.gui.wireless_send_bus_body=The host's products land in this block's own 121 slots (11x11) instead of the ME network: with a target bound they are delivered to it wirelessly, and with no target the player takes them out by hand
+pe.gt.hatch.gui.wireless_send_bus_hint=121 slots of cache; the binding is shared with the wireless send hatch, one target per block
+pe.gt.hatch.gui.manual_fluid_input_body=25 fluid tanks the player fills by hand, 12,800,000 mB each: nothing is pulled from the ME network and nothing is pushed in automatically
+pe.gt.hatch.gui.manual_fluid_input_hint=25 tanks x 12,800,000 mB; switched off, the host stops counting this input hatch and hands the slot back
+pe.gt.manual_fluid.cell_poured=Poured %s mB of %s (%s cells); the same number of empty cells went back to your inventory
+pe.gt.hatch.gui.wireless_send_hatch_body=The host's fluid products go into 25 tanks of 12,800,000 mB each and are sent wirelessly to the bound target; the binding is shared with the item send bus, one target per block
+pe.gt.hatch.gui.wireless_send_hatch_hint=25 tanks x 12,800,000 mB; with no target bound nothing leaves the block and the fluid waits in the tanks
+pe.gt.hatch.send.selected=Selected this hatch. Sneak-right-click a container to add one target (repeatable, nine at most; sneak-right-click the hatch itself to cancel)
+pe.gt.hatch.send.bound=Bound (%s/%s targets). Items and fluids will now be delivered wirelessly to that position; left-click the container to edit its filter
+pe.gt.hatch.send.cleared=Binding selection cancelled (an existing binding on the block is unchanged)
+pe.gt.hatch.send.unsupported=That target cannot receive anything - click an item or fluid container
+pe.gt.hatch.send.unloaded=The hatch being bound is gone (broken, or its chunk is not loaded)
+pe.gt.hatch.send.failed=Wireless binding failed - see the server log
+item.pe_dark_matter_bucket.name=Dark Matter Bucket
+item.pe_red_matter_bucket.name=Red Matter Bucket
+item.pe_universe_bucket.name=Universe in a Bucket
+pe.fluid_bucket.types=Types: %s / %s
+pe.fluid_bucket.capacity=Capacity per fluid: %s mB
+pe.fluid_bucket.empty=(empty)
+pe.fluid_bucket.cycle=Sneak + right-click to cycle the selected fluid
+pe.fluid_bucket.entry=%s: %s mB
+pe.fluid_bucket.current=Current fluid: %s
+pe.fluid_bucket.selected= (selected)
+tile.pe_aegu.name=AEGU Advanced Energy Array
+tile.pe_uega.name=UEGA Ultimate Energy Generating Array
+pe.aegu.nocollector=§cBinding failed: the AEGU must sit directly on top of an Energy Collector!
+pe.aegu.selected=§aAEGU selected. Right-click an Energy Condenser or a GT machine with the Philosopher's Stone to bind it.
+pe.aegu.wrongdim=§cBinding failed: cross-dimensional binding is not allowed!
+pe.aegu.toofar=§cBinding failed: too far away from the AEGU!
+pe.aegu.bindsuccess=§aBinding succeeded! The AEGU will start pushing EMC into this condenser.
+pe.aegu.bindfull=§cBinding failed: this condenser is already bound, or the AEGU has reached its binding limit.
+pe.aegu.bindsuccess.gt=§aBinding succeeded! The AEGU will start feeding EU into this GT machine (2 EMC = 25 EU).
+pe.aegu.bindfull.gt=§cBinding failed: this GT machine is already bound, or the AEGU has reached its binding limit (8 targets).
+pe.aegu.unbindsuccess=§eUnbound. The AEGU stops pushing EMC into this condenser.
+pe.aegu.unbindsuccess.gt=§eUnbound. The AEGU stops feeding EU into this GT machine.
+pe.aegu.wrongcollector=§cBinding failed: the AEGU only accepts MK1/MK2 collectors; use the UEGA for MK3.
+pe.uega.nocollector=§cBinding failed: the UEGA must sit directly on top of an Energy Collector MK3!
+pe.uega.selected=§aUEGA selected. Right-click an Energy Condenser or a GT machine with the Philosopher's Stone to bind it.
+pe.uega.wrongdim=§cBinding failed: cross-dimensional binding is not allowed!
+pe.uega.toofar=§cBinding failed: too far away from the UEGA!
+pe.uega.bindsuccess=§aBinding succeeded! The UEGA will start pushing EMC into this condenser.
+pe.uega.bindfull=§cBinding failed: this condenser is already bound, or the UEGA has reached its binding limit.
+pe.uega.bindsuccess.gt=§aBinding succeeded! The UEGA will start feeding EU into this GT machine (2 EMC = 25 EU).
+pe.uega.bindfull.gt=§cBinding failed: this GT machine is already bound, or the UEGA has reached its binding limit (64 targets).
+pe.uega.unbindsuccess=§eUnbound. The UEGA stops pushing EMC into this condenser.
+pe.uega.unbindsuccess.gt=§eUnbound. The UEGA stops feeding EU into this GT machine.
+pe.aegu.info.buffer=§bEMC buffer: %s / %s
+pe.aegu.info.produced=§bProduced this tick: %s EMC
+pe.aegu.info.bindings=§bBound targets: %s / %s
+pe.uega.info.buffer=§bEMC buffer: %s / %s
+pe.uega.info.produced=§bProduced this tick: %s EMC
+pe.uega.info.bindings=§bBound targets: %s / %s
+pe.aegu.waila.buffer=EMC buffer: %s / %s
+pe.aegu.waila.produced=Produced this tick: %s EMC
+pe.aegu.waila.bindings=Bound targets: %s / %s
+pe.philos.clear.done=§aCleared every pending binding selection on the sage stone
+pe.philos.clear.none=§7There is no pending binding selection to clear
+pe.nei.structure_fill=Fill the arcane transmutation table storage with this multiblock structure's blocks (EMC is charged for whatever you lack)
+
+# ---- 红物质钉头锤 / 拳剑 / 手持物品设置面板（本次新增，en_US 与 zh_CN 必须成对）----
+pe.morningstar.mode5=Section Sweep
+pe.tool.star.dig_depth=Dig Depth
+pe.tool.star.dig_width=Dig Width
+pe.tool.star.dig_height=Dig Height
+pe.tool.star.fluid_radius=Annihilation Radius
+pe.tool.star.precision=Precision Mining
+pe.tool.star.fluid_annihilation=Fluid Annihilation
+pe.tool.star.force_break=Force Break
+pe.tool.star.silk_touch=Silk Touch
+pe.tool.star.section.armed=Section previewed - right-click again to clear it
+pe.tool.katar.attack_range=Attack Radius
+pe.tool.star.enrich=Enrichment Mode
+pe.tool.star.section_dig=Section Digging
+pe.tool.katar.godslay=Godslay Mode
+death.attack.godslay=%1$s was erased by %2$s
+pe.tool.hint.panel=Press %s to open the settings panel
+pe.gem.tab.held=Held Item
+pe.gem.section.mode=Mode
+pe.gem.config.no_held=Hold a mode item first (Red Matter tools, Ring of Arcana...)
+pe.gem.config.mode_hint=Click < > to switch mode
+pe.gem.setting.magnet_xp=Absorbs XP orbs too
+pe.gt.wireless.filter.title=Target filter
+pe.gt.wireless.filter.item=Items
+pe.gt.wireless.filter.fluid=Fluids
+pe.gt.wireless.filter.mode=Mode: %s
+pe.gt.wireless.filter.mode.whitelist=Whitelist
+pe.gt.wireless.filter.mode.blacklist=Blacklist
+pe.gt.wireless.filter.mode.none=No filter
+pe.gt.wireless.send.full=Binding full: nine targets per block at most - shift-left-click one to drop it first
+pe.gt.wireless.send.removed=That one binding is gone (the other targets and both caches are untouched)
+pe.gt.wireless.send.notowner=This container is not bound by that dark matter hatch: sneak-right-click the sender with the sage stone first
+
+# HatchRole.NYAR_TOUCH_NET (line networking): the role's name, its lore, and the wording of its row and whitelist page.
+pe.gt.hatch.role.nyar_touch_net=Nyarlathotep's Touch - Line Networking
+pe.gt.hatch.lore.nyar_touch_net.1=The god of a thousand faces shared one gift among many mouths, and they remember a single frequency
+pe.gt.hatch.lore.nyar_touch_net.2=Hatches on one frequency drink from one pool, and only the materials on the whitelist may spill out of it
+pe.gt.hatch.lore.nyar_touch_net.3=When the network opens its eye, the pattern input bus closes its mouth
+pe.gt.nyar.panel.online=Network online
+pe.gt.nyar.panel.offline=Network offline
+pe.gt.nyar.panel.edit=Enter 1..32767 and press Enter
+pe.gt.nyar.panel.frequency=Frequency
+pe.gt.nyar.panel.unset=no frequency
+pe.gt.nyar.panel.open_filter=Stock / Filter
+pe.gt.nyar.stock.tab=Stock
+pe.gt.nyar.stock.refresh=Refresh
+pe.gt.nyar.stock.reflow=Reflow surplus once
+pe.gt.nyar.stock.loading=Loading stock…
+pe.gt.nyar.stock.page=Page %s/%s
+pe.gt.nyar.stock.members=Loaded and enabled: %s
+pe.gt.nyar.stock.empty=No stock
+pe.gt.nyar.stock.anchor=AE anchor: dim %s (%s, %s, %s)
+pe.gt.nyar.stock.none=AE anchor: none
+pe.gt.nyar.stock.moved_items=Moved: %s items
+pe.gt.nyar.stock.moved_fluids=Moved: %s mB
+pe.gt.nyar.stock.no_transfer=No transfer: no AE anchor
+pe.gt.nyar.stock.items_unit=items
+pe.gt.nyar.panel.invalid=Frequency must be an integer in 1..32767 - not stored
+pe.gt.nyar.panel.pattern_off=Line networking is on: the pattern input bus is disabled
+pe.gt.nyar.filter.title=Frequency whitelist
+pe.gt.nyar.filter.item=Items
+pe.gt.nyar.filter.fluid=Fluids
+pe.gt.nyar.filter.item_hint=Click a cell with a stack in hand to mark the type, right click to clear
+pe.gt.nyar.filter.fluid_hint=Click a cell with a fluid marker in hand to mark it, right click to clear
+pe.gt.nyar.filter.pool=Pool: %s item kinds / %s, %s fluid kinds / %s mB
+pe.gt.nyar.filter.no_pool=This frequency has no pool yet
+pe.gt.nyar.filter.cell_empty=(empty)
+pe.gt.nyar.filter.retention_value=Retention: %s %s
+pe.gt.nyar.filter.unit_item=items
+pe.gt.nyar.filter.unit_fluid=mB
+pe.gt.nyar.filter.keep_unit_item=Retention (items)
+pe.gt.nyar.filter.keep_unit_fluid=Retention (mB)
+pe.gt.nyar.filter.keep_hint=Wheel to step (Shift x10), click the number to type
+
+pe.manual.pe_rm_furnace=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+pe.manual.pe_dmPedestal=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+pe.manual.pe_rm_block=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+pe.manual.pe_fuel_block_1=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+pe.manual.pe_collector_MK2=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+pe.manual.pe_collector_MK3=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+pe.manual.pe_relay_MK2=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+pe.manual.pe_relay_MK3=The council has not finished writing this entry yet; the full account will appear in a later revision of this volume.
+pe.ae.interface.pattern.previous=Previous pattern page (scroll over the grid; Shift-click: first page)
+pe.ae.interface.pattern.next=Next pattern page (scroll over the grid; Shift-click: last page)
+pe.ae.interface.return.previous=Previous return page (scroll over the slots; Shift-click: first page)
+pe.ae.interface.return.next=Next return page (scroll over the slots; Shift-click: last page)

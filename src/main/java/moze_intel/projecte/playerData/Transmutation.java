@@ -92,6 +92,24 @@ public final class Transmutation {
 		return Arrays.copyOf(locks, locks.length);
 	}
 
+	/**
+	 * 奥术桌的 24 格附属库存。逐格深拷贝：只复制数组还不够，ItemStack 实例共享时容器把格子置 null
+	 * 只是断开自己那份引用，玩家数据那份仍指向已经被取走的堆——异常存档或崩溃会把它再写回去，物品凭空翻倍。
+	 */
+	public static ItemStack[] getArcaneExtra(EntityPlayer player)
+	{
+		ItemStack[] extra = TransmutationProps.getDataFor(player).getArcaneExtra();
+		ItemStack[] copy = new ItemStack[extra.length];
+		for (int i = 0; i < extra.length; i++)
+			copy[i] = extra[i] == null ? null : extra[i].copy();
+		return copy;
+	}
+
+	public static void setArcaneExtra(ItemStack[] arcaneExtra, EntityPlayer player)
+	{
+		TransmutationProps.getDataFor(player).setArcaneExtra(arcaneExtra);
+	}
+
 	public static boolean hasKnowledgeForStack(ItemStack stack, EntityPlayer player)
 	{
 		TransmutationProps data = TransmutationProps.getDataFor(player);

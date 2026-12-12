@@ -37,7 +37,7 @@ import net.minecraftforge.fluids.IFluidHandler;
 import java.util.List;
 
 @Optional.Interface(iface = "baubles.api.IBauble", modid = "Baubles")
-public class EvertideAmulet extends ItemPE implements IProjectileShooter, IBauble, IPedestalItem, IFluidContainerItem
+public class EvertideAmulet extends ItemPE implements IProjectileShooter, IBauble, IPedestalItem, IFluidContainerItem, IPedestalFluidSource
 {
 	public EvertideAmulet()
 	{
@@ -198,6 +198,14 @@ public class EvertideAmulet extends ItemPE implements IProjectileShooter, IBaubl
 	}
 	/** End IFluidContainerItem **/
 
+	/** 放上台座后（无需激活），台座成为无限水源；该配置为 -1 时功能整体关闭。 */
+	@Override
+	public FluidStack getPedestalFluid(ItemStack stack)
+	{
+		return ProjectEConfig.evertidePedCooldown == -1 ? null
+			: new FluidStack(FluidRegistry.WATER, getCapacity(stack));
+	}
+
 	@Override
 	@SideOnly(Side.CLIENT)
 	public void registerIcons(IIconRegister register)
@@ -283,6 +291,7 @@ public class EvertideAmulet extends ItemPE implements IProjectileShooter, IBaubl
 			list.add(EnumChatFormatting.BLUE + StatCollector.translateToLocal("pe.evertide.pedestal1"));
 			list.add(EnumChatFormatting.BLUE + String.format(
 				StatCollector.translateToLocal("pe.evertide.pedestal2"), MathUtils.tickToSecFormatted(ProjectEConfig.evertidePedCooldown)));
+			list.add(EnumChatFormatting.BLUE + StatCollector.translateToLocal("pe.evertide.pedestal3"));
 		}
 		return list;
 	}

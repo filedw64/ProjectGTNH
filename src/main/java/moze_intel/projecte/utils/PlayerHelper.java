@@ -130,6 +130,11 @@ public final class PlayerHelper
 		ReflectionHelper.setEntityFireImmunity(player, value);
 	}
 
+	public static void setPlayerFlySpeed(EntityPlayer player, float value)
+	{
+		ReflectionHelper.setPlayerCapabilityFlySpeed(player.capabilities, value);
+	}
+
 	public static void setPlayerWalkSpeed(EntityPlayer player, float value)
 	{
 		ReflectionHelper.setPlayerCapabilityWalkspeed(player.capabilities, value);

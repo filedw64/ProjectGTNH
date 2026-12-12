@@ -56,6 +56,18 @@ import moze_intel.projecte.gameObjs.tiles.RelayMK3Tile;
 public class GuiHandler implements IGuiHandler {
 	@Override
 	public Object getServerGuiElement(int ID, EntityPlayer player, World world, int x, int y, int z) {
+        if (cpw.mods.fml.common.Loader.isModLoaded("appliedenergistics2")
+                && moze_intel.projecte.integration.ae2.AEGuiHandler.handles(ID))
+            return moze_intel.projecte.integration.ae2.AEGuiHandler.server(ID, player, world, x, y, z);
+        if (cpw.mods.fml.common.Loader.isModLoaded("gregtech")
+                && moze_intel.projecte.integration.gt.PEGTHatchGuiHandler.handles(ID))
+            return moze_intel.projecte.integration.gt.PEGTHatchGuiHandler.server(ID, player, world, x, y, z);
+        // 工业转化桌：GT 与 AE2 都在、且这一页是它自己的那一个 id 时才转过去。三个条件都不成立时原样落回下面的
+        // switch，所以这条 deferral 对既有每一个 GUI id 都是零影响。
+        if (cpw.mods.fml.common.Loader.isModLoaded("gregtech")
+                && cpw.mods.fml.common.Loader.isModLoaded("appliedenergistics2")
+                && moze_intel.projecte.integration.gt.PeIndustrialTable.handles(ID))
+            return moze_intel.projecte.integration.gt.PeIndustrialTable.server(ID, player, world, x, y, z);
 		TileEntity tile = world.getTileEntity(x, y, z);
 
 		switch (ID) {
@@ -132,6 +144,17 @@ public class GuiHandler implements IGuiHandler {
 
 	@Override
 	public Object getClientGuiElement(int ID, EntityPlayer player, World world, int x, int y, int z) {
+        if (cpw.mods.fml.common.Loader.isModLoaded("appliedenergistics2")
+                && moze_intel.projecte.integration.ae2.AEGuiHandler.handles(ID))
+            return moze_intel.projecte.integration.ae2.AEGuiHandler.client(ID, player, world, x, y, z);
+        if (cpw.mods.fml.common.Loader.isModLoaded("gregtech")
+                && moze_intel.projecte.integration.gt.PEGTHatchGuiHandler.handles(ID))
+            return moze_intel.projecte.integration.gt.PEGTHatchGuiHandler.client(ID, player, world, x, y, z);
+        // 工业转化桌的客户端那一半：同一个 id、同一份判据，容器由服务端那一份的构造函数在客户端重建。
+        if (cpw.mods.fml.common.Loader.isModLoaded("gregtech")
+                && cpw.mods.fml.common.Loader.isModLoaded("appliedenergistics2")
+                && moze_intel.projecte.integration.gt.PeIndustrialTable.handles(ID))
+            return moze_intel.projecte.integration.gt.PeIndustrialTable.client(ID, player, world, x, y, z);
 		TileEntity tile = world.getTileEntity(x, y, z);
 
 		switch (ID) {

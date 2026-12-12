@@ -7,12 +7,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.client.event.FOVUpdateEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import org.lwjgl.opengl.GL11;
-import moze_intel.projecte.gameObjs.items.armor.GemFeet;
 
 import java.awt.Color;
 
@@ -97,12 +94,5 @@ public class RenderEvents
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 		GL11.glEnable(GL11.GL_LIGHTING);
 		GL11.glPopMatrix();
-	}
-
-	@SubscribeEvent
-	public void onFOVUpdate(FOVUpdateEvent evt) {
-		ItemStack boots = evt.entity.getCurrentArmor(0);
-		if (boots != null && boots.getItem() instanceof GemFeet)
-			evt.newfov = evt.fov - 0.4F;
 	}
 }

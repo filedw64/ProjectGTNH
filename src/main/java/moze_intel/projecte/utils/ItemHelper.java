@@ -313,11 +313,21 @@ public final class ItemHelper {
 
 	/**
 	 * Ignore stack size.
-	 * @return space in the inv for the stack
+	 *
+	 * <p><b>容量必须按 {@code long} 求和。</b>InfiniStack 把 {@code getMaxStackSize()} 抬到 1e9：玩家背包
+	 * （{@code InventoryPlayer.getSizeInventory()} = 40 格 = 主区 36 + 护甲 4）的真实容量是 4e10，
+	 * 按 {@code int} 累加会翻成负数（36 格的数组版：7 个空格 = {@code -1589934592}、8 个空格 = {@code -589934592}）。
+	 * 调用方一律把"容量 ≤ 0"当成"装不下"（{@code TransmutationContainer} 的 Shift 取组直接 {@code return null}），
+	 * 于是**空格数恰好落在这些值上时，Shift+LMB 一件都拿不出来**，换一个空格数又好——这就是"时好时坏"的来源。
+	 * 溢出后的正数同样不可信（36 格空 = {@code 1640261632}，比真实值小一个数量级），所以出口统一夹到
+	 * {@link Integer#MAX_VALUE}：它表示"远大于任何调用方会取的数量"，不是真实容量。</p>
+	 *
+	 * @return space in the inv for the stack，夹在 {@code [0, Integer.MAX_VALUE]}
 	 */
 	public static int getSpaceFor(IInventory inv, ItemStack stack) {
-		int stackable = 0;
+		long stackable = 0;
 		final int maxStack = stack.getMaxStackSize();
+		if (maxStack <= 0) return 0; // 坏物品：容量不可定义，按 0 处理
 		for (int i = 0, size = inv.getSizeInventory(); i < size; i++) {
 			ItemStack invStack = inv.getStackInSlot(i);
 			// 原逻辑空槽固定 +64，如果是不可堆叠物品可能会导致超量吞件（可能吗？）
@@ -327,16 +337,18 @@ public final class ItemHelper {
 				stackable += maxStack - invStack.stackSize;
 			}
 		}
-		return stackable;
+		return clampSpace(stackable);
 	}
 
 	/**
 	 * Ignore stack size.
-	 * @return space in the inv for the stack
+	 * @return space in the inv for the stack，夹在 {@code [0, Integer.MAX_VALUE]}；{@code long} 求和的原因见
+	 * {@link #getSpaceFor(IInventory, ItemStack)}
 	 */
 	public static int getSpaceFor(ItemStack[] inv, ItemStack stack) {
-		int stackable = 0;
+		long stackable = 0;
 		final int maxStack = stack.getMaxStackSize();
+		if (maxStack <= 0) return 0; // 修复 Bug: 同上
 		for (ItemStack invStack : inv) {
 			// 修复 Bug: 同上
 			if (invStack == null) {
@@ -345,7 +357,13 @@ public final class ItemHelper {
 				stackable += maxStack - invStack.stackSize;
 			}
 		}
-		return stackable;
+		return clampSpace(stackable);
+	}
+
+	/** 容量出口：真实容量可能超过 {@code int}（InfiniStack 下 36 格 = 3.6e10），夹到上限而不是回绕。 */
+	private static int clampSpace(long space) {
+		if (space <= 0) return 0;
+		return space >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) space;
 	}
 
 	@Deprecated

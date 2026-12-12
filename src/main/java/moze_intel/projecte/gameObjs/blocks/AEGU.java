@@ -66,21 +66,60 @@ public class AEGU extends BlockContainer
 		return iconError; // meta 为 0 或其他异常值时返回报错贴图（希望不会出Bug……）
 	}
 
+	/**
+	 * 空手右键的三行信息输出，AEGU 与 UEGA 共用这一份：型号差异全部走 {@link AEGUTile#messagePrefix()}，
+	 * 所以不存在两遍复制的格式化逻辑。三行分别对应 lang 的 {@code .info.buffer} / {@code .info.produced} /
+	 * {@code .info.bindings}。
+	 * 包内静态即可：UEGA 与本类同包，没有第五个调用方，所以不开成 public。
+	 */
+	static void sendEmcInfo(EntityPlayer player, AEGUTile tile)
+	{
+		String prefix = tile.messagePrefix() + ".info.";
+		player.addChatMessage(new ChatComponentTranslation(prefix + "buffer",
+			tile.emcBufferForDisplay(), tile.emcBufferCapForDisplay()));
+		player.addChatMessage(new ChatComponentTranslation(prefix + "produced",
+			tile.productionPerTickForDisplay()));
+		player.addChatMessage(new ChatComponentTranslation(prefix + "bindings",
+			tile.boundCountForDisplay(), tile.maxBindingsForDisplay()));
+	}
+
 	@Override
 	public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ)
 	{
 		if (world.isRemote) return true;
 
 		ItemStack stack = player.getHeldItem();
-		if (stack != null && stack.getItem() == ObjHandler.philosStone)
+
+		// 空手 = 只读查询缓冲。这一支在贤者之石分支之前并且直接 return，所以两者严格互斥：
+		// 手持贤者之石时 stack 不为 null，走不到这里；空手时也永远到不了下面的绑定逻辑，
+		// 不存在「既打印信息又改选中坐标」。手里拿着别的物品则原样落到 return false，
+		// 与改动前一致（不吞掉别人的右键）。
+		if (stack == null)
+		{
+			TileEntity tile = world.getTileEntity(x, y, z);
+			if (tile instanceof AEGUTile aegu)
+			{
+				sendEmcInfo(player, aegu);
+			}
+			return true;
+		}
+
+		if (stack.getItem() == ObjHandler.philosStone)
 		{
 			TileEntity tile = world.getTileEntity(x, y, z);
 			if (tile instanceof AEGUTile aegu)
 			{
 				if (!aegu.hasCollectorBelow()) {
-					player.addChatMessage(new ChatComponentTranslation("pe.aegu.nocollector"));
+					// 「没放」与「放错档」分开报：AEGU 只吃 MK1/MK2，下面放 MK3 时贴图同样是 error 态、
+					// 同样不产出，但玩家必须知道是放错了款，而不是压根没放（否则会一直重放同一台 MK3）。
+					player.addChatMessage(new ChatComponentTranslation(
+						aegu.hasWrongCollectorBelow() ? "pe.aegu.wrongcollector" : "pe.aegu.nocollector"));
 					return true;
 				}
+
+				// 贤者之石刚合成出来时没有 NBT；不先补一个，下面第一行 setInteger 就是服务端 NPE，
+				// AEGU 的「选中」这一步直接崩，绑定流程走不下去。同款写法见 TimeWatch.java:167。
+				if (!stack.hasTagCompound()) stack.setTagCompound(new net.minecraft.nbt.NBTTagCompound());
 
 				stack.stackTagCompound.setInteger("aegu_bind_x", x);
 				stack.stackTagCompound.setInteger("aegu_bind_y", y);

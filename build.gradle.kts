@@ -9,6 +9,13 @@ tasks.wrapper {
 tasks.reobfJar {
     archiveFileName.set("ProjectE-${project.properties["modVersion"]}.jar")
 }
+tasks.compileTestJava {
+    classpath += sourceSets.main.get().compileClasspath
+}
+tasks.test {
+    classpath += sourceSets.main.get().compileClasspath
+}
+
 tasks.compileJava {
 	options.compilerArgs.add("-Xlint:unchecked")
 }

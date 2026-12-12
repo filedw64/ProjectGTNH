@@ -5,6 +5,7 @@ import baubles.api.IBauble;
 import cpw.mods.fml.common.Optional;
 import moze_intel.projecte.api.item.IExtraFunction;
 import moze_intel.projecte.api.item.IModeChanger;
+import moze_intel.projecte.api.item.IModeSelectable;
 import moze_intel.projecte.api.item.IProjectileShooter;
 import moze_intel.projecte.config.ProjectEConfig;
 import moze_intel.projecte.gameObjs.entity.EntityFireProjectile;
@@ -36,7 +37,7 @@ import net.minecraft.world.World;
 import java.util.List;
 
 @Optional.Interface(iface = "baubles.api.IBauble", modid = "Baubles")
-public class Arcana extends ItemPE implements IBauble, IModeChanger, IFlightProvider, IFireProtector, IExtraFunction, IProjectileShooter
+public class Arcana extends ItemPE implements IBauble, IModeChanger, IModeSelectable, IFlightProvider, IFireProtector, IExtraFunction, IProjectileShooter
 {
 	private final IIcon[] icons = new IIcon[4];
 	private final IIcon[] iconsOn = new IIcon[4];
@@ -57,6 +58,36 @@ public class Arcana extends ItemPE implements IBauble, IModeChanger, IFlightProv
 	@Override
 	public byte getMode(ItemStack stack) {
 		return (byte)stack.getItemDamage();
+	}
+
+	// ==================== 点名选模式（IModeSelectable） ====================
+	// 模式就是 itemDamage（0..3），与上面的 getMode 同源；「Active」开关不在这里，仍由 changeMode 的潜行分支管。
+
+	@Override
+	public int getSelectableModeCount(ItemStack stack)
+	{
+		return 4;
+	}
+
+	@Override
+	public int getSelectableMode(ItemStack stack)
+	{
+		return MathHelper.clamp_int(stack.getItemDamage(), 0, 3);
+	}
+
+	@Override
+	public String getSelectableModeName(ItemStack stack, int index)
+	{
+		if (index < 0 || index > 3)
+			return "";
+
+		return StatCollector.translateToLocal("pe.arcana.mode." + index);
+	}
+
+	@Override
+	public void setSelectableMode(EntityPlayer player, ItemStack stack, int index)
+	{
+		stack.setItemDamage(MathHelper.clamp_int(index, 0, 3));
 	}
 
 	// Shift+切换键 控制开关，单按切换键 循环模式
