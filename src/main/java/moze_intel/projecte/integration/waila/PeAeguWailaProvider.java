@@ -19,10 +19,7 @@ import net.minecraft.world.World;
 /**
  * AEGU / UEGA 的 WAILA（含 HWYLA）悬停信息：缓冲余额、本 tick 产量、绑定数。
  *
- * <p><b>软依赖</b>：本类是整个工程里唯一 import {@code mcp.mobius.waila.*} 的地方，而且它只由 Waila
- * 自己按 IMC 字符串加载（见 {@code PECore#preInit}）。Waila 缺席时没有任何常驻类会碰它，
- * 所以 {@code NoClassDefFoundError} 不可能从这里冒出来，本模组照常启动。
- * 因此：<b>不要在 PECore 或任何其它常驻类里 import 本类</b>，也不要把本类写进 mixin 注册表。
+ * <p>Waila 在收到 {@code PECore#preInit} 发出的 IMC 消息后，按回调名加载本类。
  *
  * <p>数据走 Waila 的 NBT 通道而不是直接读 {@code accessor.getTileEntity()}：客户端那边的 TileEntity
  * 是 Waila 造的、只带默认值，读到的永远是 0。服务端在 {@link #getNBTData} 里写进 tag，

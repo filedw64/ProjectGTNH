@@ -127,14 +127,13 @@ public class PECore
 		if (Loader.isModLoaded("GalacticraftCore"))
 			MinecraftForge.EVENT_BUS.register(new moze_intel.projecte.integration.galacticraft.PeSpaceSuitHandler());
 
-		// AEGU/UEGA 的 WAILA(HWYLA) 悬停信息。WAILA 是运行期可能缺席的模组，所以这里只发一条 IMC 字符串：
-		// provider 类由 Waila 自己按类名反射加载，本类不 import 它，缺 Waila 时那串类名根本不会被解析到，
-		// 不会因为 NoClassDefFoundError 把整个模组拖崩（这正是「软依赖」的全部要求）。
-		// 放 preInit 而不是更晚：Waila 的排干点在它自己的 loadComplete（ProxyServer.registerIMCs）
-		// 与随后那次 IMCEvent 上，两者都在所有模组的 preInit/init 之后，preInit 发的消息必然赶得上。
-		if (Loader.isModLoaded("Waila"))
+		// 在 FML 分发 IMC 事件前发送回调名，由 Waila 加载通用 EMC 和阵列专用的提示类。
+		if (Loader.isModLoaded("Waila")) {
 			FMLInterModComms.sendMessage("Waila", "register",
 				"moze_intel.projecte.integration.waila.PeAeguWailaProvider.register");
+			FMLInterModComms.sendMessage("Waila", "register",
+				"moze_intel.projecte.integration.waila.PEWailaDataProvider.register");
+		}
 
 		EventBus FMLBus = FMLCommonHandler.instance().bus();
 		FMLBus.register(pe);

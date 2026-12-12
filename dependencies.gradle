@@ -62,10 +62,7 @@ dependencies {
 	compileOnly("com.github.GTNewHorizons:Botania:1.12.28-GTNH:dev")
 	compileOnly("com.github.GTNewHorizons:TinkersConstruct:1.13.57-GTNH:dev")
 	compileOnly("com.github.GTNewHorizons:Nutrition:1.0.1:dev")
-	// AEGU/UEGA 的 WAILA(HWYLA) 悬停信息（integration/waila/PeAeguWailaProvider）。WAILA 是运行期
-	// 可选模组，所以是 compileOnly：只有那一个 provider 类引用 mcp.mobius.waila.*，而它只由 Waila
-	// 自己按 IMC 字符串反射加载，集成包里没有 Waila 时本模组照常启动。用 1.9.7（Gradle 缓存里已有
-	// 的版本，离线可解析）。
+	// Waila 按 IMC 回调名加载通用 EMC 和 AEGU/UEGA 提示类。编译这两类需要 Waila API，运行时按需加载。
 	compileOnly("com.github.GTNewHorizons:waila:1.9.7:dev")
 	// IC2 不在任何被依赖的 dev artifact 的传递依赖里（本工程改前全树 0 处 ic2 引用），而两个 reactor mixin 的
 	// @Mixin/@At 需要在编译期看到 IC2 的类；compileOnly，运行期由整合包自己的 IC2 提供。

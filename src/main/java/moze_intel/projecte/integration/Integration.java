@@ -16,7 +16,7 @@ public final class Integration
 		EFR = false, natura = false, gregtech = false, forestry = false,
 		chisel = false, duraDisplay = false, avaritia = false,
 		botania = false, thaumcraft = false, TConstruct = false,
-		galacticraft = false, galaxyspace = false;
+		galacticraft = false, galaxyspace = false, waila = false;
 
 	public static void modChecks()
 	{
@@ -36,6 +36,7 @@ public final class Integration
 		TConstruct = Loader.isModLoaded("TConstruct");
 		galacticraft = Loader.isModLoaded("GalacticraftCore");
 		galaxyspace = Loader.isModLoaded("GalaxySpace");
+		waila = Loader.isModLoaded("Waila");
 	}
 
 	public static void init()
