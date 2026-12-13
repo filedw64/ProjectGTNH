@@ -17,7 +17,7 @@ public class CelestialModuleTest {
         // Linear row on purpose: 1 + 3 merge to 4 and ceil(5*4/4) = 5 - rounding each stack first would give 2 + 4.
         // The pan-galactic power row is asserted in wideItemsRemainExact and mergeBeforeRoundingAtAnyExponent.
         final ItemStack[] output = PeSpectralOutputs.items(new ItemStack[] { a, b },
-            PeSpectralRule.of(HatchRole.ATOM_SPECTRAL, 1250));
+            PeSpectralRule.atom(1250));
         assertEquals(1, output.length);
         assertEquals(5, output[0].stackSize);
         assertEquals(1, a.stackSize);
@@ -49,7 +49,7 @@ public class CelestialModuleTest {
         // Linear row again: each identity is rounded on its own and 1 -> 2 keeps the split visible; under the power
         // row both would stay 1 and the assertion could no longer tell separate from merged.
         final ItemStack[] output = PeSpectralOutputs.items(new ItemStack[] { a, b },
-            PeSpectralRule.of(HatchRole.ATOM_SPECTRAL, 1250));
+            PeSpectralRule.atom(1250));
         assertEquals(2, output.length);
         assertEquals(2, output[0].stackSize);
         assertEquals(2, output[1].stackSize);

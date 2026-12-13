@@ -71,10 +71,9 @@ public final class PeSpectralOutputs {
      * {@link PeCelestialModules#spectralRule}; this method only maps that answer to its formula, so priority,
      * exponent, order and arithmetic cannot disagree. The pan-galactic row reads its exponent off the rule instead of
      * assuming 5/4: {@link PeHatchArithmetic#power} with the rule's milli is the same formula at the default 1250
-     * and a different, wider or narrower one at any other panel setting. The red-matter row keeps its fixed linear
-     * ceil(5n/4) and deliberately ignores both the exponent and the order - no panel may move it, and a linear formula
-     * has no parallel factor to place. A null (or unexpected) rule returns the amount unchanged, which is what "no
-     * bonus" has always meant at these boundaries.
+     * and a different, wider or narrower one at any other panel setting. The red-matter row multiplies the
+     * full per-type total by its configured factor and takes the ceiling once. A null or unexpected rule leaves
+     * the amount unchanged.
      *
      * <p><b>The two orders.</b> GT multiplies the parallel count into the output amount before any of these
      * boundaries sees it ({@code MTEEyeOfHarmony.java:1383}, {@code stackSize *= yield * successfulParallelAmount}),
@@ -94,7 +93,7 @@ public final class PeSpectralOutputs {
      */
     static BigInteger amplified(BigInteger amount, PeSpectralRule rule, long parallel) {
         if (rule == null) return amount;
-        if (rule.role() == HatchRole.ATOM_SPECTRAL) return PeHatchArithmetic.atomSpectral(amount);
+        if (rule.role() == HatchRole.ATOM_SPECTRAL) return PeHatchArithmetic.atomSpectral(amount, rule.atomMultiplier());
         if (rule.role() != HatchRole.SPECTRAL_DECOMPOSITION) return amount;
         if (rule.order() == MTEHatchProjectEBase.PE_SPECTRAL_AMPLIFY_FIRST && parallel > 0) {
             final BigInteger factor = BigInteger.valueOf(parallel);

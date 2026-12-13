@@ -55,27 +55,19 @@ public enum HatchRole {
     /** 1 - super pattern input bus/assembly (240 or 720 pattern slots, decided by the block); implemented in wave 2. */
     PATTERN_INPUT("pattern_input", Target.INPUT_BUS, 2, true),
     /**
-     * 2 - the manual input bus: plain item slots the player fills by hand, implemented in wave 5 by
-     * {@code MTEHatchManualInputPort}.
+     * 2 - manual input. The dark matter bus has 121 item slots and a virtual circuit. The red matter and pan-galactic
+     * assemblies combine 18 item slots and 18 fluid tanks of 2,147,483,647 mB each under this one role.
      *
-     * <p>The row keeps the name it was planned under, and it is the name the NBT and the bit order depend on - the
-     * literal {@code manual_input_4x4} only decides the lang key, never a slot count. The <b>grid is decided by the block</b>
-     * 4x4 / 6x6 / 8x8, i.e. 16 / 36 / 64 slots on the dark matter, the red matter and the pan-galactic hatch
-     * ({@code MTEHatchProjectEBase.pe$manualSlots()}). Like every row of the dual input family it reaches the recipe check
-     * through the block's {@code inventories()} and not through {@code mInputBusses}, because the block itself is what
-     * GregTech collects.</p>
+     * <p>The historical {@code manual_input_4x4} suffix is still the language key. The block decides the slot count and
+     * the input isolation setting decides whether the assembly runs separately or can merge with other inputs.</p>
      */
     MANUAL_INPUT_4X4("manual_input_4x4", Target.INPUT_BUS, 5, true),
     /**
-     * 3 - the super stocking input assembly (ME): items <b>and</b> fluids pulled out of the network on demand, implemented
-     * in wave 5 by {@code MTEHatchStockingInputPort}.
+     * 3 - stocking input assembly: pulls declared items and fluids from ME on demand. The red matter super assembly
+     * has 64 markers per channel. The pan-galactic ultimate assembly has 256 per channel and a virtual circuit.
      *
-     * <p>Same family as row 2 - {@code IDualInputHatch}, collected from the block itself in
-     * {@code addInputBusToMachineList} (:2076-2081) - and the two switches are independent bits of both persistent sets, so
-     * one can be on while the other is off. The capacity is tiered by the block: 64 slots <b>per channel</b> on the red
-     * matter hatch and 256 on the pan-galactic one ({@code MTEHatchProjectEBase.pe$stockingSlots()}). <b>Those two blocks
-     * are the only carriers of this row</b> - wave 25 removed it from the dark matter hatch, whose scope shrank to an
-     * early-game block, so the former 16-slot tier is gone.</p>
+     * <p>Both tiers accept NEI item and fluid ghost markers. The assembly has its own persistent role bit. The block's
+     * input isolation setting applies to both manual and stocking inputs. Pattern inventories stay separate.</p>
      */
     DUAL_INPUT_ME("dual_input_me", Target.INPUT_BUS, 5, true),
     /** 4 - the host's item output goes into the ME network; implemented in wave 1, the first row with code behind it. */
@@ -286,7 +278,8 @@ public enum HatchRole {
      */
     DEBUG_DATA_HATCH("debug_data_hatch", Target.PRIVATE_CLOUD, 13, true),
     /**
-     * 19 - infinite parallel, implemented in wave 10 by {@link PeBigParallelHelper} and {@link PeBigParallel}.
+     * 19 - Parallel Amplifier Module on the dark and red matter hatches, Ouroboros Parallel Module on the pan-galactic
+     * hatch. The shared role is implemented by {@link PeBigParallelHelper} and {@link PeBigParallel}.
      *
      * <p><b>What the row changes.</b> Nothing about this block: it is not a hatch family and it owns no slot of any
      * structure. What it changes is the <em>host machine's</em> parallel ceiling - with this row switched on, the machine
@@ -361,8 +354,7 @@ public enum HatchRole {
      * this row ({@code MTEHatchProjectEBase#pe$spectralExponent}), 0.50 to 1.50 in steps of 0.05, default 1.25 - so 5/4 is
      * only that default and not the rule. The block stores it in milli-units and snaps every write to the grid
      * ({@code PeHatchArithmetic.snapExponent}), which is what keeps the exponent an integer from the text field to the
-     * ceiling. <b>Row 28 is not adjustable in the same way:</b> the red matter block's atomic analysis pays the fixed
-     * ceil(5n/4) of {@code PeHatchArithmetic.atomSpectral} and has no exponent field of its own.</p>
+     * ceiling. The red matter block's atomic analysis uses an independently adjustable linear multiplier.</p>
      *
      * <p><b>One rounding, done before the ledger.</b> The ceiling is taken of the <em>merged</em> per-type total, not once
      * per recipe and not once per deposit: the equal item types and the equal fluids are summed first, the rule is
@@ -377,22 +369,11 @@ public enum HatchRole {
      */
     SPECTRAL_DECOMPOSITION("spectral_decomposition", Target.OUTPUT_BUS, 12, true),
     /**
-     * 28 - the atomic spectral analysis system, implemented in wave 14: <b>the linear ceil(5n/4) rule row 27 used to
-     * carry</b>, moved down into a row of its own. {@code PeHatchArithmetic.atomSpectral} is the old {@code spectral}
-     * body unchanged, so the "+25%, rounded up" ceiling keeps exactly the behaviour every save and every wiki entry
-     * about the spectral hatch already describes.
+     * 28 - atomic spectral analysis: <b>ceil(n × M) per output type</b> after merging matching outputs. The red matter
+     * hatch stores the panel's multiplier as an integer in thousandths, from 1000 through 1500, with 1500 as the default.
      *
-     * <p><b>Why it is appended and never written next to row 27.</b> {@link #ordinal()} is the persisted bit (class doc):
-     * a row inserted before row 27 would move that row's mask bit and silently rewrite the saved switches of every block
-     * that already has role 27 on - the block would come back from a save with the wrong role enabled. Appending at
-     * ordinal 27 leaves bits 0..26 untouched, which is the only place this row can be added at no cost to old saves.</p>
-     *
-     * <p><b>Why it does not stack with the pan-galactic power rule.</b> The two rows exist because they belong to two
-     * different blocks - this one to the red matter hatch, row 27 to the celestial one - and one structure can end up
-     * carrying both. The decision is taken once per machine in {@code PeCelestialModules.spectralRule(IVoidable)}: row 27
-     * wins whenever it is present - and it brings its own panel exponent with it - and this row then does not apply
-     * <em>at all</em>, so its fixed ceil(5n/4) is not paid either. Two ceilings are never multiplied
-     * together, because a product would be a rule neither row documents and neither GUI page could explain.</p>
+     * <p>Saved masks still store this role at ordinal 27. When a machine carries both spectral roles,
+     * {@code PeCelestialModules.spectralRule} selects the pan-galactic power rule with its own exponent and order.</p>
      */
     ATOM_SPECTRAL("atom_spectral", Target.OUTPUT_BUS, 14, true),
     /**
@@ -872,7 +853,7 @@ public enum HatchRole {
     WIRELESS_SEND_BUS("wireless_send_bus", Target.OUTPUT_BUS, 25, true),
     /**
      * 65 - <b>人工输入仓</b>：暗物质仓的流体人工输入行。玩家自己往里灌的 25 个流体罐，每罐 12,800,000 mB（与 GT 的
-     * {@code MTEHatchMultiInput} 同一套罐语义），不接 ME、不接自动输入。
+     * {@code MTEHatchMultiInput} 同一套罐语义），不接 ME、不接自动输入。该角色有独立于人工输入总线的虚拟电路。
      *
      * <p><b>端口与 GT 列表。</b>端口是 {@code MTEHatchManualFluidInputPort}（{@code extends MTEHatchMultiInput}，且必须是这个类：
      * {@code MTEMultiBlockBase.getStoredFluidsForColor}（{@code :1700-1725}）是三分支 {@code instanceof} 阶梯，只有
@@ -1107,9 +1088,8 @@ public enum HatchRole {
 
     /**
      * <b>The name this row shows on a block of the given tier</b>, or its plain name when that block has no wording of
-     * its own. {@code pe.gt.hatch.role.<block>.<suffix>} wins over {@link #langKey()} - the pure daisy field is the one
-     * row that reads differently per tier today (白雏菊田 / 特大白雏菊田 / 白雏菊奇点), because the three blocks do not
-     * count the same field: sixty flowers, three thousand, or exactly one.
+     * its own. {@code pe.gt.hatch.role.<block>.<suffix>} wins over {@link #langKey()}. Tier overrides cover roles such
+     * as parallel amplification and the manual and stocking input assemblies.
      *
      * @param blockToken the block's tier token ({@code dark_matter}, {@code red_matter}, {@code pan_galactic}), or
      *                   {@code null}/empty when this side cannot see the block - the plain name answers that case.

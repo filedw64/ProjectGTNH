@@ -1,9 +1,12 @@
 package moze_intel.projecte.integration.gt;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.math.BigInteger;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongConsumer;
+import java.util.function.LongUnaryOperator;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -20,6 +23,7 @@ import appeng.api.networking.storage.IStorageGrid;
 import appeng.api.storage.IMEMonitor;
 import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEItemStack;
+import appeng.api.storage.data.IAEStack;
 import appeng.me.GridAccessException;
 import appeng.me.helpers.AENetworkProxy;
 import appeng.util.Platform;
@@ -54,8 +58,8 @@ import moze_intel.projecte.utils.PELogger;
  * <p><b>A slot is a declaration, not a container.</b> {@code mInventory[i]} and {@link #pe$fluidMarkers}{@code [i]} hold
  * <em>one sample</em> of a type - "this block may feed that" - and never any material: the item marker is a
  * {@code stackSize == 1} stack, the fluid marker a {@code amount == 1} stack. Nothing is taken out of the network until a
- * recipe has really consumed it, so this block holds no stock, has nothing to give back when the role is switched off or
- * the block is broken, and cannot strand 64 real items per slot in a buffer (see {@link #pe$settlePending()}). The one
+ * recipe has consumed it or a wide batch reserves it, so the declarations hold no stock (see
+ * {@link #pe$settlePending()}). The one
  * thing it does carry is the <b>pay-back</b> of a save written by the pre-marker version: material on its way <em>back</em>
  * into the network, never stock and never an input ({@link #pe$refund}).</p>
  *
@@ -68,16 +72,17 @@ import moze_intel.projecte.utils.PELogger;
  * {@code justUpdated()} (:700-703), runs <em>before</em> the check - so a dual input hatch has no such pair of its own.
  * {@link moze_intel.projecte.mixins.ae2.PeGtMultiBlockStockingMixin} therefore injects at the head of both methods and
  * calls {@link PEStockingRecipeHook#pe$beginRecipe()} / {@link PEStockingRecipeHook#pe$endRecipe} on the members of
- * {@code mDualInputHatches} that implement that interface - which is this block's host and nothing else in the game.</p>
+ * {@code mDualInputHatches} that implement that interface. A grouped hatch supplies the same window through its GT item
+ * bus and fluid hatch views. The item bus drives the window through GT's standard recipe-processing callbacks.</p>
  *
  * <p><b>The accounting, in three steps.</b></p>
  * <ol>
  * <li>{@link #pe$beginRecipe()} asks the network for up to {@link #pe$itemCapLong()} of every declared item and
  * {@link #pe$fluidCapLong()} of every declared fluid - truncated at the {@code int} width of the stack that is handed out -
  * <em>simulated</em> ({@code Actionable.SIMULATE}: no item moves, no AE
- * power is spent), and keeps the returned stacks. Their sizes are remembered in {@link #pe$savedItems} /
- * {@link #pe$savedFluids}. Offline or out of power, the grid throws and the sizes stay zero - the machine sees no input at
- * all, which is the honest answer.</li>
+ * power is spent), and exposes live copies with those amounts. Their sizes are remembered in {@link #pe$savedItems} /
+ * {@link #pe$savedFluids}. A grouped window checks the shared pool first. The elected anchor supplies any deficit, and
+ * pool stock remains available while the main grid is offline.</li>
  * <li>GregTech consumes from exactly those stacks, in place ({@code GTRecipe.consumeInput} :520-541 for items and
  * :490-508 for fluids, both reached from {@code ParallelHelper}). It does not matter which of GT's paths eats them -
  * {@code doCheckRecipe} (:1055-1058), {@code getAllStoredInputs} (:1814-1821) or {@code drain} (:1740-1754) - the
@@ -110,16 +115,14 @@ import moze_intel.projecte.utils.PELogger;
  * moves anything, so the sample stays in the player's hand) - the same gesture sciencenotleisure's virtual slots use. A
  * {@code Shift + left click} on a marker <b>clears</b> it; on an empty slot it still rotates that slot's group, and
  * {@code Shift + right click} rotates it in either case, so the group gesture of {@link #pe$cycleSlotCode} survives the
- * reassignment. The <b>fluid</b> half has no player gesture at all: it is filled from the network's fluid type list on the
- * refresh clock ({@link #pe$declare}), the same rule as GT's auto-pull stocking hatch
- * ({@code MTEHatchInputME.refreshFluidList} :193-225).</p>
+ * reassignment. Fluids can also be declared explicitly; automatic declaration is opt-in for both channels.</p>
  *
  * <p><b>Automatic declaration, and why it cannot overwrite the player.</b> Every
  * {@link #pe$refreshTicks()} ticks the free slots of the active group are filled with types out of
  * {@code IMEMonitor#getStorageList()} - types only, never an amount: an item marker is a {@code copyAmount(1, ...)} of what
  * the network says it holds, a fluid marker {@code amount == 1}. Each slot carries a per-channel flag
  * ({@link #NBT_AUTO_ITEMS} / {@link #NBT_AUTO_FLUIDS}, in memory {@link #pe$autoItems} / {@link #pe$autoFluids}) that is
- * {@code true} while the slot has never been touched by the player; a player write (declare or clear) sets it to
+ * {@code true} after enabling automatic declaration; a player write (declare or clear) sets it to
  * {@code false} and the pass then never fills that slot again. The flag is persisted, so a slot the player cleared does not
  * refill itself on the next load.</p>
  *
@@ -239,8 +242,11 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
 
     /** Tier-local group count; item and fluid slots at the same index share a group. */
     public int pe$groupCount() {
-        return pe$host instanceof MTEHatchPanGalactic ? 24
-            : pe$host instanceof MTEHatchRedMatterUltimate ? 8 : 4;
+        return pe$groupCountFor(pe$host);
+    }
+
+    static int pe$groupCountFor(MTEHatchProjectEBase host) {
+        return host instanceof MTEHatchPanGalactic ? 24 : host instanceof MTEHatchRedMatterUltimate ? 8 : 4;
     }
 
     public void pe$setAutomatic(boolean enabled) {
@@ -384,7 +390,7 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
     /** Rotations so far, the throttle of {@link #PE_ADVANCE_LOG_EVERY}. */
     private long pe$advanceCalls;
     /** Whether a window is open, i.e. whether {@link #pe$savedItems} / {@link #pe$savedFluids} hold anything to settle. */
-    private boolean pe$window;
+    private StockingRoute pe$window;
     /**
      * Per-block override of the two caps, {@code 0} when this block has none and the config value governs. Not the live
      * cap: read it through {@link #pe$itemCap()} / {@link #pe$fluidCap()}, which fill in the config value.
@@ -444,11 +450,9 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
         this.pe$lastFluids = new long[slotCount];
         // Every slot starts in group 0, which is also what a save written before grouping means.
         this.pe$slotCodes = new int[slotCount];
-        // Every slot starts automatic: the player has touched nothing yet, so the declaration pass may fill any empty slot.
+        // Automatic declarations are opt-in on a newly placed hatch.
         this.pe$autoItems = new boolean[slotCount];
         this.pe$autoFluids = new boolean[slotCount];
-        Arrays.fill(this.pe$autoItems, false);
-        Arrays.fill(this.pe$autoFluids, false);
         // See the manual port: sorting would compact the declarations out of the absolute regions below.
         this.disableSort = true;
     }
@@ -470,6 +474,36 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
     @Override
     public MetaTileEntity newMetaEntity(IGregTechTileEntity aTileEntity) {
         return new MTEHatchStockingInputPort(pe$host, pe$slotCount, mTier, mDescriptionArray);
+    }
+
+    /** Snapshot only declarations and their settings. mInventory here contains the ghost item markers. */
+    NBTTagCompound pe$copyStickStocking() {
+        return PeHatchDataStick.writeStocking(pe$slotCodes, pe$pack(pe$autoItems), pe$pack(pe$autoFluids), mInventory,
+            pe$fluidMarkers, pe$itemOverride, pe$fluidOverride, pe$capMultiplier, pe$refreshTicks, pe$minPerSlot, pe$oreFilter);
+    }
+
+    boolean pe$stickWindowIdle() {
+        return pe$window == null;
+    }
+
+    /** Caller validates the payload and requires an idle window before replacing these ghost-only fields. */
+    void pe$applyStickStocking(PeHatchDataStick.Stocking config) {
+        final PeOreFilter.Compiled orePatterns = PeOreFilter.pe$compile(config.oreFilter);
+        for (int slot = 0; slot < pe$slotCount; slot++) {
+            mInventory[slot] = config.items[slot];
+            pe$fluidMarkers[slot] = config.fluids[slot];
+            pe$slotCodes[slot] = config.groups[slot];
+            pe$autoItems[slot] = config.autoItems[slot] != 0;
+            pe$autoFluids[slot] = config.autoFluids[slot] != 0;
+        }
+        pe$itemOverride = config.itemCap;
+        pe$fluidOverride = config.fluidCap;
+        pe$capMultiplier = config.multiplier;
+        pe$refreshTicks = config.refresh;
+        pe$minPerSlot = config.minimum;
+        pe$oreFilter = config.oreFilter;
+        pe$orePatterns = orePatterns;
+        pe$justHadNewItems = true;
     }
 
     // ---------------------------------------------------------------- the two regions
@@ -633,49 +667,18 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
 
     /** Read-only preview. It does not open a recipe window or move its group cursor. */
     public long pe$previewAmount(int slot, boolean fluid) {
-        if (slot < 0 || slot >= pe$slotCount || !functional()) return 0L;
-        final AENetworkProxy proxy = pe$host.getProxy();
-        final BaseActionSource source = pe$host.pe$actionSource();
-        // 组网：页面上的数字要和窗口给出的数字同源，所以预览也先算池、再算主网；不是锚点时主网那一半为 0。
-        final boolean nyar = pe$host.pe$nyarActive();
-        final boolean net = proxy != null && proxy.isActive() && source != null && pe$host.pe$nyarMayUseMainNet();
-        if (proxy == null || (!net && !nyar)) return 0L;
-        try {
-            if (fluid) {
-                final FluidStack marker = pe$fluidMarkers[slot];
-                if (marker == null) return 0L;
-                final long limit = pe$fluidCapLong();
-                long amount = nyar ? pe$host.pe$nyarTakeFluid(marker, limit, true) : 0L;
-                if (net && amount < limit) {
-                    final IAEFluidStack request = AEApi.instance()
-                        .storage()
-                        .createFluidStack(marker);
-                    request.setStackSize(limit - amount);
-                    final IAEFluidStack found = proxy.getStorage()
-                        .getFluidInventory()
-                        .extractItems(request, Actionable.SIMULATE, source);
-                    if (found != null) amount += Math.min(limit - amount, found.getStackSize());
-                }
-                return amount < pe$minPerSlot() ? 0L : amount;
-            }
+        if (!isValidSlot(slot) || !functional()) return 0L;
+        final long amount;
+        if (fluid) {
+            final FluidStack marker = pe$fluidMarkers[slot];
+            if (marker == null) return 0L;
+            amount = new StockingRoute(pe$host).fluidAvailable(marker, pe$fluidCapLong());
+        } else {
             final ItemStack marker = mInventory[slot];
             if (marker == null || !pe$matchesOre(marker)) return 0L;
-            final long limit = pe$itemCapLong();
-            long amount = nyar ? pe$host.pe$nyarTakeItem(marker, limit, true) : 0L;
-            if (net && amount < limit) {
-                final IAEItemStack request = AEApi.instance()
-                    .storage()
-                    .createItemStack(marker);
-                request.setStackSize(limit - amount);
-                final IAEItemStack found = proxy.getStorage()
-                    .getItemInventory()
-                    .extractItems(request, Actionable.SIMULATE, source);
-                if (found != null) amount += Math.min(limit - amount, found.getStackSize());
-            }
-            return amount < pe$minPerSlot() ? 0L : amount;
-        } catch (GridAccessException ignored) {
-            return 0L;
+            amount = new StockingRoute(pe$host).itemAvailable(marker, pe$itemCapLong());
         }
+        return amount < pe$minPerSlot() ? 0L : amount;
     }
 
     // ---------------------------------------------------------------- the groups
@@ -935,12 +938,14 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
     @Override
     public ItemStack[] getItemInputs() {
         if (!functional()) return new ItemStack[0];
-        if (!pe$window) pe$beginRecipe();
+        if (pe$window == null) pe$beginRecipe();
         int filled = 0;
         for (int i = 0; i < pe$slotCount; i++) {
             if (pe$exposedItems[i] != null) filled++;
         }
-        final ItemStack[] all = new ItemStack[filled];
+        final ItemStack circuit = pe$windowCircuit();
+        final ItemStack[] all = new ItemStack[filled + (circuit == null ? 0 : 1)];
+        if (circuit != null) all[filled] = circuit;
         int at = 0;
         for (int i = 0; i < pe$slotCount; i++) {
             final ItemStack stack = pe$exposedItems[i];
@@ -973,7 +978,7 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
     }
 
     private BigInteger pe$exposedBigger(boolean items) {
-        if (!pe$window) return BigInteger.ZERO;
+        if (pe$window == null) return BigInteger.ZERO;
         BigInteger total = BigInteger.ZERO;
         for (int i = 0; i < pe$slotCount; i++) {
             if (items) {
@@ -985,19 +990,54 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
         return total;
     }
 
+    /** Ordinary GT readers share these exact live arrays with the debit ledger. Reads never start a window. */
+    ItemStack pe$nyarItemAt(int slot) {
+        return isValidSlot(slot) && pe$hasWindow() ? pe$exposedItems[slot] : null;
+    }
+
+    FluidStack[] pe$nyarFluids() {
+        return pe$hasWindow() ? pe$liveFluids() : new FluidStack[0];
+    }
+
+    boolean pe$hasWindow() {
+        return pe$window != null && pe$window.sameMembership();
+    }
+
+    ItemStack pe$windowCircuit() {
+        return pe$hasWindow() ? pe$window.circuit : null;
+    }
+
+    boolean pe$sharesStock(MTEHatchStockingInputPort other) {
+        if (!pe$hasWindow() || !other.pe$hasWindow()) return false;
+        return pe$window.frequency != 0 && pe$window.frequency == other.pe$window.frequency
+            || pe$window.grid != null && pe$window.grid == other.pe$window.grid;
+    }
+
+    boolean pe$sharesGrid(AENetworkProxy proxy) {
+        if (!pe$hasWindow() || pe$window.grid == null || proxy == null || !proxy.isActive()) return false;
+        try {
+            return pe$window.grid == proxy.getStorage();
+        } catch (GridAccessException ignored) {
+            return false;
+        }
+    }
+
     /** The live fluid stacks of the current window; the same rule as {@link #getItemInputs()}. */
     @Override
     public FluidStack[] getFluidInputs() {
         if (!functional()) return new FluidStack[0];
-        if (!pe$window) pe$beginRecipe();
+        if (pe$window == null) pe$beginRecipe();
+        return pe$liveFluids();
+    }
+
+    private FluidStack[] pe$liveFluids() {
         int filled = 0;
-        for (int i = 0; i < pe$slotCount; i++) {
-            if (pe$exposedFluids[i] != null) filled++;
+        for (FluidStack fluid : pe$exposedFluids) {
+            if (fluid != null) filled++;
         }
         final FluidStack[] all = new FluidStack[filled];
         int at = 0;
-        for (int i = 0; i < pe$slotCount; i++) {
-            final FluidStack fluid = pe$exposedFluids[i];
+        for (FluidStack fluid : pe$exposedFluids) {
             if (fluid != null) all[at++] = fluid;
         }
         return all;
@@ -1057,10 +1097,10 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
         if (!functional()) {
             // Switched off there is nothing to give back; a window still open is settled so that material GregTech really
             // consumed before the switch was thrown is still paid for.
-            if (pe$window) pe$settle(null);
+            if (pe$window != null) pe$settle(null);
             return;
         }
-        if (pe$window) pe$settle(null);
+        if (pe$window != null) pe$settle(null);
         // The interval is the block's (its own page setting, else gt.super_hatch.stockingRefreshTicks): a page that wants a
         // slower declaration pass than the old constant costs one long read per tick.
         if (aTick % pe$refreshTicks() == 0) pe$declare();
@@ -1077,10 +1117,10 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
      */
     /** Reopen only when this logic owns exactly this port's live exposure. */
     public boolean pe$ownsExposure(ItemStack[] items, FluidStack[] fluids) {
-        if (!pe$window) return false;
+        if (pe$window == null) return false;
         boolean found = false;
         if (items != null) for (ItemStack item : items) {
-            if (item == null) continue;
+            if (item == null || item == pe$window.circuit && item.stackSize == 0) continue;
             boolean owned = false;
             for (ItemStack live : pe$exposedItems) if (live == item) { owned = true; break; }
             if (!owned) return false;
@@ -1105,159 +1145,89 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
 
     /** Resolve a native int view back to the full ME stock without opening another exposure window. */
     public PeBigInputs.Source pe$bigSource(Object view) {
-        if (!pe$window || pe$host == null || !(pe$host instanceof MTEHatchPanGalactic)) return null;
+        final StockingRoute route = pe$window;
+        if (route == null || !(pe$host instanceof MTEHatchPanGalactic) || view == null) return null;
         for (int slot = 0; slot < pe$slotCount; slot++) {
             if (view != pe$exposedItems[slot] && view != pe$exposedFluids[slot]) continue;
-            final boolean itemChannel = view instanceof ItemStack;
             final int index = slot;
-            final ItemStack item = itemChannel ? (ItemStack) view : null;
-            final FluidStack fluid = itemChannel ? null : (FluidStack) view;
-            try {
-                final AENetworkProxy proxy = pe$host.getProxy();
-                // 组网：池里那一半根本不需要主网，所以这里不再一律要求 proxy 在线；能不能问主网由 pe$nyarMayUseMainNet 决定
-                // （不是锚点时主网一格也拿不到，可用量本来就只剩池子那一份）。
-                final boolean online = proxy != null && proxy.isActive();
-                final boolean nyar = pe$host.pe$nyarActive();
-                final boolean net = online && pe$host.pe$nyarMayUseMainNet();
-                if (!net && !nyar) return null;
-                final IStorageGrid grid = net ? proxy.getStorage() : null;
-                final BaseActionSource source = net ? pe$host.pe$actionSource() : null;
-                final IAEItemStack itemRequest = itemChannel ? AEApi.instance().storage().createItemStack(item) : null;
-                final IAEFluidStack fluidRequest = itemChannel ? null : AEApi.instance().storage().createFluidStack(fluid);
-                // No query here, and that is the whole point of this method: the exposure pass asked the grid exactly
-                // this question for this slot (`extractItems` simulated with the full cap) and froze the answer in
-                // pe$availableItems / pe$availableFluidsWide. The old body re-asked it per slot - one simulated
-                // extraction per input on top of the one per declaration the window already pays - and re-ran the
-                // duplicate scan to cap it at 0, which is now decided once, at the moment the numbers are captured.
-                //
-                // Equivalent by construction: same request size (the cap), same source, same clamping, so the number read
-                // here is the number that query returned. What changed is the instant, and the window is frozen by design
-                // (see the class doc) - the exposure is not re-read while the check runs, so the availability the
-                // allocation spends can no longer disagree with the stacks GregTech is holding. The debit itself is
-                // still the real withdrawal below, and it still fails if the network really lost the material.
-                final long available = Math.max(0L, itemChannel ? pe$availableItems[index] : pe$availableFluidsWide[index]);
-                return new PeBigInputs.Source() {
-                    private IAEItemStack heldItem;
-                    private IAEFluidStack heldFluid;
-                    /** 这一笔预留里由池子付出的量；主网那一半记在 heldItem/heldFluid 上。 */
-                    private long pooled;
-                    public BigInteger amount() { return BigInteger.valueOf(Math.max(0L, available)); }
-                    public ItemStack item() { return item; }
-                    public FluidStack fluid() { return fluid; }
-                    public boolean reserve(BigInteger count) {
-                        if (count.signum() < 0 || count.compareTo(amount()) > 0) return false;
-                        if (count.signum() == 0) return true;
-                        final long exact = count.min(BigInteger.valueOf(Long.MAX_VALUE)).longValue();
-                        // 组网：先取池（含自己这台产出的），缺口才问主网——与暴露窗口里的先后顺序完全一致。
-                        // 不是锚点时这里只可能拿到池的那一半，主网部分为零，于是预留按实际能拿到的量照原样失败。
-                        pooled = nyar ? (itemChannel ? pe$host.pe$nyarTakeItem(item, exact, false)
-                            : pe$host.pe$nyarTakeFluid(fluid, exact, false)) : 0L;
-                        final long fromNet = exact - pooled;
-                        if (fromNet <= 0L) return true;
-                        if (grid == null) {
-                            giveBackPooled();
-                            return false;
-                        }
-                        if (itemChannel) {
-                            heldItem = grid.getItemInventory().extractItems(itemRequest.copy().setStackSize(fromNet),
-                                Actionable.MODULATE, source);
-                            if (heldItem == null || heldItem.getStackSize() != fromNet) { giveBackPooled(); return false; }
-                            return true;
-                        }
-                        heldFluid = grid.getFluidInventory().extractItems(fluidRequest.copy().setStackSize(fromNet),
-                            Actionable.MODULATE, source);
-                        if (heldFluid == null || heldFluid.getStackSize() != fromNet) { giveBackPooled(); return false; }
-                        return true;
+            final ItemStack item = view instanceof ItemStack ? (ItemStack) view : null;
+            final FluidStack fluid = view instanceof FluidStack ? (FluidStack) view : null;
+            final BigInteger available = BigInteger.valueOf(item != null ? pe$availableItems[index]
+                : pe$availableFluidsWide[index]);
+            return new PeBigInputs.Source() {
+
+                private StockingDebit<?> debit;
+
+                @Override
+                public BigInteger amount() { return available; }
+
+                @Override
+                public ItemStack item() { return item; }
+
+                @Override
+                public FluidStack fluid() { return fluid; }
+
+                @Override
+                public boolean reserve(BigInteger count) {
+                    if (count.signum() < 0 || count.compareTo(available) > 0) return false;
+                    if (count.signum() == 0) return true;
+                    if (debit != null || pe$window != route || !route.sameMembership()) return false;
+                    // The wide stock was simulated at window open. Use the same anchor for its real debit.
+                    final boolean gridAvailable = route.gridStillReachable();
+                    debit = item != null ? route.itemDebit(item, gridAvailable) : route.fluidDebit(fluid, gridAvailable);
+                    // The legacy wide route has no power debit. Grouped withdrawals pay the gateway.
+                    return debit.reserve(count.longValueExact(), route.grouped());
+                }
+
+                @Override
+                public void rollback() {
+                    final StockingDebit<?> held = debit;
+                    debit = null;
+                    if (held != null) held.rollback();
+                }
+
+                @Override
+                public void commit() {
+                    if (debit == null) return;
+                    final long paid = debit.commit();
+                    debit = null;
+                    if (pe$window != route) return;
+                    // Ordinary window settlement must not debit a wide reservation a second time.
+                    if (item != null) {
+                        pe$lastItems[index] = paid;
+                        pe$savedItems[index] = 0;
+                        pe$availableItems[index] = 0L;
+                        item.stackSize = 0;
+                    } else {
+                        pe$lastFluids[index] = paid;
+                        pe$savedFluids[index] = 0;
+                        pe$availableFluidsWide[index] = 0L;
+                        fluid.amount = 0;
                     }
-                    /** 预留失败时把池子付出的那一半原样还回去；主网那一半照旧由 rollback 负责。 */
-                    private void giveBackPooled() {
-                        if (pooled <= 0L) return;
-                        if (itemChannel) pe$host.pe$nyarGiveBackItem(item, pooled);
-                        else pe$host.pe$nyarGiveBackFluid(fluid, pooled);
-                        pooled = 0L;
-                    }
-                    public void rollback() {
-                        giveBackPooled();
-                        // A rejected reinsertion goes to the persistent celestial cache, never disappears.
-                        if (heldItem != null) {
-                            final IAEItemStack returned = heldItem;
-                            heldItem = null;
-                            IAEItemStack rest;
-                            try { rest = grid.getItemInventory().injectItems(returned, Actionable.MODULATE, source); }
-                            catch (RuntimeException failure) {
-                                pe$host.pe$recoverBigItem(returned.getItemStack(), returned.getStackSize());
-                                throw failure;
-                            }
-                            if (rest != null && rest.getStackSize() > 0)
-                                pe$host.pe$recoverBigItem(rest.getItemStack(), rest.getStackSize());
-                        }
-                        if (heldFluid != null) {
-                            final IAEFluidStack returned = heldFluid;
-                            heldFluid = null;
-                            IAEFluidStack rest;
-                            try { rest = grid.getFluidInventory().injectItems(returned, Actionable.MODULATE, source); }
-                            catch (RuntimeException failure) {
-                                pe$host.pe$recoverBigFluid(returned.getFluidStack(), returned.getStackSize());
-                                throw failure;
-                            }
-                            if (rest != null && rest.getStackSize() > 0)
-                                pe$host.pe$recoverBigFluid(rest.getFluidStack(), rest.getStackSize());
-                        }
-                    }
-                    public void commit() {
-                        // The exact debit is already paid. Close the compatibility view without a second ME withdrawal.
-                        if (itemChannel) { pe$lastItems[index] = (heldItem == null ? 0 : heldItem.getStackSize()) + pooled; pe$savedItems[index] = 0; item.stackSize = 0; }
-                        else { pe$lastFluids[index] = (heldFluid == null ? 0 : heldFluid.getStackSize()) + pooled; pe$savedFluids[index] = 0; fluid.amount = 0; }
-                        heldItem = null; heldFluid = null; pooled = 0L;
-                        pe$host.markDirty();
-                    }
-                };
-            } catch (GridAccessException error) { throw new IllegalStateException("ME snapshot unavailable", error); }
+                    pe$host.markDirty();
+                }
+            };
         }
         return null;
     }
 
     public void pe$beginRecipe() {
-        if (pe$window) pe$settle(null);
-        for (int i = 0; i < pe$slotCount; i++) {
-            pe$exposedItems[i] = null;
-            pe$exposedFluids[i] = null;
-            pe$savedItems[i] = 0;
-            pe$savedFluids[i] = 0;
-            // Cleared here rather than in the exposure pass, so a window that cannot open at all (offline, no channel)
-            // leaves the page showing 0 - the same "no input" the machine sees.
-            pe$availableFluids[i] = 0;
-            pe$availableItems[i] = 0L;
-            pe$availableFluidsWide[i] = 0L;
-        }
+        if (pe$window != null) pe$settle(null);
+        Arrays.fill(pe$availableFluids, 0);
+        Arrays.fill(pe$availableItems, 0L);
+        Arrays.fill(pe$availableFluidsWide, 0L);
         if (!functional()) return;
         final IGregTechTileEntity base = getBaseMetaTileEntity();
         if (base == null || base.isClientSide()) return;
-        // Which group this window is about, decided before a single slot is exposed: an active group without a marker is
-        // stepped over here rather than paid for by the check (see pe$selectGroup). After the side test, because the cursor
-        // is persisted state and only the side that writes the tag may move it - and before the network is asked, because
-        // whether a group declares anything has nothing to do with whether the network can fill it.
         pe$selectGroup();
-        if (pe$host == null) return;
-        final AENetworkProxy proxy = pe$host.getProxy();
-        // 组网开启时窗口照样要开：池里的料是本地的，主网没接上时它就是这台唯一的来源（不是锚点则主网那一半为零）。
-        final boolean nyar = pe$host.pe$nyarActive();
-        final boolean net = proxy != null && proxy.isActive() && pe$host.pe$nyarMayUseMainNet();
-        if (!net && !nyar) return;
-        final BaseActionSource source = net ? pe$host.pe$actionSource() : null;
-        if (net && source == null) return;
+        final StockingRoute route = new StockingRoute(pe$host);
+        if (route.grid == null && !route.grouped()) return;
         try {
-            final IStorageGrid grid = net ? proxy.getStorage() : null;
-            pe$exposeItems(grid == null ? null : grid.getItemInventory(), source);
-            pe$exposeFluids(grid == null ? null : grid.getFluidInventory(), source);
-            pe$window = true;
-        } catch (GridAccessException ignored) {
-            // No grid (unloaded chunk, cable cut): every declaration stays empty, so the machine sees no input at all.
-            // Nothing was exposed, so there is nothing to settle either.
-            for (int i = 0; i < pe$slotCount; i++) {
-                pe$exposedItems[i] = null;
-                pe$exposedFluids[i] = null;
-            }
+            pe$exposeItems(route);
+            pe$exposeFluids(route);
+            pe$window = route;
+        } finally {
+            if (pe$window == null) pe$clearExposure();
         }
     }
 
@@ -1272,7 +1242,7 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
      *         would otherwise run on material nobody paid for
      */
     public CheckRecipeResult pe$endRecipe(MTEMultiBlockBase controller, boolean recipeSucceeded) {
-        if (!pe$window) return null;
+        if (pe$window == null) return null;
         final CheckRecipeResult failure = pe$settle(controller);
         // The rotation reads the settlement's own answer: pe$windowCharged is only set by a slot that was really charged.
         if (!recipeSucceeded) pe$advance("the check found no recipe");
@@ -1287,62 +1257,70 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
      *                   machine at hand (a tick, a role switch), in which case only the diagnostic is written
      */
     private CheckRecipeResult pe$settle(MTEMultiBlockBase controller) {
-        CheckRecipeResult failure = null;
+        final StockingRoute route = pe$window;
+        pe$window = null;
         pe$windowCharged = false;
-        final IGregTechTileEntity base = getBaseMetaTileEntity();
-        final AENetworkProxy proxy = pe$host == null ? null : pe$host.getProxy();
-        final BaseActionSource source = pe$host == null ? null : pe$host.pe$actionSource();
-        // 组网：结算同样先池后主网，所以"能不能付"不再等于"主网在不在线"——池里的料是本地就有的。
-        final boolean nyar = pe$host != null && pe$host.pe$nyarActive();
-        final boolean canPay = base != null && !base.isClientSide()
-            && ((proxy != null && proxy.isActive() && source != null) || nyar);
-        IStorageGrid grid = null;
-        IEnergySource energy = null;
-        // canPay 仍然是原来的那三个条件（服务端 + 主网在线 + 有 action source），组网只是给它多开一道门；
-        // 主网那一半的句柄仍然只在主网真的在线时才取。
-        if (canPay && proxy != null && proxy.isActive() && source != null) {
+        final List<StockingDebit<?>> debits = new ArrayList<>();
+        boolean paid = false;
+        int slot = -1;
+        int amount = 0;
+        String channel = "item";
+        try {
+            final IGregTechTileEntity base = getBaseMetaTileEntity();
+            final boolean canPay = base != null && !base.isClientSide() && route.sameMembership();
+            final boolean gridAvailable = canPay && route.gridStillReachable();
+            for (slot = 0; slot < pe$slotCount; slot++) {
+                final ItemStack item = pe$exposedItems[slot];
+                amount = pe$savedItems[slot] - (item == null ? 0 : item.stackSize);
+                channel = "item";
+                if (amount > 0 && (!canPay || item == null
+                    || !pe$reserveDebit(debits, route.itemDebit(item, gridAvailable), amount))) {
+                    return pe$fail(controller, channel, slot, amount);
+                }
+                final FluidStack fluid = pe$exposedFluids[slot];
+                amount = pe$savedFluids[slot] - (fluid == null ? 0 : fluid.amount);
+                channel = "fluid";
+                if (amount > 0 && (!canPay || fluid == null
+                    || !pe$reserveDebit(debits, route.fluidDebit(fluid, gridAvailable), amount))) {
+                    return pe$fail(controller, channel, slot, amount);
+                }
+            }
+            for (StockingDebit<?> debit : debits) debit.commit();
+            paid = true;
+            for (int i = 0; i < pe$slotCount; i++) {
+                final ItemStack item = pe$exposedItems[i];
+                if (item != null && pe$savedItems[i] > item.stackSize) pe$lastItems[i] = pe$savedItems[i] - item.stackSize;
+                final FluidStack fluid = pe$exposedFluids[i];
+                if (fluid != null && pe$savedFluids[i] > fluid.amount) pe$lastFluids[i] = pe$savedFluids[i] - fluid.amount;
+            }
+            pe$windowCharged = !debits.isEmpty();
+            return null;
+        } catch (RuntimeException failure) {
+            PEDiagnostics.note("stocking.settle", failure);
+            return pe$fail(controller, channel, slot, amount);
+        } finally {
             try {
-                grid = proxy.getStorage();
-                energy = proxy.getEnergy();
-            } catch (GridAccessException ignored) {
-                grid = null;
-                energy = null;
+                if (!paid) StockingDebit.rollbackAll(debits);
+            } finally {
+                pe$clearExposure();
             }
         }
+    }
+
+    private static boolean pe$reserveDebit(List<StockingDebit<?>> debits, StockingDebit<?> debit, int amount) {
+        debits.add(debit);
+        return debit.reserve(amount, true);
+    }
+
+    private void pe$clearExposure() {
         for (int i = 0; i < pe$slotCount; i++) {
-            final int consumed = pe$savedItems[i] - (pe$exposedItems[i] == null ? 0 : pe$exposedItems[i].stackSize);
-            if (consumed > 0) {
-                pe$lastItems[i] = consumed;
-                // Something of this group was really taken, which is the rotation's success half (see pe$endRecipe).
-                pe$windowCharged = true;
-                if (!pe$chargeItem(grid == null ? null : grid.getItemInventory(), energy, source, i, consumed)) {
-                    failure = pe$fail(controller, "item", i, consumed);
-                }
-            }
-            final int drained = pe$savedFluids[i] - (pe$exposedFluids[i] == null ? 0 : pe$exposedFluids[i].amount);
-            if (drained > 0) {
-                pe$lastFluids[i] = drained;
-                pe$windowCharged = true;
-                if (!pe$chargeFluid(grid == null ? null : grid.getFluidInventory(), energy, source, i, drained)) {
-                    failure = pe$fail(controller, "fluid", i, drained);
-                }
-            }
-            // The window is closed for this slot whatever happened: a charge that could not be paid is not retried behind
-            // the machine's back (that would be a second charge), and a stack GregTech still holds cannot be consumed
-            // again once its size is zero.
             pe$savedItems[i] = 0;
             pe$savedFluids[i] = 0;
-            if (pe$exposedItems[i] != null) {
-                pe$exposedItems[i].stackSize = 0;
-                pe$exposedItems[i] = null;
-            }
-            if (pe$exposedFluids[i] != null) {
-                pe$exposedFluids[i].amount = 0;
-                pe$exposedFluids[i] = null;
-            }
+            if (pe$exposedItems[i] != null) pe$exposedItems[i].stackSize = 0;
+            if (pe$exposedFluids[i] != null) pe$exposedFluids[i].amount = 0;
+            pe$exposedItems[i] = null;
+            pe$exposedFluids[i] = null;
         }
-        pe$window = false;
-        return failure;
     }
 
     /**
@@ -1361,74 +1339,9 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
                 : "stocking_hatch_fail_extraction");
     }
 
-    /**
-     * Takes {@code amount} of the type declared in {@code slot} out of the network, with the AE power for it - the same two
-     * calls GT's stocking bus makes ({@code MTEHatchInputBusME.endRecipeProcessing} :614-621).
-     *
-     * @return whether the network gave everything that was asked for
-     */
-    private boolean pe$chargeItem(IMEMonitor<IAEItemStack> monitor, IEnergySource energy, BaseActionSource source,
-        int slot, int amount) {
-        final ItemStack marker = pe$exposedItems[slot];
-        if (marker == null) return false;
-        // 组网：窗口里给出去的量可能一部分来自池，扣账就按同一个顺序扣——先池，池不够才向主网要。池里那份不花电，
-        // 因为它从来没离开过这台方块所在的同频组（也只有锚点会去碰主网的那一半）。
-        int fromNet = amount;
-        if (pe$host != null && pe$host.pe$nyarActive()) {
-            final long pooled = pe$host.pe$nyarTakeItem(marker, amount, false);
-            fromNet = amount - (int) Math.min(amount, Math.max(0L, pooled));
-            if (fromNet <= 0) return true;
-        }
-        if (monitor == null || energy == null || source == null) return false;
-        final IAEItemStack request = AEApi.instance()
-            .storage()
-            .createItemStack(marker);
-        if (request == null) return false;
-        request.setStackSize(fromNet);
-        final IAEItemStack got = monitor.extractItems(request, Actionable.MODULATE, source);
-        if (got == null || got.getStackSize() <= 0) return false;
-        energy.extractAEPower(got.getStackSize(), Actionable.MODULATE, PowerMultiplier.CONFIG);
-        return got.getStackSize() >= fromNet;
-    }
-
-    /** The fluid counterpart of {@link #pe$chargeItem}. */
-    private boolean pe$chargeFluid(IMEMonitor<IAEFluidStack> monitor, IEnergySource energy, BaseActionSource source,
-        int slot, int amount) {
-        final FluidStack marker = pe$fluidMarkers[slot];
-        if (marker == null) return false;
-        // Same order as the item half: the pool pays first, the main network pays the rest (see pe$chargeItem).
-        int fromNet = amount;
-        if (pe$host != null && pe$host.pe$nyarActive()) {
-            final long pooled = pe$host.pe$nyarTakeFluid(marker, amount, false);
-            fromNet = amount - (int) Math.min(amount, Math.max(0L, pooled));
-            if (fromNet <= 0) return true;
-        }
-        if (monitor == null || energy == null || source == null) return false;
-        final IAEFluidStack request = AEApi.instance()
-            .storage()
-            .createFluidStack(marker);
-        if (request == null) return false;
-        request.setStackSize(fromNet);
-        final IAEFluidStack got = monitor.extractItems(request, Actionable.MODULATE, source);
-        if (got == null || got.getStackSize() <= 0) return false;
-        energy.extractAEPower(got.getStackSize(), Actionable.MODULATE, PowerMultiplier.CONFIG);
-        return got.getStackSize() >= fromNet;
-    }
-
-    /**
-     * Fills every declaration of the active group with what the network has, bounded by three numbers (see the class doc):
-     * the network's availability, {@link #pe$itemCapLong()} and {@code Integer.MAX_VALUE} - the last one because the stack
-     * handed to GregTech carries an {@code int} size whatever the cap says.
-     *
-     * <p>One simulated extraction per declaration, whose answer is a fresh stack of its own: that object is what GregTech
-     * consumes from and what the settlement measures, so its size is frozen into {@link #pe$savedItems} here. A declaration
-     * the network holds less of than {@link #pe$minPerSlot()} is not exposed at all.</p>
-     */
-    private void pe$exposeItems(IMEMonitor<IAEItemStack> monitor, BaseActionSource source) {
-        final int floor = pe$minPerSlot();
+    /** Exposes each exact item type once per group, keeping the long availability for wide reservations. */
+    private void pe$exposeItems(StockingRoute route) {
         for (int i = 0; i < pe$slotCount; i++) {
-            // A slot of another group is not part of this window at all - the machine cannot see it, ask for it, or
-            // measure anything against it.
             if (pe$slotCodes[i] != pe$activeCode) continue;
             final ItemStack marker = mInventory[i];
             if (marker == null || marker.stackSize <= 0 || !pe$matchesOre(marker)) continue;
@@ -1440,92 +1353,215 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
                 }
             }
             if (duplicate) continue;
-            // The request is the player's cap in full (a long, so it can be expressed at the 9.2e18 scale), not shortened
-            // to an int: the network's answer is captured below in the wide type, because pe$bigSource spends that same
-            // number and a request truncated to an int could not report what was really there. Asking for more never
-            // changes the answer - extractItems returns min(stock, request) - and the int clamp of the stack handed to
-            // GregTech still happens two statements down, unchanged.
-            final long want = pe$itemCapLong();
-            // 组网：先向同频池取（含自己这台产出的），缺口才向主网问。不是锚点时主网那一半为零——组网里只有锚点碰主网。
-            final long pooled = pe$host == null ? 0L : pe$host.pe$nyarTakeItem(marker, want, true);
-            long have = pooled;
-            IAEItemStack available = null;
-            if (pooled < want && monitor != null) {
-                final IAEItemStack request = AEApi.instance()
-                    .storage()
-                    .createItemStack(marker);
-                if (request != null) {
-                    request.setStackSize(want - pooled);
-                    available = monitor.extractItems(request, Actionable.SIMULATE, source);
-                    if (available != null && available.getStackSize() > 0L) have += available.getStackSize();
-                }
-            }
-            if (have <= 0L) continue;
-            if (have < floor) continue;
-            // The wide answer of this window, frozen like the stack below it: pe$bigSource hands this to the allocation
-            // instead of asking the grid the same question again. min(have, want) is have by construction, since want is
-            // the size of the request that produced it.
-            pe$availableItems[i] = Math.min(have, want);
-            final ItemStack live = available != null ? available.getItemStack() : marker.copy();
-            if (live == null || live.getItem() == null) continue;
-            // The network's answer is a long, the stack is an int: this is the one place the truncation happens. What does not
-            // fit is not lost - it was only simulated, so it is still in the network for the next check.
-            live.stackSize = (int) Math.min(Math.min(have, want), Integer.MAX_VALUE);
-            if (live.stackSize <= 0) continue;
+            final long have = route.itemAvailable(marker, pe$itemCapLong());
+            if (have <= 0L || have < pe$minPerSlot()) continue;
+            final ItemStack live = marker.copy();
+            live.stackSize = (int) Math.min(have, Integer.MAX_VALUE);
             pe$exposedItems[i] = live;
             pe$savedItems[i] = live.stackSize;
+            pe$availableItems[i] = have;
         }
     }
 
-    /** The fluid counterpart of {@link #pe$exposeItems}; the last exposure is kept for the page as well. */
-    private void pe$exposeFluids(IMEMonitor<IAEFluidStack> monitor, BaseActionSource source) {
-        final int floor = pe$minPerSlot();
+    /** Exposes each exact fluid type once so both ordinary recipes and wide reservations share that limit. */
+    private void pe$exposeFluids(StockingRoute route) {
         for (int i = 0; i < pe$slotCount; i++) {
-            // Cleared for every slot, not only this group's: the page reads the number of whatever group it lists.
-            pe$availableFluids[i] = 0;
-            pe$availableFluidsWide[i] = 0L;
             if (pe$slotCodes[i] != pe$activeCode) continue;
             final FluidStack marker = pe$fluidMarkers[i];
-            if (marker == null || marker.amount <= 0) continue;
-            // Same rule as pe$exposeItems: the full cap in the request, the int clamp only on the stack handed out.
-            final long want = pe$fluidCapLong();
-            // 与 pe$exposeItems 同一个顺序：先池，缺口再问主网（不是锚点时主网那一半为零）。
-            final long pooled = pe$host == null ? 0L : pe$host.pe$nyarTakeFluid(marker, want, true);
-            long have = pooled;
-            IAEFluidStack available = null;
-            if (pooled < want && monitor != null) {
-                final IAEFluidStack request = AEApi.instance()
-                    .storage()
-                    .createFluidStack(marker);
-                if (request != null) {
-                    request.setStackSize(want - pooled);
-                    available = monitor.extractItems(request, Actionable.SIMULATE, source);
-                    if (available != null && available.getStackSize() > 0L) have += available.getStackSize();
-                }
-            }
-            if (have <= 0L) continue;
-            if (have < floor) continue;
-            final FluidStack live = available != null ? available.getFluidStack() : marker.copy();
-            if (live == null || live.getFluid() == null) continue;
-            live.amount = (int) Math.min(Math.min(have, want), Integer.MAX_VALUE);
-            if (live.amount <= 0) continue;
+            if (marker == null || marker.amount <= 0 || pe$fluidDuplicateInWindow(i, marker)) continue;
+            final long have = route.fluidAvailable(marker, pe$fluidCapLong());
+            if (have <= 0L || have < pe$minPerSlot()) continue;
+            final FluidStack live = marker.copy();
+            live.amount = (int) Math.min(have, Integer.MAX_VALUE);
             pe$exposedFluids[i] = live;
             pe$savedFluids[i] = live.amount;
             pe$availableFluids[i] = live.amount;
-            // The wide twin, with the duplicate rule pe$bigSource used to apply to itself: of two slots declaring the same
-            // fluid, only the earlier one is offered to the allocation, exactly as the old per-slot query answered 0 for
-            // the later one (its own uniqueLimit). The item half needs no such rule - pe$exposeItems never exposes the
-            // same item twice (the duplicate test above skips it), so the item branch of that rule could never fire.
-            pe$availableFluidsWide[i] = pe$fluidDuplicateInWindow(i, live) ? 0L : Math.min(have, want);
+            pe$availableFluidsWide[i] = have;
         }
     }
 
-    /** Whether an earlier slot of this open window already exposes the same fluid (see {@link #pe$availableFluidsWide}). */
+    /** Whether an earlier slot of this window already exposes the same fluid. */
     private boolean pe$fluidDuplicateInWindow(int slot, FluidStack fluid) {
         for (int prior = 0; prior < slot; prior++) {
             if (pe$exposedFluids[prior] != null && pe$exposedFluids[prior].isFluidEqual(fluid)) return true;
         }
         return false;
+    }
+
+    /** Freezes the pool, gateway, AE source and storage grid for one recipe window. */
+    private static final class StockingRoute {
+        private final MTEHatchProjectEBase host;
+        private final int frequency;
+        private final ItemStack circuit;
+        private final PeNyarPool pool;
+        private final MTEHatchProjectEBase gateway;
+        private final AENetworkProxy proxy;
+        private final IStorageGrid grid;
+        private final IEnergySource energy;
+        private final BaseActionSource source;
+
+        private StockingRoute(MTEHatchProjectEBase host) {
+            this.host = host;
+            circuit = host.pe$inputCircuitStack(HatchRole.DUAL_INPUT_ME);
+            frequency = host.pe$nyarActive() ? host.pe$nyarFreq() : 0;
+            pool = grouped() ? host.pe$nyarPool() : null;
+            gateway = host.pe$nyarGateway();
+            proxy = gateway == null ? null : gateway.getProxy();
+            source = proxy != null && proxy.isActive() ? gateway.pe$actionSource() : null;
+            IStorageGrid storage = null;
+            IEnergySource power = null;
+            if (source != null) {
+                try {
+                    storage = proxy.getStorage();
+                    power = proxy.getEnergy();
+                } catch (GridAccessException ignored) {
+                    storage = null;
+                }
+            }
+            grid = storage;
+            energy = power;
+        }
+
+        private boolean grouped() {
+            return frequency != 0;
+        }
+
+        private boolean sameMembership() {
+            return frequency == (host.pe$nyarActive() ? host.pe$nyarFreq() : 0);
+        }
+
+        private boolean gridStillReachable() {
+            if (grid == null || !proxy.isActive() || gateway.getProxy() != proxy) return false;
+            if (grouped() && (!gateway.pe$nyarActive() || gateway.pe$nyarFreq() != frequency)) return false;
+            try {
+                return grid == proxy.getStorage() && energy == proxy.getEnergy();
+            } catch (GridAccessException ignored) {
+                return false;
+            }
+        }
+
+        private long itemAvailable(ItemStack marker, long limit) {
+            final long pooled = pool == null ? 0L : pool.pe$takeItem(marker, limit, true);
+            if (pooled >= limit || grid == null) return pooled;
+            final IAEItemStack request = AEApi.instance().storage().createItemStack(marker);
+            return pooled + available(grid.getItemInventory(), request, limit - pooled, source);
+        }
+
+        private long fluidAvailable(FluidStack marker, long limit) {
+            final long pooled = pool == null ? 0L : pool.pe$takeFluid(marker, limit, true);
+            if (pooled >= limit || grid == null) return pooled;
+            final IAEFluidStack request = AEApi.instance().storage().createFluidStack(marker);
+            return pooled + available(grid.getFluidInventory(), request, limit - pooled, source);
+        }
+
+        private static <S extends IAEStack<S>> long available(IMEMonitor<S> monitor, S request, long limit,
+            BaseActionSource source) {
+            if (request == null) return 0L;
+            final S found = monitor.extractItems(request.setStackSize(limit), Actionable.SIMULATE, source);
+            return found == null ? 0L : Math.min(limit, Math.max(0L, found.getStackSize()));
+        }
+
+        private StockingDebit<IAEItemStack> itemDebit(ItemStack stack, boolean gridAvailable) {
+            final ItemStack template = stack.copy();
+            template.stackSize = 1;
+            final IMEMonitor<IAEItemStack> monitor = gridAvailable ? grid.getItemInventory() : null;
+            final IAEItemStack request = monitor == null ? null : AEApi.instance().storage().createItemStack(template);
+            return new StockingDebit<>(
+                count -> pool == null ? 0L : pool.pe$takeItem(template, count, false),
+                count -> {
+                    if (!grouped()) host.pe$recoverBigItem(template, count);
+                    else if (sameMembership()) host.pe$nyarGiveBackItem(template, count);
+                    else pool.pe$storeItem(template, BigInteger.valueOf(count), false);
+                }, monitor, request, energy, source, this::gridStillReachable);
+        }
+
+        private StockingDebit<IAEFluidStack> fluidDebit(FluidStack stack, boolean gridAvailable) {
+            final FluidStack template = stack.copy();
+            template.amount = 1;
+            final IMEMonitor<IAEFluidStack> monitor = gridAvailable ? grid.getFluidInventory() : null;
+            final IAEFluidStack request = monitor == null ? null : AEApi.instance().storage().createFluidStack(template);
+            return new StockingDebit<>(
+                count -> pool == null ? 0L : pool.pe$takeFluid(template, count, false),
+                count -> {
+                    if (!grouped()) host.pe$recoverBigFluid(template, count);
+                    else if (sameMembership()) host.pe$nyarGiveBackFluid(template, count);
+                    else pool.pe$storeFluid(template, BigInteger.valueOf(count), false);
+                }, monitor, request, energy, source, this::gridStillReachable);
+        }
+    }
+
+    /** Tracks the actual withdrawals until commit, including a partial result from ME. */
+    static final class StockingDebit<S extends IAEStack<S>> {
+        private final LongUnaryOperator takePool;
+        private final LongConsumer giveBack;
+        private final IMEMonitor<S> monitor;
+        private final S request;
+        private final IEnergySource energy;
+        private final BaseActionSource source;
+        private final BooleanSupplier gridReachable;
+        private long pooled;
+        private S extracted;
+
+        StockingDebit(LongUnaryOperator takePool, LongConsumer giveBack, IMEMonitor<S> monitor, S request,
+            IEnergySource energy, BaseActionSource source, BooleanSupplier gridReachable) {
+            this.takePool = takePool;
+            this.giveBack = giveBack;
+            this.monitor = monitor;
+            this.request = request;
+            this.energy = energy;
+            this.source = source;
+            this.gridReachable = gridReachable;
+        }
+
+        boolean reserve(long amount, boolean chargePower) {
+            pooled = takePool.applyAsLong(amount);
+            final long deficit = amount - pooled;
+            if (deficit == 0L) return true;
+            if (request == null || (chargePower && energy == null)) return false;
+            extracted = monitor.extractItems(request.copy().setStackSize(deficit), Actionable.MODULATE, source);
+            if (extracted == null || extracted.getStackSize() != deficit) return false;
+            if (chargePower) energy.extractAEPower(deficit, Actionable.MODULATE, PowerMultiplier.CONFIG);
+            return true;
+        }
+
+        long commit() {
+            final long paid = pooled + (extracted == null ? 0L : extracted.getStackSize());
+            pooled = 0L;
+            extracted = null;
+            return paid;
+        }
+
+        static void rollbackAll(List<? extends StockingDebit<?>> debits) {
+            for (int i = debits.size() - 1; i >= 0; i--) {
+                try {
+                    debits.get(i).rollback();
+                } catch (RuntimeException failure) {
+                    PEDiagnostics.note("stocking.rollback", failure);
+                }
+            }
+        }
+
+        void rollback() {
+            final long poolRefund = pooled;
+            final S gridRefund = extracted;
+            pooled = 0L;
+            extracted = null;
+            try {
+                if (poolRefund > 0L) giveBack.accept(poolRefund);
+            } finally {
+                if (gridRefund != null && gridRefund.getStackSize() > 0L) {
+                    long remainder = gridRefund.getStackSize();
+                    try {
+                        if (gridReachable.getAsBoolean()) {
+                            final S rest = monitor.injectItems(gridRefund, Actionable.MODULATE, source);
+                            remainder = rest == null ? 0L : rest.getStackSize();
+                        }
+                    } finally {
+                        if (remainder > 0L) giveBack.accept(remainder);
+                    }
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------------- the declarations
@@ -1541,37 +1577,21 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
      * main network on purpose, so it never appears in a network type list - reading that list alone would systematically
      * skip exactly the material the group produced and the machine would sit there with empty markers and no error at all.
      * The two lists are therefore read as a <b>union</b> (the pool is not skipped when the network lacks a type, and a
-     * marker is a ghost either way, so nothing is written back into the main network). A member that is not the anchor has
-     * no main net to speak of ({@link MTEHatchProjectEBase#pe$nyarMayUseMainNet}), and its only source is the pool.</p>
+     * marker is a ghost either way). The pool declares first, followed by the elected gateway's main grid.</p>
      */
     public void pe$declare() {
         final IGregTechTileEntity base = getBaseMetaTileEntity();
         if (base == null || base.isClientSide()) return;
-        if (pe$host == null) return;
-        final AENetworkProxy proxy = pe$host.getProxy();
-        // 组网：池里的料主网看不见，只看网络类型表就系统性漏掉最该声明的那批；所以组网开启时池也是来源，两者取并集。
-        final boolean nyar = pe$host.pe$nyarActive();
-        final boolean net = proxy != null && proxy.isActive() && pe$host.pe$nyarMayUseMainNet();
-        if (!net && !nyar) return;
-        final BaseActionSource source = net ? pe$host.pe$actionSource() : null;
-        if (net && source == null) return;
+        if (!functional() || (pe$freeItemSlot() < 0 && pe$freeFluidSlot() < 0)) return;
+        final StockingRoute route = new StockingRoute(pe$host);
         boolean declared = false;
-        try {
-            final IStorageGrid grid = net ? proxy.getStorage() : null;
-            if (grid != null) {
-                declared = pe$declareItems(grid.getItemInventory().getStorageList());
-                declared |= pe$declareFluids(grid.getFluidInventory().getStorageList());
-            }
-        } catch (GridAccessException ignored) {
-            // No grid: the declarations stay as they are and the next interval tries again. With the group on the pool
-            // below still declares, which needs no grid at all.
+        if (route.pool != null) {
+            declared = pe$declareItems(route.pool.pe$items());
+            declared |= pe$declareFluids(route.pool.pe$fluids());
         }
-        if (nyar) {
-            final PeNyarPool pool = pe$host.pe$nyarPool();
-            if (pool != null) {
-                declared |= pe$declareItems(pool.pe$items());
-                declared |= pe$declareFluids(pool.pe$fluids());
-            }
+        if (route.grid != null) {
+            declared |= pe$declareItems(route.grid.getItemInventory().getStorageList());
+            declared |= pe$declareFluids(route.grid.getFluidInventory().getStorageList());
         }
         if (declared) {
             pe$justHadNewItems = true;
@@ -1634,7 +1654,7 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
      * still be owed is the migration's pay-back, which gets its last attempt here.
      */
     public void pe$settlePending() {
-        if (pe$window) pe$settle(null);
+        if (pe$window != null) pe$settle(null);
         // This is also the last call a block that is being broken makes (MTEHatchProjectEBase#onBlockDestroyed), and a
         // broken block takes the port - and whatever is still pending in it - with it. So the amount is named instead of
         // disappearing in silence. A role switch is not a loss: the pending set stays, and the tick keeps retrying for as
@@ -1739,25 +1759,14 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
         if (pe$refundItems == null && pe$refundFluids == null) return;
         final IGregTechTileEntity base = getBaseMetaTileEntity();
         if (base == null || base.isClientSide() || pe$host == null) return;
-        final AENetworkProxy proxy = pe$host.getProxy();
-        if (proxy == null || !proxy.isActive()) {
-            pe$refundDeferred("the network is offline");
-            return;
-        }
-        final BaseActionSource source = pe$host.pe$actionSource();
-        if (source == null) {
-            pe$refundDeferred("the network has no action source");
-            return;
-        }
-        final IStorageGrid grid;
-        final IEnergySource energy;
-        try {
-            grid = proxy.getStorage();
-            energy = proxy.getEnergy();
-        } catch (GridAccessException ignored) {
+        final StockingRoute route = new StockingRoute(pe$host);
+        final IStorageGrid grid = route.grid;
+        if (grid == null) {
             pe$refundDeferred("the storage grid is unreachable");
             return;
         }
+        final IEnergySource energy = route.energy;
+        final BaseActionSource source = route.source;
         boolean moved = false;
         if (pe$refundItems != null) {
             final IMEMonitor<IAEItemStack> monitor = grid.getItemInventory();
@@ -1997,7 +2006,7 @@ public class MTEHatchStockingInputPort extends MTEHatchInputBus implements Hatch
             pe$availableItems[i] = 0L;
             pe$availableFluidsWide[i] = 0L;
         }
-        pe$window = false;
+        pe$window = null;
         pe$windowCharged = false;
         pe$itemOverride = 0;
         pe$fluidOverride = 0;

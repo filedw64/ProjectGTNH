@@ -77,9 +77,7 @@ public class MTEHatchDarkMatterSuper extends MTEHatchProjectEBase {
     /** 角色 7 的返还率：命中时按本批实际消耗的 <b>0.1%</b>（千分比 1；万分比写法 10，v4-b 第二步）。 */
     public static final int PE_MUFFLER_REFUND_PERMILLE = PeMufflerRefund.PE_REFUND_PERMILLE_DARK;
     /**
-     * Role 2's manual input grid on this block: <b>121</b>, i.e. 11x11 - the largest of the line, because this is the block
-     * the player loads by hand (wave 25 turned it from the ME output block into the manual input one). The other two carry
-     * 16 (4x4).
+     * Role 2 has 121 real item slots in an 11x11 grid and a separate virtual integrated circuit setting.
      */
     public static final int PE_MANUAL_SLOTS = 121;
     /**
@@ -244,10 +242,7 @@ public class MTEHatchDarkMatterSuper extends MTEHatchProjectEBase {
     }
 
     /**
-     * <b>This is the one block of the three that pulls from its neighbours.</b> The user's specification names
-     * «accepts automatic input» for the dark matter hatch alone; the red matter and pan-galactic rows only fix the
-     * 4x4 = 16 slots and say nothing about a neighbour scan, so they keep the base answer and never scan
-     * ({@link #pe$tickManualSuction}).
+     * The dark matter hatch pulls items from neighbouring inventories through {@link #pe$tickManualSuction}.
      */
     @Override
     protected boolean pe$manualSuction() {
@@ -256,11 +251,7 @@ public class MTEHatchDarkMatterSuper extends MTEHatchProjectEBase {
     /** Role 65's row on this block: the 5x5 = 25 fluid tanks of the manual fluid input, 12,800,000 mB each. */
     public static final int PE_MANUAL_FLUID_SLOTS = 25;
 
-    /**
-     * Role 65's width on this block: 25 tanks ({@link #PE_MANUAL_FLUID_SLOTS}). The base answers 0, which means "this block
-     * carries no manual fluid input at all" - the red matter and the pan-galactic hatch keep that answer, so only this row
-     * ever builds {@code MTEHatchManualFluidInputPort}.
-     */
+    /** Role 65 has 25 tanks and its own virtual integrated circuit setting on this block. */
     @Override
     protected int pe$manualFluidSlots() {
         return PE_MANUAL_FLUID_SLOTS;

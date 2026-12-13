@@ -16,7 +16,7 @@ package moze_intel.projecte.integration.gt;
  * identity <em>and</em> on this rule: an exponent change on the panel has to invalidate that memo even though the
  * output array is still the same object, so value equality is what makes "the rule changed" observable. A freshly
  * built instance per query rules out identity comparison - it would rebuild on every tick - while field equality
- * rebuilds exactly when the role, the exponent or the order actually moved.
+ * rebuilds exactly when the effective rule changes, including a new red-matter multiplier.
  *
  * <p><b>Why the order is part of that identity.</b> {@link #order()} selects between two genuinely different totals
  * for the same inputs - {@code n^E} and {@code (n/P)^E * P} - so a memo that compared role and exponent only would keep
@@ -28,17 +28,19 @@ package moze_intel.projecte.integration.gt;
  * test it first and return their input untouched, which is what "no bonus" has always meant at these boundaries.
  */
 public final class PeSpectralRule {
-    /** 1.25: the exponent the pan-galactic row shipped with, the red-matter row's fixed value and the safe fallback. */
+    /** The default pan-galactic exponent is 1.25. */
     public static final int DEFAULT_EXPONENT_MILLI = 1250;
 
     private final HatchRole role;
     private final int exponentMilli;
     private final int order;
+    private final int atomMultiplier;
 
-    private PeSpectralRule(HatchRole role, int exponentMilli, int order) {
+    private PeSpectralRule(HatchRole role, int exponentMilli, int order, int atomMultiplier) {
         this.role = role;
         this.exponentMilli = exponentMilli;
         this.order = order;
+        this.atomMultiplier = atomMultiplier;
     }
 
     /**
@@ -53,13 +55,24 @@ public final class PeSpectralRule {
      */
     public static PeSpectralRule of(HatchRole role, int exponentMilli, int order) {
         if (role == null) return null;
-        return new PeSpectralRule(role, PeHatchArithmetic.snapExponent(exponentMilli), clampOrder(order));
+        if (role == HatchRole.ATOM_SPECTRAL) return atom(PeHatchArithmetic.ATOM_MULTIPLIER_DEFAULT);
+        return new PeSpectralRule(role, PeHatchArithmetic.snapExponent(exponentMilli), clampOrder(order), 0);
+    }
+
+    /** The red-matter rule has its own linear multiplier and rounds the batch total once. */
+    public static PeSpectralRule atom(int multiplierMilli) {
+        return new PeSpectralRule(HatchRole.ATOM_SPECTRAL, DEFAULT_EXPONENT_MILLI,
+            MTEHatchProjectEBase.PE_SPECTRAL_PARALLEL_FIRST, PeHatchArithmetic.clampAtomMultiplier(multiplierMilli));
+    }
+
+    public int atomMultiplier() {
+        return atomMultiplier;
     }
 
     /**
      * The same rule at {@link MTEHatchProjectEBase#PE_SPECTRAL_PARALLEL_FIRST}.
      *
-     * <p>For the rows whose formula cannot express an order - the red-matter row is the linear ceil(5n/4) - and for
+     * <p>For the rows whose formula cannot express an order - the red-matter row uses a linear multiplier - and for
      * the boundaries that read an amount outside any batch and therefore have no parallel factor to place.
      */
     public static PeSpectralRule of(HatchRole role, int exponentMilli) {
@@ -89,25 +102,26 @@ public final class PeSpectralRule {
 
     /**
      * Whether the bonus is paid per copy before the parallel factor is applied, i.e. whether this rule needs to know
-     * how many copies the batch made. Only the pan-galactic row can answer yes; the red-matter row is linear and its
-     * two orders coincide, so asking its callers for a parallel count would buy nothing.
+     * how many copies the batch made. The red-matter row rounds the full batch total once.
      */
     public boolean amplifyFirst() {
         return role == HatchRole.SPECTRAL_DECOMPOSITION && order == MTEHatchProjectEBase.PE_SPECTRAL_AMPLIFY_FIRST;
     }
 
     @Override public int hashCode() {
-        return 31 * (31 * role.hashCode() + exponentMilli) + order;
+        return 31 * (31 * (31 * role.hashCode() + exponentMilli) + order) + atomMultiplier;
     }
 
     @Override public boolean equals(Object object) {
         if (this == object) return true;
         if (!(object instanceof PeSpectralRule)) return false;
         final PeSpectralRule other = (PeSpectralRule) object;
-        return role == other.role && exponentMilli == other.exponentMilli && order == other.order;
+        return role == other.role && exponentMilli == other.exponentMilli && order == other.order
+            && atomMultiplier == other.atomMultiplier;
     }
 
     @Override public String toString() {
-        return "PeSpectralRule[" + role + ", " + exponentMilli + ", order " + order + "]";
+        return "PeSpectralRule[" + role + ", exponent " + exponentMilli + ", order " + order
+            + ", atom multiplier " + atomMultiplier + "]";
     }
 }

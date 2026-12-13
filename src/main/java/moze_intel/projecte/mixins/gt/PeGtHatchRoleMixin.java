@@ -81,6 +81,18 @@ import moze_intel.projecte.integration.gt.PEDiagnostics;
 @Mixin(value = MTEMultiBlockBase.class, remap = false)
 public abstract class PeGtHatchRoleMixin {
 
+    @Inject(method = "getStoredInputsForColor(Ljava/util/Optional;)Ljava/util/ArrayList;", at = @At("RETURN"), require = 1)
+    private void pe$uniqueItems(java.util.Optional<Byte> color,
+        CallbackInfoReturnable<java.util.ArrayList<net.minecraft.item.ItemStack>> cir) {
+        moze_intel.projecte.integration.gt.PeNyarInputs.deduplicateItems((MTEMultiBlockBase) (Object) this, cir.getReturnValue());
+    }
+
+    @Inject(method = "getStoredFluidsForColor(Ljava/util/Optional;)Ljava/util/ArrayList;", at = @At("RETURN"), require = 1)
+    private void pe$uniqueFluids(java.util.Optional<Byte> color,
+        CallbackInfoReturnable<java.util.ArrayList<net.minecraftforge.fluids.FluidStack>> cir) {
+        moze_intel.projecte.integration.gt.PeNyarInputs.deduplicateFluids((MTEMultiBlockBase) (Object) this, cir.getReturnValue());
+    }
+
     /** {@code MTEMultiBlockBase.java:1938}: the collector older machines call for every hatch-like block. */
     @Inject(method = "addToMachineList(Lgregtech/api/interfaces/tileentity/IGregTechTileEntity;I)Z", at = @At("HEAD"), cancellable = true, require = 1)
     private void pe$collectGeneric(IGregTechTileEntity aTileEntity, int aBaseCasingIndex,
@@ -137,13 +149,11 @@ public abstract class PeGtHatchRoleMixin {
                 return;
             }
             final MTEHatchProjectEBase hatch = (MTEHatchProjectEBase) aTileEntity.getMetaTileEntity();
-            if ((Object) this instanceof tectech.thing.metaTileEntity.multi.MTEEyeOfHarmony) {
+            if (hatch.pe$nyarActive() || (Object) this instanceof tectech.thing.metaTileEntity.multi.MTEEyeOfHarmony) {
                 cir.setReturnValue(HatchRoles.pe$attach((MTEMultiBlockBase) (Object) this, aTileEntity, aBaseCasingIndex));
                 return;
             }
-            // Three roles, one structure element: any of them occupies the InputBus slot.
-            if (hatch.pe$isRegistered(HatchRole.PATTERN_INPUT) || hatch.pe$isRegistered(HatchRole.MANUAL_INPUT_4X4)
-                || hatch.pe$isRegistered(HatchRole.DUAL_INPUT_ME)) return;
+            if (HatchRoles.pe$anyRoleInFamily(hatch::pe$isRegistered, gregtech.api.enums.HatchElement.InputBus)) return;
             cir.setReturnValue(false);
         } catch (Throwable t) {
             PEDiagnostics.note("collect.gateInputBus", t);
@@ -328,11 +338,8 @@ public abstract class PeGtHatchRoleMixin {
         PEDiagnostics.mark("collect.inputHatch");
         try {
             if (!HatchRoles.pe$isProjectEHatch(aTileEntity)) return;
-            // Two kinds of row hold this slot: the water row, whose target is private and therefore asked by name, and
-            // every row whose target IS this element (role 65, the manual fluid input). Either answer claims the slot.
             final MTEHatchProjectEBase hatch = (MTEHatchProjectEBase) aTileEntity.getMetaTileEntity();
-            if (!hatch.pe$isRegistered(HatchRole.WATER_INTAKE)
-                && !HatchRoles.pe$anyRoleInFamily(hatch::pe$isRegistered, gregtech.api.enums.HatchElement.InputHatch)) return;
+            if (!HatchRoles.pe$acceptsFluidInput(hatch)) return;
             cir.setReturnValue(HatchRoles.pe$attach((MTEMultiBlockBase) (Object) this, aTileEntity, aBaseCasingIndex));
         } catch (Throwable t) {
             // Callback untouched: GregTech refuses the slot, which is what it answers without this mod.
@@ -396,7 +403,7 @@ public abstract class PeGtHatchRoleMixin {
                 if (!hatch.pe$roleEnabled(HatchRole.ME_OUTPUT_BUS) || !hatch.isValid()) continue;
                 // Same cut-off GregTech's own ME bus uses (canAcceptItem, MTEHatchOutputBusME.java:181-183): only claim
                 // the dump while the cache has room, so a verified-true here is never paid for with a voided stack.
-                if (hatch.pe$meCacheCount() >= MTEHatchProjectEBase.PE_MAX_CACHED_STACKS) continue;
+                if (!hatch.pe$nyarActive() && hatch.pe$meCacheCount() >= MTEHatchProjectEBase.PE_MAX_CACHED_STACKS) continue;
                 // The question is asked every recipe check of every machine ({@code IVoidable.java:82-85} says so
                 // itself), so the mark sits on the hit path only and rides outputDebug instead of being paid per call.
                 if (GTHatchConfig.outputDebug()) PEDiagnostics.mark("output.canDumpItemToME.dumpToME");

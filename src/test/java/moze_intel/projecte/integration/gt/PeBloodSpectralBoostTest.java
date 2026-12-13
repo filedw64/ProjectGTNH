@@ -26,11 +26,11 @@ public class PeBloodSpectralBoostTest {
         return PeSpectralRule.of(HatchRole.ATOM_SPECTRAL, PeSpectralRule.DEFAULT_EXPONENT_MILLI);
     }
 
-    /** ceil(300^1.25) = 1249 (300 * quartic-root(300) = 1248.54) and ceil(5*300/4) = 375: the two rows, one total. */
+    /** ceil(300^1.25) = 1249 (300 * quartic-root(300) = 1248.54) and ceil(3*300/2) = 450: the two rows, one total. */
     @Test
     public void oneMergedTotalIsRoundedExactlyOnce() {
         assertEquals(BigInteger.valueOf(1249L), PeBloodSpectralBoost.pe$settled(BigInteger.valueOf(300L), celestial()));
-        assertEquals(BigInteger.valueOf(375L), PeBloodSpectralBoost.pe$settled(BigInteger.valueOf(300L), atom()));
+        assertEquals(BigInteger.valueOf(450L), PeBloodSpectralBoost.pe$settled(BigInteger.valueOf(300L), atom()));
     }
 
     /** The dark matter block carries neither row, so every amount must arrive unchanged. */
@@ -51,10 +51,12 @@ public class PeBloodSpectralBoostTest {
         }
     }
 
-    /** The atom row is the fixed linear +25% rounded up, not a power: one item becomes two. */
+    /** Role 28 uses the selected multiplier for the entire merged total. */
     @Test
-    public void theAtomRowIsTheFixedPlusTwentyFivePercent() {
+    public void theAtomRowUsesTheConfiguredMultiplier() {
         assertEquals(BigInteger.valueOf(2L), PeBloodSpectralBoost.pe$settled(BigInteger.ONE, atom()));
         assertEquals(BigInteger.ONE, PeBloodSpectralBoost.pe$settled(BigInteger.ONE, celestial()));
+        assertEquals(BigInteger.valueOf(370L),
+            PeBloodSpectralBoost.pe$settled(BigInteger.valueOf(300L), PeSpectralRule.atom(1231)));
     }
 }

@@ -109,7 +109,8 @@ public class MTEHatchOutputMEPort extends MTEHatchOutputME implements HatchPort 
     }
 
     public boolean pe$storeBulk(FluidStack fluid, BigInteger amount) {
-        if (amount == null || amount.signum() <= 0) return false;
+        if (amount == null || amount.signum() <= 0 || !functional() || fluid == null) return false;
+        if (pe$host.pe$nyarActive()) return pe$host.pe$nyarPool().pe$storeFluid(fluid, amount, false);
         final long first = amount.min(BigInteger.valueOf(Long.MAX_VALUE)).longValue();
         if (!pe$storeBulk(fluid, first)) return false;
         final BigInteger rest = amount.subtract(BigInteger.valueOf(first));
@@ -123,6 +124,7 @@ public class MTEHatchOutputMEPort extends MTEHatchOutputME implements HatchPort 
 
     public boolean pe$storeBulk(FluidStack fluid, long amount) {
         if (!functional() || fluid == null || amount <= 0) return false;
+        if (pe$host.pe$nyarActive()) return pe$host.pe$nyarPool().pe$storeFluid(fluid, BigInteger.valueOf(amount), false);
         final IAEFluidStack probe = AEApi.instance().storage().createFluidStack(fluid);
         if (probe == null) return false;
         final IAEFluidStack live = pe$ledger().findPrecise(probe);
@@ -211,7 +213,7 @@ public class MTEHatchOutputMEPort extends MTEHatchOutputME implements HatchPort 
         if (!functional() || aFluid == null || aFluid.amount <= 0) return 0;
         // 组网开启：进池，不进父类的 fluidCache。返回"已交付量"而不动 aFluid——dumpFluid :1544-1551 按返回值扣减，
         // 父类 fill :159-164 的 doFill==false 支也是照 aFluid.amount 作答，两边语义一致。
-        if (pe$host.pe$nyarActive()) return pe$host.pe$nyarStoreFluid(aFluid, doFill);
+        if (pe$host.pe$nyarActive()) return canStoreFluid(aFluid) ? pe$host.pe$nyarStoreFluid(aFluid, doFill) : 0;
         if (!doFill && super.fill(aFluid, false) <= 0) return 0;
         if (!doFill && !pe$host.pe$unboundedOutput()) {
             final IAEFluidStack probe = AEApi.instance().storage().createFluidStack(aFluid);
@@ -295,13 +297,13 @@ public class MTEHatchOutputMEPort extends MTEHatchOutputME implements HatchPort 
     private appeng.api.networking.security.BaseActionSource pe$fluidSource;
 
     public void pe$tick(long aTick) {
-        if (!functional() || getBaseMetaTileEntity() == null) return;
+        if (!functional() || pe$host.pe$nyarActive() || getBaseMetaTileEntity() == null) return;
         super.onPostTick(getBaseMetaTileEntity(), aTick);
     }
 
     /** Called instead of the parent's unbounded flush, retaining its lock and active-state tick. */
     public void pe$drainBudget() {
-        if (!functional() || !isActive()) return;
+        if (!functional() || pe$host.pe$nyarActive() || !isActive()) return;
         final AENetworkProxy proxy = getProxy();
         if (proxy == null) return;
         if (pe$fluidSource == null) pe$fluidSource = new appeng.api.networking.security.MachineSource(

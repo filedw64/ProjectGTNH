@@ -223,6 +223,7 @@ public final class PeCelestialModules {
         for (MTEHatchProjectEBase hatch : previous) {
             child.mOutputBusses.remove(hatch);
             child.mDualInputHatches.remove(hatch);
+            PeInputRouting.detach(child, hatch);
             for (Object port : hatch.pe$ports().values()) {
                 child.mInputBusses.remove(port);
                 child.mInputHatches.remove(port);
@@ -344,7 +345,16 @@ public final class PeCelestialModules {
         for (MTEHatchProjectEBase hatch : PeBigParallel.hatches(parent)) {
             if (hatch.isValid() && PeBigParallel.attached(parent, hatch)) shared.add(hatch);
         }
-        if (!force && shared.equals(SHARED.get(child))) return;
+        if (!force && shared.equals(SHARED.get(child))) {
+            boolean unchanged = true;
+            for (MTEHatchProjectEBase hatch : shared) {
+                if (!PeInputRouting.matches(child, hatch)) {
+                    unchanged = false;
+                    break;
+                }
+            }
+            if (unchanged) return;
+        }
         clearShared(child);
         for (MTEHatchProjectEBase hatch : shared) HatchRoles.share(child, hatch);
         if (!shared.isEmpty()) SHARED.put(child, shared);
@@ -604,65 +614,22 @@ public final class PeCelestialModules {
         return false;
     }
 
-    /**
-     * The single arbitration point for the two spectral bonuses: pan-galactic wins, then atom, else none.
-     *
-     * <p>Priority lives here and nowhere else, so every caller asks one question instead of re-deriving an order
-     * that could drift between the recipe, ledger and read boundaries. Because a single rule is returned, the
-     * bonuses never stack: a machine that somehow hosts both hatches is paid through
-     * {@link HatchRole#SPECTRAL_DECOMPOSITION} only, and no caller may apply the other formula afterwards - that
-     * would apply a bonus on a bonus. {@code null} means "no spectral bonus at all"; callers treat it as "leave the
-     * amount untouched", which is why it is a distinct answer and not a default formula.
-     *
-     * <p><b>Why the exponent and the order are resolved here too.</b> The pan-galactic row is the adjustable one, so
-     * both of its parameters are read from the block that carries it and travel with the role in a
-     * {@link PeSpectralRule}. Reading them at each of the five amplifying boundaries would let two of them see
-     * different panel values for the same settlement, and the two parameters would be free to disagree with each
-     * other; the red-matter row is fixed and takes {@link PeSpectralRule#DEFAULT_EXPONENT_MILLI} and the historical
-     * order, because its formula is still the linear ceil(5n/4) and a panel must not be able to move it.
-     *
-     * <p><b>Why one host lookup serves both.</b> {@code moduleHost} walks the local block, then the controller the
-     * machine inherits from, so asking it twice per settlement would be two walks that could answer differently if a
-     * block is broken or replaced in between. The block is therefore looked up once and both fields are read off the
-     * same object, which is the same argument value equality makes for the rule itself.
-     *
-     * <p><b>Why the fallbacks are the historical values.</b> Falling back is safe because the caller has already
-     * established that row 27 is enabled on this machine: the only way {@code moduleHost} is still null here is an
-     * enablement inherited from a controller module whose own block is not local to this machine, and 1250 plus the
-     * parallel-first order is exactly what such a machine paid before either parameter became settable. So an
-     * unreadable block keeps the settled behaviour instead of failing the settlement or silently paying the panel's
-     * minimum.
-     */
+    /** Resolves the hatch supplying the active spectral rule, including inherited roles on celestial modules. */
     public static PeSpectralRule spectralRule(IVoidable machine) {
-        if (enabled(machine, HatchRole.SPECTRAL_DECOMPOSITION)) {
-            final MTEHatchProjectEBase host = PeBigParallel.moduleHost(machine, HatchRole.SPECTRAL_DECOMPOSITION);
-            // Both answers are spelled through the block form below, so "row 27 wins and row 28 is then not paid" is
-            // written once; the unreadable-block case keeps the historical values it always fell back to.
-            return host == null
-                ? spectralRule(true, PeSpectralRule.DEFAULT_EXPONENT_MILLI,
-                    MTEHatchProjectEBase.PE_SPECTRAL_PARALLEL_FIRST, false)
-                : spectralRule(true, host.pe$spectralExponent(), host.pe$spectralOrder(), false);
-        }
+        final MTEHatchProjectEBase celestial = PeBigParallel.moduleHost(machine, HatchRole.SPECTRAL_DECOMPOSITION);
+        if (celestial != null) return spectralRule(true, celestial.pe$spectralExponent(), celestial.pe$spectralOrder(),
+            false, PeHatchArithmetic.ATOM_MULTIPLIER_DEFAULT);
+        final MTEHatchProjectEBase atom = PeBigParallel.moduleHost(machine, HatchRole.ATOM_SPECTRAL);
         return spectralRule(false, PeSpectralRule.DEFAULT_EXPONENT_MILLI,
-            MTEHatchProjectEBase.PE_SPECTRAL_PARALLEL_FIRST, enabled(machine, HatchRole.ATOM_SPECTRAL));
+            MTEHatchProjectEBase.PE_SPECTRAL_PARALLEL_FIRST, atom != null,
+            atom == null ? PeHatchArithmetic.ATOM_MULTIPLIER_DEFAULT : atom.pe$atomMultiplier());
     }
 
-    /**
-     * The same arbitration for a boundary whose hatch <em>is</em> the block carrying the row, i.e. one that has no
-     * controller to ask: pan-galactic first with its own exponent and order, then atom at its fixed formula, else
-     * {@code null}.
-     *
-     * <p>{@link #spectralRule(IVoidable)} is the machine form and resolves which block owns the row before asking it;
-     * this form takes that answer as four arguments. It exists because {@code PeBigParallel.moduleHost} needs an
-     * {@link IVoidable}, while the private ports of one block ({@code HatchRole#PURE_DAISY_FIELD},
-     * {@code GAIA_NIGHTMARE}, {@code VIOLENT_MOON}, the two alchemy rows) hold nothing but their own
-     * {@code MTEHatchProjectEBase} - and that block carries the row itself when the structure has one on the same
-     * hatch, which is the case this answers. It is deliberately <em>not</em> a second priority rule: the machine form
-     * is spelled through it, so the two can never order rows 27 and 28 differently.</p>
-     */
-    public static PeSpectralRule spectralRule(boolean panGalactic, int exponentMilli, int order, boolean atom) {
+    /** Resolves one rule from hatch settings. Role 27 has priority, followed by role 28. */
+    public static PeSpectralRule spectralRule(boolean panGalactic, int exponentMilli, int order, boolean atom,
+        int atomMultiplier) {
         if (panGalactic) return PeSpectralRule.of(HatchRole.SPECTRAL_DECOMPOSITION, exponentMilli, order);
-        if (atom) return PeSpectralRule.of(HatchRole.ATOM_SPECTRAL, PeSpectralRule.DEFAULT_EXPONENT_MILLI);
+        if (atom) return PeSpectralRule.atom(atomMultiplier);
         return null;
     }
 

@@ -1,11 +1,10 @@
 package moze_intel.projecte.integration.gt;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-
-import net.minecraft.world.World;
+import java.util.WeakHashMap;
 
 /**
  * <b>组网池的入口</b>：频率 → 池，频率 → 成员方块。
@@ -34,6 +33,26 @@ public final class PeNyarNet {
 
     private PeNyarNet() {}
 
+    /** GT fill returns the offered amount without changing the caller. The pool takes a simulate flag. */
+    static int fill(int amount, boolean doFill, java.util.function.Predicate<Boolean> store) {
+        return amount > 0 && store.test(!doFill) ? amount : 0;
+    }
+
+    /** Role 3 supplies both input channels. Roles 4 and 5 supply their respective outputs. */
+    static boolean provides(HatchRole role) {
+        return role == HatchRole.DUAL_INPUT_ME || role == HatchRole.ME_OUTPUT_BUS || role == HatchRole.ME_OUTPUT_HATCH;
+    }
+
+    static boolean managed(HatchRole role, boolean grouped) {
+        return grouped && (provides(role) || role == HatchRole.PATTERN_INPUT);
+    }
+
+    static boolean effective(HatchRole role, boolean switchedOn, boolean grouped) {
+        if (!grouped) return switchedOn;
+        if (role == HatchRole.PATTERN_INPUT) return false;
+        return switchedOn || provides(role);
+    }
+
     /** {@code freq <= 0} 答 0（未填）；{@code > PE_MAX_FREQ} 夹到 {@link #PE_MAX_FREQ}；其余原样。 */
     public static int pe$clamp(int freq) {
         if (freq <= 0) return 0;
@@ -47,12 +66,6 @@ public final class PeNyarNet {
         return PeNyarWorldData.pe$get().pe$pool(key);
     }
 
-    /** 把该池标记为脏，让存档会写盘。{@code world} 为 {@code null} 时静默返回。 */
-    public static void pe$markDirty(World world) {
-        if (world == null) return;
-        pe$touch();
-    }
-
     /** 池或白名单改过之后的通知入口：让存档记录脏掉。没有服务端时静默通过。 */
     static void pe$touch() {
         PeNyarWorldData.pe$get().markDirty();
@@ -64,7 +77,7 @@ public final class PeNyarNet {
         if (key <= 0 || member == null) return;
         Set<MTEHatchProjectEBase> members = pe$memberTable.get(key);
         if (members == null) {
-            members = new LinkedHashSet<>();
+            members = Collections.newSetFromMap(new WeakHashMap<MTEHatchProjectEBase, Boolean>());
             pe$memberTable.put(key, members);
         }
         members.add(member);

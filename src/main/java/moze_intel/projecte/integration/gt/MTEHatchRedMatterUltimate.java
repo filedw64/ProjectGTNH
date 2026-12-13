@@ -82,12 +82,10 @@ public class MTEHatchRedMatterUltimate extends MTEHatchProjectEBase implements P
     public static final int PE_MUFFLER_CHANCE_PERMYRIAD = PeMufflerRefund.PE_CHANCE_PERMYRIAD_RED;
     /** 角色 7 的返还率：命中时按本批实际消耗的 <b>0.5%</b>（千分比 5；万分比写法 50，v4-b 第二步）。 */
     public static final int PE_MUFFLER_REFUND_PERMILLE = PeMufflerRefund.PE_REFUND_PERMILLE_RED;
-    /**
-     * Role 2's manual input grid on this block: 16, i.e. 4x4. The manual grid is no longer what the tiers are ranked by -
-     * the dark matter block carries the 11x11 hand-loading one (121 slots) since wave 25, and the pattern grid is what
-     * separates this block ({@link #PE_PATTERN_COUNT}) from the celestial one.
-     */
-    public static final int PE_MANUAL_SLOTS = 16;
+    /** Role 2's manual input assembly has two rows of nine item slots. */
+    public static final int PE_MANUAL_SLOTS = 18;
+    /** The same assembly has two rows of nine fluid tanks under role 2. */
+    public static final int PE_MANUAL_FLUID_SLOTS = 18;
     /**
      * Role 1's pattern slots on this block: <b>576</b> (wave 25; the base class default was 240 and the celestial block is
      * 1152). The port allocates its inventory from this number, so it is a property of the block class - like
@@ -147,8 +145,8 @@ public class MTEHatchRedMatterUltimate extends MTEHatchProjectEBase implements P
 
     /**
      * Roles 1-13 plus the intake/cloud roles 14-17, the universal rows 19/20 and the atomic spectral row 28; role 8 is
-     * the primordial maintenance tier on this block. Row 28 is the linear ceil(5n/4) ceiling this block rounds with,
-     * while the celestial block keeps the power rule of row 27 ({@link HatchRole#ATOM_SPECTRAL}).
+     * the primordial maintenance tier on this block. Row 28 uses linear rounding {@code ceil(n * M)} with M adjustable
+     * from 1.000 to 1.500 and defaulting to 1.500 ({@link HatchRole#ATOM_SPECTRAL}).
      */
     private static final Set<HatchRole> PE_SUPPORTED = HatchRole.setOf(
         HatchRole.PATTERN_INPUT,
@@ -269,10 +267,14 @@ public class MTEHatchRedMatterUltimate extends MTEHatchProjectEBase implements P
         return PE_MUFFLER_REFUND_PERMILLE;
     }
 
-    /** Role 2's grid on this block: 4x4 ({@link #PE_MANUAL_SLOTS}). */
     @Override
     protected int pe$manualSlots() {
         return PE_MANUAL_SLOTS;
+    }
+
+    @Override
+    protected int pe$manualFluidSlots() {
+        return PE_MANUAL_FLUID_SLOTS;
     }
 
     /** Role 1's pattern slots on this block: 576 ({@link #PE_PATTERN_COUNT}), the middle tier of the line. */

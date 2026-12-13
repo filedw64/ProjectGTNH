@@ -122,7 +122,7 @@ public final class PeNyarFilter {
     }
 
     /** 该物品的留存余量，{@code -1} = 白名单没列过；同材料多格取最大。 */
-    private long pe$keepOfItem(ItemStack stack) {
+    long pe$keepOfItem(ItemStack stack) {
         if (stack == null) return -1L;
         long keep = -1L;
         for (int i = 0; i < PE_CELLS; i++) {
@@ -132,7 +132,7 @@ public final class PeNyarFilter {
     }
 
     /** 该流体的留存余量，{@code -1} = 白名单没列过；同流体多格取最大。 */
-    private long pe$keepOfFluid(FluidStack stack) {
+    long pe$keepOfFluid(FluidStack stack) {
         if (stack == null || stack.getFluid() == null) return -1L;
         long keep = -1L;
         for (int i = 0; i < PE_CELLS; i++) {
@@ -165,13 +165,15 @@ public final class PeNyarFilter {
         NBTTagList items = new NBTTagList();
         for (int i = 0; i < PE_CELLS; i++) {
             final ItemStack stack = pe$items[i];
-            if (stack == null) continue;
+            if (stack == null && pe$keepItems[i] == 0L) continue;
             NBTTagCompound entry = new NBTTagCompound();
             entry.setInteger(NBT_CELL, i);
-            NBTTagCompound material = new NBTTagCompound();
-            stack.writeToNBT(material);
-            entry.setTag(NBT_ITEM, material);
-            entry.setLong(NBT_STACK, stack.stackSize);
+            if (stack != null) {
+                NBTTagCompound material = new NBTTagCompound();
+                stack.writeToNBT(material);
+                entry.setTag(NBT_ITEM, material);
+                entry.setLong(NBT_STACK, stack.stackSize);
+            }
             entry.setLong(NBT_KEEP, pe$keepItems[i]);
             items.appendTag(entry);
         }
@@ -180,13 +182,15 @@ public final class PeNyarFilter {
         NBTTagList fluids = new NBTTagList();
         for (int i = 0; i < PE_CELLS; i++) {
             final FluidStack stack = pe$fluids[i];
-            if (stack == null) continue;
+            if (stack == null && pe$keepFluids[i] == 0L) continue;
             NBTTagCompound entry = new NBTTagCompound();
             entry.setInteger(NBT_CELL, i);
-            NBTTagCompound material = new NBTTagCompound();
-            stack.writeToNBT(material);
-            entry.setTag(NBT_FLUID, material);
-            entry.setLong(NBT_STACK, stack.amount);
+            if (stack != null) {
+                NBTTagCompound material = new NBTTagCompound();
+                stack.writeToNBT(material);
+                entry.setTag(NBT_FLUID, material);
+                entry.setLong(NBT_STACK, stack.amount);
+            }
             entry.setLong(NBT_KEEP, pe$keepFluids[i]);
             fluids.appendTag(entry);
         }
@@ -207,10 +211,11 @@ public final class PeNyarFilter {
             NBTTagCompound entry = items.getCompoundTagAt(index);
             final int cell = entry.getInteger(NBT_CELL);
             if (cell < 0 || cell >= PE_CELLS) continue;
+            pe$keepItems[cell] = pe$nonNegative(entry.getLong(NBT_KEEP));
+            if (!entry.hasKey(NBT_ITEM)) continue;
             ItemStack stack = ItemStack.loadItemStackFromNBT(entry.getCompoundTag(NBT_ITEM));
             if (stack == null || stack.getItem() == null) continue;
             pe$items[cell] = stack;
-            pe$keepItems[cell] = pe$nonNegative(entry.getLong(NBT_KEEP));
         }
 
         NBTTagList fluids = tag.getTagList(NBT_FLUIDS, Constants.NBT.TAG_COMPOUND);
@@ -218,10 +223,11 @@ public final class PeNyarFilter {
             NBTTagCompound entry = fluids.getCompoundTagAt(index);
             final int cell = entry.getInteger(NBT_CELL);
             if (cell < 0 || cell >= PE_CELLS) continue;
+            pe$keepFluids[cell] = pe$nonNegative(entry.getLong(NBT_KEEP));
+            if (!entry.hasKey(NBT_FLUID)) continue;
             FluidStack stack = FluidStack.loadFluidStackFromNBT(entry.getCompoundTag(NBT_FLUID));
             if (stack == null || stack.getFluid() == null) continue;
             pe$fluids[cell] = stack;
-            pe$keepFluids[cell] = pe$nonNegative(entry.getLong(NBT_KEEP));
         }
     }
 

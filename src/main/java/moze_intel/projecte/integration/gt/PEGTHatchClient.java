@@ -86,7 +86,7 @@ public final class PEGTHatchClient {
         int meCache, long computation, long debugComputation, int harmonyTime, int harmonyChance, boolean childInherit,
         int childExcludeCount, PEGTHatchNetwork.ModuleRow[] moduleRows, int beamEnergy, int beamFocus,
         boolean beamPhoton, int beamParticle, int beamFrequency, int beamObserverFrequency, int pcbMask,
-        int pcbParamsA, int pcbParamsB, int pcbWUm10, int pcbExtra) {
+        int pcbParamsA, int pcbParamsB, int pcbWUm10, int pcbExtra, int atomMultiplier, boolean inputIsolated) {
         final GuiScreen current = Minecraft.getMinecraft().currentScreen;
         if (current instanceof Screen && ((Screen) current).pe$isSameBlock(x, y, z)) {
             ((Screen) current).pe$updateState(
@@ -109,7 +109,9 @@ public final class PEGTHatchClient {
                 pcbParamsA,
                 pcbParamsB,
                 pcbWUm10,
-                pcbExtra);
+                pcbExtra,
+                atomMultiplier,
+                inputIsolated);
             return;
         }
         Minecraft.getMinecraft()
@@ -140,7 +142,9 @@ public final class PEGTHatchClient {
                     pcbParamsA,
                     pcbParamsB,
                     pcbWUm10,
-                    pcbExtra));
+                    pcbExtra,
+                    atomMultiplier,
+                    inputIsolated));
     }
 
     /**
@@ -470,6 +474,8 @@ public final class PEGTHatchClient {
          * 建的，两端由同一个方块建出同一份页。
          */
         private static final int PE_BUTTON_NYAR_FILTER = 164;
+        private static final int PE_BUTTON_NYAR_INPUT = 165;
+        private static final int PE_BUTTON_INPUT_ISOLATION = 166;
         /** 频率输入框的宽度：五行数字（{@code 32767} 是五位数）加一个插入符。 */
         private static final int PE_NYAR_FIELD_WIDTH = 42;
         /** 白名单按钮的宽度：只印一个词，够点就行——同一行还要摆得下输入框。 */
@@ -721,6 +727,9 @@ public final class PEGTHatchClient {
          * with the text it keeps ({@code pe$hasSpectralField}), and drawn by its own pane rather than by the button list.
          */
         private GuiTextField spectralField;
+        private GuiTextField atomField;
+        private int atomMultiplier;
+        private boolean inputIsolated;
         /**
          * Role 23's parallel ceiling field, on the notes pane that role owns and nowhere else. Rebuilt on every layout with
          * the text it keeps ({@code pe$hasParallelField}), and drawn by that pane rather than by the button list; the two
@@ -833,7 +842,7 @@ public final class PEGTHatchClient {
             int meCache, long computation, long debugComputation, int harmonyTime, int harmonyChance, boolean childInherit,
             int childExcludeCount, PEGTHatchNetwork.ModuleRow[] moduleRows, int beamEnergy, int beamFocus,
             boolean beamPhoton, int beamParticle, int beamFrequency, int beamObserverFrequency, int pcbMask,
-            int pcbParamsA, int pcbParamsB, int pcbWUm10, int pcbExtra) {
+            int pcbParamsA, int pcbParamsB, int pcbWUm10, int pcbExtra, int atomMultiplier, boolean inputIsolated) {
             this.tileX = tileX;
             this.tileY = tileY;
             this.tileZ = tileZ;
@@ -857,6 +866,8 @@ public final class PEGTHatchClient {
             this.pcbWUm10 = pcbWUm10;
             // The policy first: it is what the two words are decoded with.
             this.pcbExtra = pcbExtra;
+            this.atomMultiplier = atomMultiplier;
+            this.inputIsolated = inputIsolated;
             pe$setPcbParams(pcbParamsA, pcbParamsB);
             pe$setModuleRows(moduleRows);
             this.childRow = PeCelestialModules.pe$inheritsToSubmodules(supported);
@@ -883,7 +894,13 @@ public final class PEGTHatchClient {
             int harmonyChance, boolean childInherit, int childExcludeCount, PEGTHatchNetwork.ModuleRow[] moduleRows,
             int beamEnergy, int beamFocus, boolean beamPhoton, int beamParticle, int beamFrequency,
             int beamObserverFrequency, int pcbMask, int pcbParamsA, int pcbParamsB, int pcbWUm10,
-            int pcbExtra) {
+            int pcbExtra, int atomMultiplier, boolean inputIsolated) {
+            this.atomMultiplier = atomMultiplier;
+            if (atomField != null && !atomField.isFocused()) atomField.setText(pe$atomText());
+            if (this.inputIsolated != inputIsolated) {
+                this.inputIsolated = inputIsolated;
+                refreshLabels();
+            }
             this.beamEnergy = beamEnergy;
             // The width can move without anything else in this packet moving (the machine's roughness slider is its own
             // control), and the factors line is drawn from it, so it is taken here beside the parameters it multiplies.
@@ -1010,7 +1027,11 @@ public final class PEGTHatchClient {
         }
 
         private int pe$rowsBottom() {
-            return pe$panelBottom() - PE_FOOTER_HEIGHT - (pe$childRowShown() ? PE_CHILD_ROW_HEIGHT : 0);
+            return pe$isolationRowTop();
+        }
+
+        private int pe$isolationRowTop() {
+            return pe$childRowTop() + (pe$childRowShown() ? 0 : PE_CHILD_ROW_HEIGHT) - 24;
         }
 
         /** The row of the submodule switch, between the table and the footer's own buttons. */
@@ -1319,19 +1340,20 @@ public final class PEGTHatchClient {
         }
 
         private boolean pe$isRegistered(HatchRole role) {
-            return HatchRole.has(registered, role);
+            return HatchRole.has(registered, role) || (nyarActive && PeNyarNet.provides(role));
         }
 
         private boolean pe$isActive(HatchRole role) {
-            return HatchRole.has(active, role);
+            return PeNyarNet.effective(role, HatchRole.has(active, role), nyarActive);
         }
 
-        /**
-         * Whether switching this role on would be refused by the block: its rival (roles 1 and 3 exclude each other, see
-         * {@code MTEHatchProjectEBase#pe$rival}) is active and this one is not. Decided off the two masks the open packet
-         * carried, i.e. off the server's own state - the client never learns a role state any other way.
-         */
+        /** Managed switches retain their standalone values while the subnet supplies the effective state. */
+        private boolean pe$nyarManaged(HatchRole role) {
+            return PeNyarNet.managed(role, nyarActive);
+        }
+
         private boolean pe$blocked(HatchRole role) {
+            if (pe$nyarManaged(role)) return false;
             if (role == null) return false;
             final HatchRole rival = MTEHatchProjectEBase.pe$rival(role);
             return rival != null && !pe$isActive(role) && HatchRole.has(active, rival);
@@ -1375,6 +1397,7 @@ public final class PEGTHatchClient {
         private void pe$step(int delta) {
             final int next = rail.step(selected, delta);
             if (next < 0) return;
+            if (atomField != null && atomField.isFocused()) pe$submitAtomMultiplier();
             pe$select(next, false);
             initGui();
         }
@@ -1405,6 +1428,8 @@ public final class PEGTHatchClient {
 
         private void pe$layout() {
             buttonList.clear();
+            final GuiTextField previousAtomField = atomField;
+            atomField = null;
             final int left = pe$panelLeft();
             final int w = pe$panelWidth();
             if (pe$pane() == PE_PANE_OVERVIEW) {
@@ -1425,6 +1450,14 @@ public final class PEGTHatchClient {
                     20,
                     StatCollector.translateToLocal("pe.gt.hatch.gui.back_overview")));
             final HatchRole role = pe$selectedRole();
+            if (role == HatchRole.ATOM_SPECTRAL && pe$isRegistered(role)) {
+                final boolean editing = previousAtomField != null && previousAtomField.isFocused();
+                atomField = new GuiTextField(Minecraft.getMinecraft().fontRenderer, left + 4,
+                    pe$bodyLineTop(pe$noteRow(role) + 1), w - 8, 12);
+                atomField.setMaxStringLength(5);
+                atomField.setText(editing ? previousAtomField.getText() : pe$atomText());
+                atomField.setFocused(editing);
+            }
             final GuiButton toggle = new GuiButton(
                 PE_BUTTON_TOGGLE,
                 left,
@@ -1434,7 +1467,7 @@ public final class PEGTHatchClient {
                 StatCollector.translateToLocal(
                     pe$isActive(role) ? "pe.gt.hatch.gui.toggle_off" : "pe.gt.hatch.gui.toggle_on"));
             // The same rule as the row of the overview: a switch the block refuses is not offered.
-            toggle.enabled = !pe$blocked(role);
+            toggle.enabled = !pe$blocked(role) && !pe$nyarManaged(role);
             buttonList.add(toggle);
             if (pe$pane() == PE_PANE_PATTERN && pe$isOn(role)) {
                 buttonList.add(
@@ -1459,6 +1492,10 @@ public final class PEGTHatchClient {
                         lang("pe.gt.hatch.gui.open_page", "Open page")));
             }
             if (pe$pane() == PE_PANE_NYAR) pe$initNyarRow(left, pe$bodyLineTop(2), w);
+            if (pe$pane() == PE_PANE_NYAR && nyarActive) {
+                buttonList.add(new GuiButton(PE_BUTTON_NYAR_INPUT, left, backY - 48, w, 20,
+                    HatchRole.DUAL_INPUT_ME.displayName(pe$roleBlockToken())));
+            }
             if (pe$pane() == PE_PANE_OIL_FIELD) {
                 // 角色 63 的页面：一格耗材槽（暗物质 / 红物质 / Klein Star Omega）+ 只读读数。按钮与集气仓那一颗同一位置。
                 buttonList.add(
@@ -2002,18 +2039,10 @@ public final class PEGTHatchClient {
             if (nyarOpen != null) nyarOpen.enabled = freq >= PeNyarNet.PE_MIN_FREQ;
             if (freq >= PeNyarNet.PE_MIN_FREQ) nyarRejected = false;
             if (nyarField != null && !nyarField.isFocused()) nyarField.setText(pe$nyarText());
-            // 标签里印着"已启用/未启用"，而样板输入总成那一行的灰显只看开关：两个数动了就重写一遍标签，不重排窗口。
-            if (moved) refreshLabels();
+            // Rebuild the input shortcut and effective I/O switches after the server confirms the frequency.
+            if (moved) initGui();
         }
 
-        /**
-         * 组网那一行的频率框，以及组网开启时样板输入总成那一行的灰显。
-         *
-         * <p><b>灰显是纯呈现。</b>那一行的按钮仍然可点（玩家还能点开已有样板、还能看里面的内容），变的只是它整行的
-         * 颜色和鼠标悬浮时的一句说明——服务端已经强制关掉了那一行，这一侧不许、也不需要拦点击。</p>
-         *
-         * <p>整段灰显都被 {@code nyarActive} 包住：组网没开时这一支直接返回，diff 上每一处灰显都在那一个条件里。</p>
-         */
         private void pe$drawNyarOverlay(int mouseX, int mouseY) {
             if (nyarField != null) nyarField.drawTextBox();
             if (nyarRejected) {
@@ -2026,7 +2055,7 @@ public final class PEGTHatchClient {
             }
             if (!nyarActive) return;
             if (patternRowY >= 0) {
-                // 整行压一层灰：与 GuiButton 关掉时那一档颜色同一家族，而按钮本身仍然可点。
+                // 样板行的原始开关保留，组网期间由服务端停用。
                 Gui.drawRect(pe$panelLeft(), patternRowY, pe$panelRight(), patternRowY + 16, PE_COLOR_NYAR_VEIL);
                 if (mouseX >= pe$panelLeft() && mouseX < pe$panelRight()
                     && mouseY >= patternRowY
@@ -2069,12 +2098,14 @@ public final class PEGTHatchClient {
                     16,
                     nyarRow ? pe$fitLabel(role, rowWidth) : label(role));
                 // Greyed out when the block would refuse the switch: the server's answer, shown before the click is sent.
-                row.enabled = !pe$blocked(role);
+                row.enabled = !pe$blocked(role) && !pe$nyarManaged(role);
                 buttonList.add(row);
                 if (role == HatchRole.PATTERN_INPUT) patternRowY = top;
                 top += PE_ROW_HEIGHT;
             }
             final int bottom = pe$panelBottom();
+            buttonList.add(new GuiButton(PE_BUTTON_INPUT_ISOLATION, left, pe$isolationRowTop(), w, 20,
+                pe$isolationLabel()));
             buttonList.add(
                 new GuiButton(
                     PE_BUTTON_ENABLE_AVAILABLE,
@@ -2130,6 +2161,15 @@ public final class PEGTHatchClient {
 
         @Override
         protected void actionPerformed(GuiButton button) {
+            if (button.id == PE_BUTTON_INPUT_ISOLATION) {
+                PEGTHatchNetwork.sendOp(tileX, tileY, tileZ, 0, MTEHatchProjectEBase.PE_OP_INPUT_ISOLATION,
+                    inputIsolated ? 0 : 1);
+                return;
+            }
+            if (button.id == PE_BUTTON_NYAR_INPUT) {
+                pe$requestPage(HatchRole.DUAL_INPUT_ME);
+                return;
+            }
             if (button.id == PE_BUTTON_NYAR_FILTER) {
                 // 打开按频率共享的白名单页。请求只带角色号，服务端用方块上的 {@code pe$nyarFreq()} 建页
                 // （{@code PEGTHatchGuiHandler#pe$openRole} → {@code PE_GUI_NYAR_FILTER}），所以频率不需要过线，
@@ -2234,7 +2274,7 @@ public final class PEGTHatchClient {
                         if (!role.implemented() || rail.indexOf(role) < 0) continue;
                         // The block skips a role whose rival it has already switched on in this same sweep; skipping the same
                         // ones here keeps the local copy equal to the answer that comes back.
-                        if (pe$blocked(role)) continue;
+                        if (pe$nyarManaged(role) || pe$blocked(role)) continue;
                         HatchRole.set(registered, role);
                         HatchRole.set(active, role);
                     }
@@ -2367,7 +2407,7 @@ public final class PEGTHatchClient {
          * it. The local copy moves first and the packet follows; the tile decides what actually happens.
          */
         private void pe$applySwitch(HatchRole role, boolean shift) {
-            if (role == null) return;
+            if (role == null || pe$nyarManaged(role)) return;
             // A disabled button does not answer a click, but the packet path must not depend on that: the local masks would
             // move to a state the block does not have, and only the next open of the panel would correct them.
             if (!shift && pe$blocked(role)) return;
@@ -2442,6 +2482,7 @@ public final class PEGTHatchClient {
                 final GuiButton button = (GuiButton) element;
                 // The submodule row is not a role row: its id is not an ordinal and its label is the state it shows.
                 if (button.id == PE_BUTTON_CHILD_INHERIT) button.displayString = pe$childInheritLabel();
+                if (button.id == PE_BUTTON_INPUT_ISOLATION) button.displayString = pe$isolationLabel();
                 if (button.id >= PE_BUTTON_MODULE_ROW && button.id < PE_BUTTON_MODULE_ROW + moduleRows.length) {
                     button.displayString = pe$moduleLabel(button.id - PE_BUTTON_MODULE_ROW);
                 }
@@ -2483,10 +2524,8 @@ public final class PEGTHatchClient {
                 text = text + " " + EnumChatFormatting.DARK_GRAY + "("
                     + StatCollector.translateToLocal("pe.gt.hatch.gui.reserved") + ")";
             }
-            // 组网开启（服务端已强制关掉样板输入总成）时那一行整行变灰。<b>只改呈现</b>：按钮仍可点，玩家还能点开
-            // 看已有样板，所以这里不动 {@code row.enabled}——那是"点不动"，比要求的多走了一步。§8 是原版
-            // GuiButton 关掉时用的那一档灰，于是形状与本面板既有的 disabled 呈现一致。
             if (role == HatchRole.PATTERN_INPUT && nyarActive) text = EnumChatFormatting.DARK_GRAY + text;
+            if (pe$nyarManaged(role)) text = "[" + pe$nyarLabel() + " " + nyarFreq + "] " + text;
             return text;
         }
 
@@ -2647,6 +2686,17 @@ public final class PEGTHatchClient {
                 observerField.textboxKeyTyped(typed, code);
                 return;
             }
+            if (atomField != null && atomField.isFocused()) {
+                if (code == Keyboard.KEY_ESCAPE) {
+                    atomField.setFocused(false);
+                    atomField.setText(pe$atomText());
+                } else if (code == Keyboard.KEY_RETURN || code == Keyboard.KEY_NUMPADENTER) {
+                    pe$submitAtomMultiplier();
+                } else {
+                    atomField.textboxKeyTyped(typed, code);
+                }
+                return;
+            }
             if (pe$hasSpectralFocus()) {
                 // The same three branches as the field above: Escape abandons the text and shows the block's exponent again,
                 // Enter submits, everything else is the field's own text handling.
@@ -2782,6 +2832,12 @@ public final class PEGTHatchClient {
                     observerField.setFocused(true);
                 }
                 return;
+            }
+            if (atomField != null) {
+                final boolean focused = atomField.isFocused();
+                if (button == 0) atomField.mouseClicked(mouseX, mouseY, button);
+                if (atomField.isFocused()) return;
+                if (focused) pe$submitAtomMultiplier();
             }
             if (pe$insideSpectralField(mouseX, mouseY)) {
                 if (button == 0) {
@@ -2938,7 +2994,8 @@ public final class PEGTHatchClient {
             // four-line quote needs, and why the block is bottom-aligned here.
             final int pane = pe$pane();
             if (pane != PE_PANE_NOTES && pane != PE_PANE_INFINITE_PARALLEL && pane != PE_PANE_OVERVIEW
-                && pane != PE_PANE_MODULES && pane != PE_PANE_PATTERN) {
+                && pane != PE_PANE_MODULES && pane != PE_PANE_PATTERN && pane != PE_PANE_MANUAL
+                && pane != PE_PANE_STOCKING) {
                 pe$drawRoleLore(pane == PE_PANE_NYAR ? 4 : 0, 0);
             }
             final String footerKey = released ? "pe.gt.hatch.gui.released" : "pe.gt.hatch.gui.hint";
@@ -2964,6 +3021,7 @@ public final class PEGTHatchClient {
             pe$drawNyarOverlay(mouseX, mouseY);
             pe$drawRailTooltip(mouseX, mouseY);
             pe$drawChildInheritTooltip(mouseX, mouseY);
+            pe$drawIsolationTooltip(mouseX, mouseY);
         }
 
         private void pe$drawOverview() {
@@ -3026,50 +3084,45 @@ public final class PEGTHatchClient {
             pe$drawBodyLine(3, StatCollector.translateToLocal("pe.gt.hatch.me.note"), PE_COLOR_DIM);
         }
 
-        /** Role 2's pane: what the page holds, and why the button is missing while the role is off. */
         private void pe$drawManualPane() {
-            final HatchRole role = pe$selectedRole();
-            pe$drawRoleHeader(role);
-            if (!pe$isRegistered(role)) return;
-            pe$drawBodyLine(
-                0,
-                lang("pe.gt.hatch.gui.manual_body", "Plain item slots: what the machine reads as its input."),
-                PE_COLOR_BODY);
-            pe$drawBodyLine(
-                1,
-                lang(
-                    "pe.gt.hatch.gui.manual_hint",
-                    "The page loads and unloads them by hand; a right click on the block loads the held stack."),
-                PE_COLOR_DIM);
-            if (!pe$isOn(role)) {
-                pe$drawBodyLine(
-                    2,
-                    lang("pe.gt.hatch.gui.page_off", "Switch this role on to open its page."),
-                    PE_COLOR_NOTICE);
-            }
+            final String tier = pe$roleBlockToken();
+            final boolean assembly = "red_matter".equals(tier) || "pan_galactic".equals(tier);
+            final String body = assembly
+                ? lang("pe.gt.hatch.gui.manual_assembly_body", "18 item slots and 18 tanks of 2,147,483,647 mB each.")
+                : lang("pe.gt.hatch.gui.manual_body", "Manual input with 121 item slots and a virtual circuit.");
+            final String hint = assembly
+                ? lang("pe.gt.hatch.gui.manual_assembly_hint", "Load items above. Fill or drain the tanks below.")
+                : lang("pe.gt.hatch.gui.manual_hint", "Open the page to load items and set the virtual circuit.");
+            pe$drawInputPagePane(body, hint);
         }
 
-        /** Role 3's pane: both channels, and the same "switch it on first" line. */
         private void pe$drawStockingPane() {
+            final boolean pan = "pan_galactic".equals(pe$roleBlockToken());
+            final String body = lang("pe.gt.hatch.gui.stocking_body", "Draws items and fluids from the network on demand.");
+            final String hint = pan
+                ? lang("pe.gt.hatch.gui.stocking_pan_hint", "Drag item and fluid markers from NEI and set the virtual circuit.")
+                : lang("pe.gt.hatch.gui.stocking_hint", "Drag items and fluids from NEI onto their marker slots.");
+            pe$drawInputPagePane(body, hint);
+        }
+
+        private void pe$drawInputPagePane(String body, String hint) {
             final HatchRole role = pe$selectedRole();
             pe$drawRoleHeader(role);
             if (!pe$isRegistered(role)) return;
-            pe$drawBodyLine(
-                0,
-                lang("pe.gt.hatch.gui.stocking_body", "Items and fluids pulled out of the network on demand."),
-                PE_COLOR_BODY);
-            pe$drawBodyLine(
-                1,
-                lang(
-                    "pe.gt.hatch.gui.stocking_hint",
-                    "Configure virtual item/fluid markers and inspect available and consumed quantities."),
-                PE_COLOR_DIM);
-            if (!pe$isOn(role)) {
-                pe$drawBodyLine(
-                    2,
-                    lang("pe.gt.hatch.gui.page_off", "Switch this role on to open its page."),
+            final int rows = Math.max(0, (pe$poolRoom() - pe$bodyTop()) / PE_BODY_LINE_HEIGHT);
+            final boolean pageOpen = pe$isOn(role);
+            final List<String> shownBody = PeTextWrap.cap(PeTextWrap.wrap(body, pe$noteWidth(), pe$noteMeasure()),
+                Math.max(0, rows - (pageOpen ? 1 : 2)), pe$noteWidth(), pe$noteMeasure());
+            final List<String> shownHint = PeTextWrap.cap(PeTextWrap.wrap(hint, pe$noteWidth(), pe$noteMeasure()),
+                Math.max(0, rows - shownBody.size() - (pageOpen ? 0 : 1)), pe$noteWidth(), pe$noteMeasure());
+            pe$drawNoteLines(0, shownBody, PE_COLOR_BODY);
+            pe$drawNoteLines(shownBody.size(), shownHint, PE_COLOR_DIM);
+            int freeRow = shownBody.size() + shownHint.size();
+            if (!pageOpen && freeRow < rows) {
+                pe$drawBodyLine(freeRow++, lang("pe.gt.hatch.gui.page_off", "Switch this role on to open its page."),
                     PE_COLOR_NOTICE);
             }
+            pe$drawRoleLore(freeRow, 0);
         }
 
         /** Role 8's pane: the repair, and which of the two parameters this block keeps. */
@@ -3633,6 +3686,12 @@ public final class PEGTHatchClient {
                 // rule pe$refreshSpectralOrderLabel follows for role 27's row in the branch under this one.
                 pe$refreshHarmonySpacetimeLabel();
             }
+            if (atomField != null) {
+                pe$drawBodyLine(row, langFormat("pe.gt.hatch.gui.atom_multiplier_value", "Multiplier: %sx",
+                    pe$atomText()), PE_COLOR_TEXT);
+                atomField.drawTextBox();
+                pe$drawWrappedRow(row + 2, pe$atomHint(), PE_COLOR_DIM);
+            }
             if (role == HatchRole.SPECTRAL_DECOMPOSITION) {
                 // Role 27's exponent: the block's current number, the field that replaces it, and the grid it is snapped to.
                 // The field itself is drawn here rather than by the button list because it is not a button, exactly like
@@ -3959,7 +4018,10 @@ public final class PEGTHatchClient {
         private void pe$drawRoleLore(int firstFreeRow, int blockRows) {
             final List<String> lore = pe$loreLines(pe$selectedRole());
             if (lore.isEmpty()) return;
-            final int total = Math.max(0, (pe$noteBottom() - pe$bodyTop()) / PE_BODY_LINE_HEIGHT);
+            final int pane = pe$pane();
+            final int bottom = pane == PE_PANE_MANUAL || pane == PE_PANE_STOCKING ? pe$poolRoom()
+                : pane == PE_PANE_NYAR && nyarActive ? pe$noteBottom() - 24 : pe$noteBottom();
+            final int total = Math.max(0, (bottom - pe$bodyTop()) / PE_BODY_LINE_HEIGHT);
             final int lowest = firstFreeRow + blockRows;
             if (total <= lowest) return;
             final List<String> shown = PeTextWrap.cap(lore, total - lowest, (int) (pe$noteWidth() / PE_LORE_SCALE),
@@ -4086,6 +4148,10 @@ public final class PEGTHatchClient {
             if (role == HatchRole.SPECTRAL_DECOMPOSITION) {
                 // Value, exponent field, range, then the order button (20 high) under them.
                 return 3 * PE_BODY_LINE_HEIGHT + 20;
+            }
+            if (role == HatchRole.ATOM_SPECTRAL) {
+                final int hintRows = PeTextWrap.wrap(pe$atomHint(), pe$noteWidth(), pe$noteMeasure()).size();
+                return (2 + hintRows) * PE_BODY_LINE_HEIGHT;
             }
             if (role == HatchRole.SELF_CONTROL_REACTOR) {
                 // Link/shutdown, heat, the threshold line, its two step buttons (20 high), the overclock switch (20 high).
@@ -6352,6 +6418,24 @@ public final class PEGTHatchClient {
             return PEGTHatchGuiHandler.host(Minecraft.getMinecraft().theWorld, tileX, tileY, tileZ);
         }
 
+        private String pe$atomText() {
+            return String.format(Locale.ROOT, "%d.%03d", atomMultiplier / 1000, atomMultiplier % 1000);
+        }
+
+        private static String pe$atomHint() {
+            return lang("pe.gt.hatch.gui.atom_multiplier_hint", "Type 1.000 to 1.500 and press Enter. Default: 1.500.");
+        }
+
+        private void pe$submitAtomMultiplier() {
+            final int milli = pe$spectralMilliOf(atomField.getText().trim());
+            atomField.setFocused(false);
+            atomField.setText(pe$atomText());
+            if (milli >= 0 && milli != atomMultiplier) {
+                PEGTHatchNetwork.sendOp(tileX, tileY, tileZ, HatchRole.ATOM_SPECTRAL.ordinal(),
+                    MTEHatchProjectEBase.PE_OP_ATOM_MULTIPLIER, milli);
+            }
+        }
+
         /** Role 27's exponent in milli-units: the block's own, or its default while this side cannot see the tile. */
         private int pe$spectralMilli() {
             final MTEHatchProjectEBase block = pe$block();
@@ -6982,6 +7066,19 @@ public final class PEGTHatchClient {
                 mouseX,
                 mouseY,
                 fontRendererObj);
+        }
+
+        private String pe$isolationLabel() {
+            return inputIsolated ? lang("pe.gt.hatch.gui.input_isolation_on", "Inputs: Isolated")
+                : lang("pe.gt.hatch.gui.input_isolation_off", "Inputs: Shared");
+        }
+
+        private void pe$drawIsolationTooltip(int mouseX, int mouseY) {
+            if (pe$pane() != PE_PANE_OVERVIEW || mouseX < pe$panelLeft() || mouseX >= pe$panelRight()
+                || mouseY < pe$isolationRowTop() || mouseY >= pe$isolationRowTop() + 20) return;
+            final String hint = lang("pe.gt.hatch.gui.input_isolation_hint",
+                "Choose whether manual and stocking inputs merge with other shared hatches. Pattern inputs stay separate.");
+            drawHoveringText(PeTextWrap.wrap(hint, pe$noteWidth(), pe$noteMeasure()), mouseX, mouseY, fontRendererObj);
         }
 
         private void pe$drawRailTooltip(int mouseX, int mouseY) {

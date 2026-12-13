@@ -33,7 +33,7 @@ import moze_intel.projecte.utils.PELogger;
  * <li>{@link #FAMILY_PATTERN} - role 1's three pages ({@link #KIND_PATTERNS}, {@link #KIND_SHARED},
  * {@link #KIND_PER_PATTERN}), exactly as before.</li>
  * <li>{@link #FAMILY_MANUAL} - role 2's manual input slots ({@link #KIND_MANUAL}), all of them on one page: 121 (11x11)
- * or 16 depending on the block.</li>
+ * on dark matter, or 18 items over 18 tanks on the two upper tiers.</li>
  * <li>{@link #FAMILY_STOCKING} - role 3's item buffer ({@link #KIND_STOCKING}), {@value #STOCKING_PAGE} slots per page
  * (the 64 slot block is 4 pages and the 256 slot block 16; the dark matter hatch has carried no role 3 row since wave 25).</li>
  * <li>{@link #FAMILY_MAINTENANCE} - role 8 ({@link #KIND_MAINTENANCE}): no content slots at all; the page shows the
@@ -832,7 +832,7 @@ public final class PEGTHatchPatternContainer extends Container {
     private final MTEHatchBeePort bee;
     /** 角色 64 的端口（无线发送总线，121 格物品缓存）：本页是它上面一个窗口。 */
     private final MTEHatchWirelessSendPort sendBus;
-    /** 角色 65 的端口（人工输入仓，25 罐 × 12,800,000 mB）。 */
+    /** 人工输入仓或人工输入总成的流体端口。 */
     private final MTEHatchManualFluidInputPort manualFluid;
     /** 角色 66 的端口（人工发送仓，25 罐 × 12,800,000 mB）。 */
     private final MTEHatchWirelessSendHatchPort sendHatch;
@@ -848,6 +848,16 @@ public final class PEGTHatchPatternContainer extends Container {
     /** 流体格的推送节拍（{@link #FLUID_SYNC_TICKS}）；点击之后清零，于是下一次 detectAndSendChanges 立刻读端口。 */
     private int fluidCellTickdown;
     private static final int BAR_FLUID_CLICK_RECEIPT = 28;
+    private static final int BAR_INPUT_VIEW_HIGH = 29;
+    private static final int BAR_INPUT_VIEW_LOW = 30;
+    private static final int BAR_INPUT_CIRCUIT = 31;
+    private static final java.util.concurrent.atomic.AtomicInteger NEXT_INPUT_VIEW =
+        new java.util.concurrent.atomic.AtomicInteger();
+    private int inputView;
+    private int inputViewHigh;
+    private final HatchRole inputCircuitRole;
+    private int inputCircuit = -1;
+    private int sentInputCircuit = -2;
     private boolean awaitingFluidReceipt;
     private boolean wroteAfterReceiptRequest;
     /** 上面那个端口答出来的格子标签（{@link #pe$beeSlotTag}），第一次问到时建一次：端口是 final，建一次就够。 */
@@ -1023,7 +1033,17 @@ public final class PEGTHatchPatternContainer extends Container {
         // 波次 25 的三行各一个端口、各一族，没有二选一。用创建型 getter：开页那一刻端口可能还没被结构检查建出来
         // （门禁 PEGTHatchGuiHandler#pe$mayOpen 本来也先建它），而客户端那一侧建的是同一个对象。
         this.sendBus = family == FAMILY_WIRELESS_SEND_BUS ? pe$sendBusPort(host) : null;
-        this.manualFluid = family == FAMILY_MANUAL_FLUID ? host.pe$manualFluidInputPort() : null;
+        final boolean combinedManual = family == FAMILY_MANUAL && manual != null
+            && host.pe$manualFluidSlots() > 0 && !host.pe$supportsRole(HatchRole.MANUAL_FLUID_INPUT);
+        this.manualFluid = family == FAMILY_MANUAL_FLUID || combinedManual ? host.pe$manualFluidInputPort() : null;
+        final HatchRole inputRole = switch (family) {
+            case FAMILY_MANUAL -> HatchRole.MANUAL_INPUT_4X4;
+            case FAMILY_MANUAL_FLUID -> HatchRole.MANUAL_FLUID_INPUT;
+            case FAMILY_STOCKING -> HatchRole.DUAL_INPUT_ME;
+            default -> null;
+        };
+        inputCircuitRole = inputRole != null && host.pe$hasInputCircuit(inputRole) ? inputRole : null;
+        if (player instanceof EntityPlayerMP && pe$guardedInputView()) pe$advanceInputView();
         this.sendHatch = family == FAMILY_WIRELESS_SEND_HATCH ? pe$sendHatchPort(host) : null;
         // 角色 45 的第 0 页是燃料仓，但只有那个仓真的在时：只剩格子仓时第 0 页就是格子仓，否则会开出一页空白。
         this.kind = family == FAMILY_ENDOFLAME_PORTS ? pe$endoflameKindAt(0) : kindOf(family);
@@ -1045,11 +1065,13 @@ public final class PEGTHatchPatternContainer extends Container {
         this.fluidCellAmounts = new long[fluidCells];
         this.sentFluidCellIds = new int[fluidCells];
         this.sentFluidCellAmounts = new long[fluidCells];
-        Arrays.fill(sentFluidCellIds, -1);
+        Arrays.fill(fluidCellIds, -1);
+        Arrays.fill(sentFluidCellIds, Integer.MIN_VALUE);
         this.content = new ContentSlot[contentSlots];
         for (int i = 0; i < contentSlots; i++) {
             final int slotKind = slotKindAt(i);
-            final int local = slotKind == KIND_PATTERNS ? i
+            final int local = pe$manualAssembly() && slotKind == KIND_MANUAL_FLUID ? i - manualSlots()
+                : slotKind == KIND_PATTERNS ? i
                 : slotKind == KIND_SHARED ? i - PATTERN_PAGE
                     : slotKind == KIND_PER_PATTERN ? i - PATTERN_PAGE - SHARED_SLOTS
                         : slotKind == KIND_ENDOFLAME_CELL ? i - pe$fuelSlots() : i;
@@ -1200,7 +1222,7 @@ public final class PEGTHatchPatternContainer extends Container {
     private int contentCount() {
         switch (family) {
             case FAMILY_MANUAL:
-                return manual == null ? 0 : manual.pe$slotCount();
+                return manualSlots() + pe$fluidCellTotal();
             case FAMILY_STOCKING:
                 return stocking == null ? 0 : Math.min(STOCKING_PAGE, stocking.pe$slotCount());
             case FAMILY_MAINTENANCE:
@@ -1272,7 +1294,7 @@ public final class PEGTHatchPatternContainer extends Container {
     private int slotKindAt(int index) {
         switch (family) {
             case FAMILY_MANUAL:
-                return KIND_MANUAL;
+                return index < manualSlots() ? KIND_MANUAL : KIND_MANUAL_FLUID;
             case FAMILY_STOCKING:
                 return KIND_STOCKING;
             case FAMILY_MAINTENANCE:
@@ -1489,19 +1511,6 @@ public final class PEGTHatchPatternContainer extends Container {
         return stocking != null && stocking.pe$supportsOreFilter();
     }
 
-    private static FluidStack pe$fluidForMarker(ItemStack held) {
-        if (held == null) return null;
-        // Both AE fluid drops and Forge/GT fluid containers carry a sample, never a real input here.
-        if (cpw.mods.fml.common.Loader.isModLoaded("ae2fc")) {
-            final FluidStack drop = com.glodblock.github.common.item.ItemFluidDrop.getFluidStack(held);
-            if (drop != null) return drop;
-            final FluidStack packet = com.glodblock.github.common.item.ItemFluidPacket.getFluidStack(held);
-            if (packet != null) return packet;
-        }
-        if (held.getItem() instanceof net.minecraftforge.fluids.IFluidContainerItem)
-            return ((net.minecraftforge.fluids.IFluidContainerItem) held.getItem()).getFluid(held);
-        return gregtech.api.util.GTUtility.getFluidForFilledItem(held, true);
-    }
 
     /**
      * 那一行绿字：这个倍数按 <b>int32</b> 的基数算出来是多少。它是通用口径（物品那一路的基数就是
@@ -1755,6 +1764,7 @@ public final class PEGTHatchPatternContainer extends Container {
         // 同高，按钮栏与玩家背包的位置一处都不动。角色 56 不必单列：它那 3x3 只有 54px，下面那条通用公式同样抬回 76px，
         // 所以它下面的六行源质块仍在原来的位置上。
         if (kind == KIND_NODE_ANCHOR) return GRID_TOP + 76;
+        if (pe$manualAssembly()) return GRID_TOP + rows() * CELL + MANUAL_ASSEMBLY_GAP;
         return Math.max(GRID_TOP + rows() * CELL, GRID_TOP + 76);
     }
 
@@ -1768,7 +1778,7 @@ public final class PEGTHatchPatternContainer extends Container {
                 return 4;
             case KIND_MANUAL:
                 final int side = manualColumns();
-                return side <= 0 ? 0 : (contentSlots + side - 1) / side;
+                return (contentSlots + side - 1) / side;
             case KIND_BLOOD_INPUT:
                 final int bloodSide = bloodInputColumns();
                 return bloodSide <= 0 ? 0 : (contentSlots + bloodSide - 1) / bloodSide;
@@ -1864,8 +1874,74 @@ public final class PEGTHatchPatternContainer extends Container {
      * The columns of role 2's grid: the block's own 4x4 / 6x6 / 8x8, derived from the slot count so a future tier needs
      * no edit here. A count that is not a square falls back to the 9 wide grid every other page uses.
      */
+    static final int MANUAL_ASSEMBLY_COLUMNS = 9;
+    static final int MANUAL_ASSEMBLY_GAP = 4;
+
     private int manualColumns() {
-        return pe$squareColumns(manualSlots());
+        return pe$manualAssembly() ? MANUAL_ASSEMBLY_COLUMNS : pe$squareColumns(manualSlots());
+    }
+
+    boolean pe$manualAssembly() {
+        return family == FAMILY_MANUAL && manualFluid != null;
+    }
+
+    String pe$inputTitle() {
+        return pe$familyRole().displayName(host.pe$loreBlock());
+    }
+
+    boolean pe$inputCircuitShown() {
+        return inputCircuitRole != null;
+    }
+
+    int pe$inputCircuit() {
+        return inputCircuit;
+    }
+
+    private boolean pe$guardedInputView() {
+        return family == FAMILY_MANUAL || family == FAMILY_MANUAL_FLUID || family == FAMILY_STOCKING;
+    }
+
+    boolean pe$inputViewReady() {
+        return !pe$guardedInputView() || inputView != 0;
+    }
+
+    int pe$inputView() {
+        return inputView;
+    }
+
+    boolean pe$matchesInputView(int view) {
+        return pe$inputViewReady() && view == inputView;
+    }
+
+    private void pe$advanceInputView() {
+        do {
+            inputView = NEXT_INPUT_VIEW.incrementAndGet();
+        } while (inputView == 0);
+    }
+
+    private void pe$pushInputView(ICrafting listener) {
+        if (!pe$guardedInputView()) return;
+        listener.sendProgressBarUpdate(this, BAR_INPUT_VIEW_HIGH, inputView >>> 16);
+        listener.sendProgressBarUpdate(this, BAR_INPUT_VIEW_LOW, inputView & 0xFFFF);
+    }
+
+    private void pe$syncInputCircuit() {
+        if (inputCircuitRole == null || !(player instanceof EntityPlayerMP) || crafters.isEmpty()) return;
+        inputCircuit = host.pe$inputCircuit(inputCircuitRole);
+        if (inputCircuit == sentInputCircuit) return;
+        for (Object crafter : crafters) ((ICrafting) crafter).sendProgressBarUpdate(this, BAR_INPUT_CIRCUIT, inputCircuit);
+        sentInputCircuit = inputCircuit;
+    }
+
+    private void pe$stepInputCircuit(int step) {
+        if (inputCircuitRole == null || kind != kindOf(family) || page != 0 && family != FAMILY_STOCKING
+            || step < -1 || step > 1) return;
+        final int current = host.pe$inputCircuit(inputCircuitRole);
+        final ItemStack held = player.inventory.getItemStack();
+        final int sample = GTUtility.isAnyIntegratedCircuit(held) ? held.getItemDamage() : -1;
+        final int next = PeHatchInputConfig.nextCircuit(current, step, sample);
+        host.pe$setInputCircuit(inputCircuitRole, next);
+        pe$syncInputCircuit();
     }
 
     /**
@@ -2176,7 +2252,8 @@ public final class PEGTHatchPatternContainer extends Container {
     }
 
     /** Client half of {@link #pe$syncFluids()}: the only place the summary moves on a client. */
-    public void pe$applyFluidSummary(PEGTHatchNetwork.FluidSummary summary) {
+    public void pe$applyFluidSummary(int summaryPage, PEGTHatchNetwork.FluidSummary summary) {
+        if (family != FAMILY_STOCKING || kind != KIND_STOCKING || page != summaryPage) return;
         fluidSummary = summary == null ? PEGTHatchNetwork.FluidSummary.EMPTY : summary;
     }
 
@@ -2361,7 +2438,7 @@ public final class PEGTHatchPatternContainer extends Container {
 
     /** Role 3's page only edits while the role is switched on, on this very block, and only with a port behind it. */
     private boolean pe$stockingPageLive() {
-        return stocking != null && family == FAMILY_STOCKING && player instanceof EntityPlayerMP
+        return stocking != null && family == FAMILY_STOCKING && kind == KIND_STOCKING && player instanceof EntityPlayerMP
             && host != null
             && host.pe$isRegistered(HatchRole.DUAL_INPUT_ME)
             && host.pe$roleEnabled(HatchRole.DUAL_INPUT_ME);
@@ -2423,7 +2500,7 @@ public final class PEGTHatchPatternContainer extends Container {
 
     /** Whether that content slot is part of the page currently shown. */
     private boolean slotActive(int slotKind, int local) {
-        if (slotKind != kind) return false;
+        if (slotKind != kind && !(slotKind == KIND_MANUAL_FLUID && pe$manualAssembly())) return false;
         switch (slotKind) {
             case KIND_PATTERNS:
                 return page * PATTERN_PAGE + local < patternCount();
@@ -2629,6 +2706,10 @@ public final class PEGTHatchPatternContainer extends Container {
                 } else {
                     slot.xDisplayPosition = GRID_X + slot.local % columns() * CELL;
                     slot.yDisplayPosition = GRID_TOP + slot.local / columns() * CELL;
+                    if (pe$manualAssembly() && slot.kind == KIND_MANUAL_FLUID) {
+                        slot.yDisplayPosition = GRID_TOP + PeStockingDropTarget.tankOffset(slot.local, manualSlots(), CELL,
+                            MANUAL_ASSEMBLY_COLUMNS, MANUAL_ASSEMBLY_GAP);
+                    }
                 }
             } else {
                 slot.xDisplayPosition = OFFSCREEN;
@@ -3176,16 +3257,23 @@ public final class PEGTHatchPatternContainer extends Container {
             case PEGTHatchNetwork.PE_STOCK_ORE_FILTER:
                 if (pe$stockingPageLive()) { stocking.pe$setOreFilter(text); fluidSyncTickdown = 0; }
                 return;
+            case PEGTHatchNetwork.PE_INPUT_CIRCUIT_STEP:
+                pe$stepInputCircuit(value);
+                return;
+            case PEGTHatchNetwork.PE_STOCK_ITEM_CLICK:
+                if (!pe$stockingPageLive()) return;
+                final int item = pe$stockingCell(value >>> 2);
+                if (item >= 0) pe$stockingClick(item, value & 1, value >>> 1 & 1, player);
+                return;
             case PEGTHatchNetwork.PE_STOCK_FLUID_CLICK:
-                if (!pe$stockingPageLive() || value < 0 || value >= STOCKING_PAGE) return;
-                final int absolute = page * STOCKING_PAGE + value;
-                if (absolute >= stocking.pe$slotCount()) return;
-                if ("group".equals(text)) stocking.pe$cycleSlotCode(absolute);
-                else if ("clear".equals(text)) stocking.pe$declareFluid(absolute, null);
-                else if ("set".equals(text)) {
-                    final ItemStack held = player.inventory.getItemStack();
-                    final FluidStack sample = pe$fluidForMarker(held);
-                    if (held == null || sample != null) stocking.pe$declareFluid(absolute, sample);
+                if (!pe$stockingPageLive()) return;
+                final int fluid = pe$stockingCell(value);
+                if (fluid < 0) return;
+                if ("group".equals(text)) stocking.pe$cycleSlotCode(fluid);
+                else if ("clear".equals(text) || "set".equals(text) && player.inventory.getItemStack() == null) {
+                    stocking.pe$declareFluid(fluid, null);
+                } else if ("set".equals(text)) {
+                    pe$applyStockingDrop(true, value, player.inventory.getItemStack());
                 }
                 fluidSyncTickdown = 0;
                 return;
@@ -3322,6 +3410,11 @@ public final class PEGTHatchPatternContainer extends Container {
             listener.sendProgressBarUpdate(this, BAR_PAGE, page);
             listener.sendProgressBarUpdate(this, BAR_PATTERN, patternIndex);
             listener.sendProgressBarUpdate(this, BAR_MATCH, matchIndex);
+            pe$pushInputView(listener);
+            if (family == FAMILY_STOCKING && sentPage != page) {
+                // Vanilla compares visible stacks across pages. Even equal stacks must be sent to the new destination.
+                for (int i = 0; i < contentSlots; i++) listener.sendSlotContents(this, i, content[i].getStack());
+            }
         }
         sentKind = kind;
         sentPage = page;
@@ -3350,6 +3443,10 @@ public final class PEGTHatchPatternContainer extends Container {
         // The page moves first and the kind follows it, because role 45's kind is the port the page shows - the one family
         // here whose kind depends on the page and not on the family alone. Every other family's kind is unchanged.
         final int next = Math.max(0, Math.min(pageCount() - 1, page + delta));
+        if (family == FAMILY_STOCKING && page != next) {
+            pe$advanceInputView();
+            fluidSyncTickdown = 0;
+        }
         page = next;
         // A stocking window pages its own buffer; the two pattern windows step their own list, role 41's included - and role
         // 51's kind is its own, so a page turn must not drop it back to KIND_PATTERNS.
@@ -3480,6 +3577,9 @@ public final class PEGTHatchPatternContainer extends Container {
         crafting.sendProgressBarUpdate(this, BAR_LOCK, maintenanceLock);
         crafting.sendProgressBarUpdate(this, BAR_MAINT_EDIT, maintenanceEdit);
         crafting.sendProgressBarUpdate(this, BAR_STOCK_STATUS, stockStatus);
+        pe$pushInputView(crafting);
+        sentInputCircuit = -2;
+        pe$syncInputCircuit();
         pe$pushStockParams(null);
         // 角色 54 的两个计数：窗口刚打开时这一侧是 0，第一帧就该是服务端的真值；哨兵退回 -1，所以这一推必发。
         sentInfusionPedestals = -1;
@@ -3558,6 +3658,7 @@ public final class PEGTHatchPatternContainer extends Container {
         pe$pushCodes();
         pe$syncFluids();
         pe$syncFluidCells();
+        pe$syncInputCircuit();
         pe$syncInfusionCounters();
         pe$syncBee();
         // Role 3's three values are not change-driven across the crafters loop above (they are the same for every listener),
@@ -3762,7 +3863,7 @@ public final class PEGTHatchPatternContainer extends Container {
         }
         for (Object crafter : crafters) {
             if (crafter instanceof EntityPlayerMP)
-                PEGTHatchNetwork.sendStockingFluids((EntityPlayerMP) crafter, windowId, names, amounts, consumed,
+                PEGTHatchNetwork.sendStockingFluids((EntityPlayerMP) crafter, windowId, page, names, amounts, consumed,
                     stocking.pe$slotCount(), stocking.pe$oreFilter(), stocking.pe$automatic());
         }
     }
@@ -3783,9 +3884,22 @@ public final class PEGTHatchPatternContainer extends Container {
                     applyLayout();
                 }
                 break;
+            case BAR_INPUT_VIEW_HIGH:
+                inputViewHigh = (value & 0xFFFF) << 16;
+                break;
+            case BAR_INPUT_VIEW_LOW:
+                inputView = inputViewHigh | (value & 0xFFFF);
+                break;
+            case BAR_INPUT_CIRCUIT:
+                inputCircuit = value;
+                break;
             case BAR_PAGE:
                 if (page != value) {
                     page = value;
+                    if (family == FAMILY_STOCKING) {
+                        inputView = 0;
+                        fluidSummary = PEGTHatchNetwork.FluidSummary.EMPTY;
+                    }
                     applyLayout();
                 }
                 break;
@@ -3922,17 +4036,14 @@ public final class PEGTHatchPatternContainer extends Container {
         return pe$squareColumns(pe$sendBusSlots());
     }
 
-    /** How many tanks this page shows: 25 on both fluid rows, 0 on every other family. */
+    /** Eighteen tanks on an assembly, twenty-five on the separate fluid pages. */
     public int pe$fluidCellCount() {
         return fluidCellIds.length;
     }
 
-    /**
-     * One tank's capacity, read off the port classes so the two rows cannot drift: both are
-     * {@code 12,800,000} mB per tank (wave 25 D4).
-     */
+    /** Per-tank capacity in mB. The assembly's own port supplies the full signed-int limit. */
     public long pe$fluidCellCapacity() {
-        if (family == FAMILY_MANUAL_FLUID) return MTEHatchManualFluidInputPort.PE_TANK_CAPACITY;
+        if (manualFluid != null) return manualFluid.pe$tankCapacity();
         if (family == FAMILY_WIRELESS_SEND_HATCH) return MTEHatchWirelessSendHatchPort.PE_TANK_SIZE;
         return 0L;
     }
@@ -3946,7 +4057,7 @@ public final class PEGTHatchPatternContainer extends Container {
         if (local < 0 || local >= fluidCellIds.length) return null;
         final int id = fluidCellIds[local];
         final long amount = fluidCellAmounts[local];
-        if (id == 0 || amount <= 0) return null;
+        if (id < 0 || amount <= 0) return null;
         final Fluid fluid = FluidRegistry.getFluid(id);
         return fluid == null ? null : new FluidStack(fluid, (int) Math.min(amount, Integer.MAX_VALUE));
     }
@@ -3958,7 +4069,7 @@ public final class PEGTHatchPatternContainer extends Container {
 
     /** How many tanks this window's family addresses, before the page is built. */
     private int pe$fluidCellTotal() {
-        if (family == FAMILY_MANUAL_FLUID) return manualFluid == null ? 0 : manualFluid.pe$tankCount();
+        if (manualFluid != null) return manualFluid.pe$tankCount();
         if (family == FAMILY_WIRELESS_SEND_HATCH) return sendHatch == null ? 0 : pe$sendHatchTanks();
         return 0;
     }
@@ -3976,8 +4087,8 @@ public final class PEGTHatchPatternContainer extends Container {
      * tanks are empty, which is why the page draws from {@link #pe$fluidCell(int)} and never from here.
      */
     private FluidStack pe$tankAt(int local) {
-        if (family == FAMILY_MANUAL_FLUID) {
-            final FluidStack stack = manualFluid == null ? null : manualFluid.pe$tank(local);
+        if (manualFluid != null) {
+            final FluidStack stack = manualFluid.pe$tank(local);
             return stack == null || stack.amount <= 0 ? null : stack;
         }
         if (family == FAMILY_WIRELESS_SEND_HATCH) {
@@ -4002,8 +4113,8 @@ public final class PEGTHatchPatternContainer extends Container {
      * {@code pe$readFromNBT} remain that port's <b>save</b> path and nothing else calls them for a single tank.</p>
      */
     private void pe$setTankAt(int local, FluidStack stack) {
-        if (family == FAMILY_MANUAL_FLUID) {
-            if (manualFluid != null) manualFluid.pe$setTank(local, stack);
+        if (manualFluid != null) {
+            manualFluid.pe$setTank(local, stack);
             return;
         }
         if (family == FAMILY_WIRELESS_SEND_HATCH && sendHatch != null) sendHatch.pe$setTank(local, stack);
@@ -4019,7 +4130,7 @@ public final class PEGTHatchPatternContainer extends Container {
         fluidCellTickdown = FLUID_SYNC_TICKS;
         for (int local = 0; local < fluidCellIds.length; local++) {
             final FluidStack tank = pe$tankAt(local);
-            final int id = tank == null || tank.getFluid() == null ? 0 : tank.getFluid().getID();
+            final int id = tank == null || tank.getFluid() == null ? -1 : tank.getFluid().getID();
             final long amount = tank == null ? 0L : tank.amount;
             fluidCellIds[local] = id;
             fluidCellAmounts[local] = amount;
@@ -4066,16 +4177,17 @@ public final class PEGTHatchPatternContainer extends Container {
         final ContentSlot slot = content[slotIndex];
         if (slot == null) return -1;
         if (slot.kind() != KIND_MANUAL_FLUID && slot.kind() != KIND_WIRELESS_SEND_HATCH) return -1;
-        return slot.pe$isActive() ? slotIndex : -1;
+        return slot.pe$isActive() ? slot.local() : -1;
     }
 
     private ItemStack pe$fluidCellClick(int local, int button, int mode, EntityPlayer player) {
-        if (!(player instanceof EntityPlayerMP)) return null;
+        if (!(player instanceof EntityPlayerMP) || mode != 0 || (button != 0 && button != 1)) return null;
         final ItemStack held = player.inventory.getItemStack();
         final PeHatchFluidClick plan = PeHatchFluidClick.plan(held, pe$tankAt(local), pe$fluidCellCapacity(),
             button == 0 && mode == 0, player.inventory.mainInventory, player.inventory.getInventoryStackLimit());
         if (plan == null) return null;
         pe$setTankAt(local, plan.tank);
+        host.markDirty();
         plan.applyInventory(player.inventory.mainInventory);
         player.inventory.setItemStack(plan.cursor);
         player.inventory.markDirty();
@@ -4148,8 +4260,10 @@ public final class PEGTHatchPatternContainer extends Container {
         // Role 3's page never reaches vanilla's click handling. Every mode it has - take, place, swap, split, the drop key,
         // the creative clone, the double-click collection - reads a slot's stack and hands it to someone, and a marker is a
         // ghost: this gate is what makes the four port-side refusals impossible to walk around.
-        final int stockingSlot = pe$stockingAbsolute(slot);
-        if (stockingSlot >= 0) return pe$stockingClick(stockingSlot, button, mode, player);
+        if (family == FAMILY_STOCKING && slot >= 0 && slot < contentSlots) {
+            // Vanilla packets carry no page binding. Only the page request may mutate these reused ghost slots.
+            return player.inventory.getItemStack();
+        }
         // 角色 61/62：幽灵皿格同一条规矩——点击在这一层就被吞掉，原生 Container.slotClick 从来没机会读到那一格。放进去是
         // "声明一份副本"，而原生的放置/合并假定槽位收下了，会把光标那叠清空（玩家报的"培养皿被吃掉"正是这个）。
         final int dishSlot = pe$bioVatAbsolute(slot);
@@ -4179,7 +4293,7 @@ public final class PEGTHatchPatternContainer extends Container {
     /**
      * The port slot behind content slot {@code slotIndex}, or -1 when that index addresses anything but a <b>ghost dish</b>
      * slot of roles 61/62 - the question {@link #slotClick} asks before it swallows a click. Same shape as
-     * {@link #pe$stockingAbsolute}: family, then the slot's kind, then "is this page on screen".
+     * check the family, slot kind and active page before interpreting the index.
      *
      * <p><b>The radioactive slot of role 61 answers -1 on purpose</b>: it is a real slot the block really holds an item in,
      * so it must keep vanilla's own click handling and is deliberately not intercepted here.</p>
@@ -4240,74 +4354,28 @@ public final class PEGTHatchPatternContainer extends Container {
         return held;
     }
 
-    /**
-     * The port slot behind content slot {@code slotIndex}, or -1 when that index addresses anything but role 3's page - which
-     * is the question {@link #slotClick} asks before it swallows a click.
-     */
-    private int pe$stockingAbsolute(int slotIndex) {
-        if (family != FAMILY_STOCKING || stocking == null) return -1;
-        if (slotIndex < 0 || slotIndex >= contentSlots) return -1;
-        final ContentSlot slot = content[slotIndex];
-        if (slot == null || slot.kind() != KIND_STOCKING) return -1;
-        // A parked slot addresses nothing: only the page on screen is clickable.
-        if (!slot.pe$isActive()) return -1;
-        return slot.pe$absolute();
+    private int pe$stockingCell(int local) {
+        return PeStockingDropTarget.absolute(page, local, stockingSlots(), STOCKING_PAGE);
     }
 
-    /**
-     * The gesture table of role 3's page, and the only place a marker is written by hand.
-     *
-     * <ul>
-     * <li><b>Left click with something in hand</b> - the slot declares that <b>type</b>; the held stack is <b>not consumed</b>
-     * ({@link MTEHatchStockingInputPort#pe$declareItem} keeps a one-item copy and this method returns before anything moves),
-     * so the player keeps the sample he used. This is the ghost's only writing gesture, and the reason a declaration costs
-     * nothing.</li>
-     * <li><b>Shift + left click on a marker</b> - clears it ({@link MTEHatchStockingInputPort#pe$clearItemMarker}), and the slot
-     * stays empty: the automatic pass is told not to refill it.</li>
-     * <li><b>Shift + left click on an empty slot</b> - rotates that slot's group, the gesture this page has always had
-     * ({@link MTEHatchStockingInputPort#pe$cycleSlotCode}).</li>
-     * <li><b>Shift + right click</b> - rotates the group whatever the slot holds, so the digit of a declared slot stays
-     * editable even though Shift + left is the clear now.</li>
-     * <li><b>Everything else</b> - nothing moves: a ghost is not draggable, not droppable (the drop key would have to hand a
-     * stack to the ground) and not clonable.</li>
-     * </ul>
-     *
-     * <p><b>Why the click is read here and not in the screen.</b> Vanilla signals Shift with the packet's mode
-     * ({@code GuiContainer} sends {@code mode = 1} when Shift is held, and {@code Container.slotClick} is what both sides
-     * run), so this is the one place the gesture is already expressed as data on the server as well as on the client. Both
-     * sides answer the same way - the unchanged cursor - which is what makes the server's {@code processClickWindow} take its
-     * cheap path: it compares this answer with the one the client's own copy of this method produced
-     * ({@code PlayerControllerMP.windowClick} carries it in the packet). The write itself happens on the server only; the
-     * client moves the digit it draws at once and the bar the next {@code detectAndSendChanges} sends replaces it with the
-     * number the block really wrote.</p>
-     *
-     * @return the cursor the caller must keep, i.e. the player's held stack, unchanged
-     */
-    private ItemStack pe$stockingClick(int absolute, int button, int mode, EntityPlayer player) {
-        final ItemStack held = player == null ? null : player.inventory.getItemStack();
-        if (stocking == null || (mode != 0 && mode != 1) || (button != 0 && button != 1)) return held;
-        // Shift is vanilla's mode 1; mode 0 is the plain click. Every other mode (the drop key, the creative clone, the
-        // double-click collection) falls through without doing anything and without reaching vanilla either.
-        final boolean shift = mode == 1;
+    boolean pe$applyStockingDrop(boolean fluid, int local, ItemStack sample) {
+        if (!pe$stockingPageLive() || kind != KIND_STOCKING) return false;
+        final int absolute = pe$stockingCell(local);
+        if (absolute < 0 || sample == null || sample.stackSize <= 0 || sample.getItem() == null) return false;
+        if (!fluid) return stocking.pe$declareItem(absolute, sample);
+        final FluidStack marker = PeWirelessFilter.pe$fluidForMarker(sample);
+        if (marker == null) return false;
+        stocking.pe$declareFluid(absolute, marker);
+        fluidSyncTickdown = 0;
+        return true;
+    }
+
+    private void pe$stockingClick(int absolute, int button, int mode, EntityPlayer player) {
+        final ItemStack held = player.inventory.getItemStack();
         final boolean empty = stocking.getStackInSlot(absolute) == null;
-        final boolean declared = !shift && button == 0 && held != null && held.stackSize > 0;
-        final boolean cleared = shift && button == 0 && !empty;
-        final boolean rotated = shift && (button == 1 || (button == 0 && empty && !declared));
-        if (!(player instanceof EntityPlayerMP)) {
-            // Client side: predict the group digit so the page answers the click immediately, and write nothing else. The
-            // server pushes what it really wrote a tick later, and that push is what the page keeps.
-            if (rotated) {
-                final int local = absolute - page * STOCKING_PAGE;
-                if (local >= 0 && local < STOCKING_PAGE) {
-                    codes[local] = (codes[local] + 1) % stockingGroupCount();
-                }
-            }
-            return held;
-        }
-        if (cleared) stocking.pe$clearItemMarker(absolute);
-        else if (declared) stocking.pe$declareItem(absolute, held);
-        else if (rotated) stocking.pe$cycleSlotCode(absolute);
-        return held;
+        if (mode == 1 && button == 0 && !empty) stocking.pe$clearItemMarker(absolute);
+        else if (mode == 1) stocking.pe$cycleSlotCode(absolute);
+        else if (button == 0 && held != null && held.stackSize > 0) stocking.pe$declareItem(absolute, held);
     }
 
     /**

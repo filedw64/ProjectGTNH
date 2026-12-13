@@ -156,7 +156,7 @@ public final class PeBigParallel {
 
     static boolean attached(MTEMultiBlockBase machine, MTEHatchProjectEBase hatch) {
         if (machine.mOutputBusses.contains(hatch) || machine.mOutputBusses.contains(hatch.pe$celestialOutputPort())
-            || machine.mDualInputHatches.contains(hatch)) return true;
+            || machine.mDualInputHatches.contains(hatch) || PeNyarInputs.attached(machine, hatch)) return true;
         for (Object port : hatch.pe$ports().values()) {
             if (machine.mInputBusses.contains(port) || machine.mInputHatches.contains(port)
                 || machine.mOutputHatches.contains(port) || machine.mEnergyHatches.contains(port)

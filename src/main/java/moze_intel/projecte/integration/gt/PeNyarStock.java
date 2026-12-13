@@ -3,6 +3,7 @@ package moze_intel.projecte.integration.gt;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.math.BigInteger;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -11,14 +12,11 @@ import java.util.Comparator;
 import java.util.List;
 
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.StatCollector;
-import net.minecraftforge.fluids.FluidStack;
 
-import appeng.api.storage.data.IAEFluidStack;
-import appeng.api.storage.data.IAEItemStack;
+import moze_intel.projecte.integration.ae2.ExactAmounts;
 
 /** One server-side snapshot. Page turns slice this same ordering until a refresh or reflow. */
 final class PeNyarStock {
@@ -31,44 +29,44 @@ final class PeNyarStock {
         final int id, damage;
         final String variant, name, translationKey;
         final long amount;
+        final BigInteger exactAmount;
 
         Row(int id, int damage, String variant, String name, String translationKey, long amount) {
+            this(id, damage, variant, name, translationKey, BigInteger.valueOf(amount));
+        }
+
+        Row(int id, int damage, String variant, String name, String translationKey, BigInteger amount) {
             this.translationKey = translationKey.length() <= NAME_CHARS ? translationKey : "";
             this.id = id;
             this.damage = damage;
             this.variant = variant;
             this.name = name.length() <= NAME_CHARS ? name : name.substring(0, NAME_CHARS - 1) + "…";
-            this.amount = amount;
+            this.amount = ExactAmounts.saturated(amount);
+            this.exactAmount = amount;
         }
     }
 
     PeNyarStock(boolean fluids, List<Row> rows) {
         this.fluids = fluids;
-        this.rows = rows;
-        rows.sort(Comparator.comparingInt((Row r) -> r.id).thenComparingInt(r -> r.damage).thenComparing(r -> r.variant));
+        this.rows = new ArrayList<>(rows);
+        this.rows.sort(Comparator.comparingInt((Row r) -> r.id).thenComparingInt(r -> r.damage).thenComparing(r -> r.variant));
     }
 
     static PeNyarStock read(PeNyarPool pool, boolean fluids) {
         List<Row> rows = new ArrayList<>();
         if (fluids) {
-            for (IAEFluidStack entry : pool.pe$fluids()) {
-                if (entry == null || entry.getStackSize() <= 0) continue;
-                FluidStack s = entry.getFluidStack();
-                if (s == null || s.getFluid() == null) continue;
+            pool.pe$forEachFluid((s, amount) -> {
                 String name = s.getLocalizedName();
                 rows.add(new Row(s.getFluidID(), 0, fingerprint(s.tag), name,
-                    translation(s.getUnlocalizedName(), name), entry.getStackSize()));
-            }
+                    translation(s.getUnlocalizedName(), name), amount));
+            });
         } else {
-            for (IAEItemStack entry : pool.pe$items()) {
-                if (entry == null || entry.getStackSize() <= 0) continue;
-                ItemStack s = entry.getItemStack();
-                if (s == null || s.getItem() == null) continue;
+            pool.pe$forEachItem((s, amount) -> {
                 String name = s.getDisplayName();
                 String key = s.hasDisplayName() ? "" : translation(s.getUnlocalizedName() + ".name", name);
                 rows.add(new Row(Item.getIdFromItem(s.getItem()), s.getItemDamage(), fingerprint(s.getTagCompound()),
-                    name, key, entry.getStackSize()));
-            }
+                    name, key, amount));
+            });
         }
         return new PeNyarStock(fluids, rows);
     }

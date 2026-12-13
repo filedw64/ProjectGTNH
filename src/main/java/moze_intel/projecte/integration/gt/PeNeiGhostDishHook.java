@@ -28,6 +28,12 @@ public final class PeNeiGhostDishHook {
 
     /** One attempt per session: a pack cannot gain NEI while it is running. */
     private static boolean pe$done;
+    private static boolean pe$installed;
+
+    /** Use NEI's panel state only after the optional bridge has loaded. A real cursor click is a different gesture. */
+    static boolean pe$dragActive() {
+        return pe$installed && PeNeiFilterDropBridge.pe$dragActive();
+    }
 
     private PeNeiGhostDishHook() {}
 
@@ -44,6 +50,7 @@ public final class PeNeiGhostDishHook {
             if (!Loader.isModLoaded(PE_NEI_MOD)) return;
             if (!pe$classPresent(PE_NEI_ADAPTER)) return;
             PeNeiGhostDishBridge.pe$install();
+            pe$installed = true;
         } catch (Throwable refused) {
             // Includes NoClassDefFoundError from a NEI build without the adapter: the feature is off, the panel is not.
             PEDiagnostics.note("nei ghost dish bridge", refused);

@@ -1,7 +1,6 @@
 package moze_intel.projecte.integration.gt;
 
 import java.math.BigInteger;
-import java.util.function.ToLongBiFunction;
 
 import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
@@ -14,6 +13,7 @@ import appeng.api.storage.data.IAEStack;
 import appeng.me.GridAccessException;
 import appeng.me.helpers.AENetworkProxy;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
+import moze_intel.projecte.integration.ae2.ExactAmounts;
 
 /** Server-thread membership inspection and surplus transfers for one Nyar frequency. */
 public final class PeNyarOperations {
@@ -43,53 +43,42 @@ public final class PeNyarOperations {
     }
 
     public static Result reflow(MTEHatchProjectEBase host) {
-        final Group<MTEHatchProjectEBase> group = scan(host == null ? 0 : host.pe$nyarFreq(), host);
+        return transfer(scan(host == null ? 0 : host.pe$nyarFreq(), host));
+    }
+
+    static void tick(MTEHatchProjectEBase host) {
+        if (!host.pe$nyarConnected() || !host.pe$nyarPool().pe$hasReflowRules()) return;
+        final Group<MTEHatchProjectEBase> group = scan(host.pe$nyarFreq(), host);
+        if (group.reflowAnchor() == host) transfer(group);
+    }
+
+    private static Result transfer(Group<MTEHatchProjectEBase> group) {
         final MTEHatchProjectEBase anchor = group.reflowAnchor();
         BigInteger items = BigInteger.ZERO;
         BigInteger fluids = BigInteger.ZERO;
-        if (anchor != null) {
+        final PeNyarPool pool = anchor == null ? null : anchor.pe$nyarPool();
+        if (pool != null && pool.pe$hasReflowRules()) {
             final AENetworkProxy proxy = anchor.getProxy();
             final BaseActionSource source = anchor.pe$actionSource();
             if (proxy != null && proxy.isActive() && source != null) {
                 try {
                     final IStorageGrid storage = proxy.getStorage();
-                    final PeNyarPool pool = anchor.pe$nyarPool();
-                    final PeNyarFilter filter = pool.pe$filter();
-                    items = transferAll(pool.pe$items(), filter::pe$flowOutItem, storage.getItemInventory(), source);
-                    fluids = transferAll(pool.pe$fluids(), filter::pe$flowOutFluid, storage.getFluidInventory(), source);
+                    items = pool.pe$reflowItems(storage.getItemInventory(), source);
+                    fluids = pool.pe$reflowFluids(storage.getFluidInventory(), source);
                 } catch (GridAccessException ignored) {
                     // A node may lose its grid before its storage can be acquired.
-                } finally {
-                    if (items.signum() > 0 || fluids.signum() > 0) anchor.pe$nyarTouch();
                 }
             }
         }
         return new Result(group, items, fluids);
     }
 
-    /** Iterate stock entries once. Several whitelist cells can specify retention for the same entry. */
-    static <S extends IAEStack<S>> BigInteger transferAll(Iterable<S> stock, ToLongBiFunction<S, Long> flowOut,
-        IMEInventory<S> inventory, BaseActionSource source) {
-        BigInteger total = BigInteger.ZERO;
-        for (S live : stock) {
-            if (live == null || live.getStackSize() <= 0L) continue;
-            final long allowed = flowOut.applyAsLong(live, live.getStackSize());
-            final long moved = transfer(live, allowed, inventory, source);
-            if (moved > 0L) total = total.add(BigInteger.valueOf(moved));
-        }
-        return total;
-    }
-
-    static <S extends IAEStack<S>> long transfer(S live, long allowed, IMEInventory<S> inventory,
+    static <S extends IAEStack<S>> long offer(S template, long amount, IMEInventory<S> inventory,
         BaseActionSource source) {
-        if (allowed <= 0L) return 0L;
-        final S request = live.copy();
-        request.setStackSize(allowed);
+        final S request = template.copy();
+        request.setStackSize(amount);
         final S rest = inventory.injectItems(request, Actionable.MODULATE, source);
-        final long rejected = rest == null ? 0L : Math.min(allowed, Math.max(0L, rest.getStackSize()));
-        final long moved = allowed - rejected;
-        if (moved > 0L) live.setStackSize(live.getStackSize() - moved);
-        return moved;
+        return amount - ExactAmounts.get(rest).max(BigInteger.ZERO).min(BigInteger.valueOf(amount)).longValue();
     }
 
     static Group<MTEHatchProjectEBase> scan(int frequency, MTEHatchProjectEBase requester) {

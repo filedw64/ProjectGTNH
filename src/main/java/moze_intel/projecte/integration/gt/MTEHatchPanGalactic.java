@@ -105,11 +105,10 @@ public class MTEHatchPanGalactic extends MTEHatchProjectEBase implements PeBioVa
     public static final int PE_MUFFLER_REFUND_PERMILLE = PeMufflerRefund.PE_REFUND_PERMILLE_PAN;
     /** Pattern slots of this block's role 1 bus: 1152 since wave 25 (was 720) - the pan-galactic hatch is the big one. */
     public static final int PE_PATTERN_COUNT = 1152;
-    /**
-     * Role 2's manual input grid on this block: 16, i.e. 4x4. Wave 25 moved the wide manual grid to the dark matter block
-     * (11x11 = 121 slots); on this block the pattern grid ({@link #PE_PATTERN_COUNT}) is what the tier is for.
-     */
-    public static final int PE_MANUAL_SLOTS = 16;
+    /** Role 2's manual input assembly has two rows of nine item slots. */
+    public static final int PE_MANUAL_SLOTS = 18;
+    /** The same assembly has two rows of nine fluid tanks under role 2. */
+    public static final int PE_MANUAL_FLUID_SLOTS = 18;
     /** Role 3's stocking capacity <b>per channel</b> (item types and fluid types each), the largest of the line. */
     public static final int PE_STOCKING_SLOTS = 256;
     /**
@@ -170,9 +169,9 @@ public class MTEHatchPanGalactic extends MTEHatchProjectEBase implements PeBioVa
      * <p>Row 27 is the one rounding rule of this list that is not a switch: it rounds each merged output type up with
      * ceil(n^E) ({@link HatchRole#SPECTRAL_DECOMPOSITION}), and it wins over the linear row 28 of the other blocks
      * ({@code PeCelestialModules.spectralRule}). <b>E is adjustable on this block:</b> the player types it into row 27's
-     * pane, 0.50 to 1.50 in steps of 0.05, default 1.25 - the fixed 5/4 of the row's first version is only that default. It
-     * is stored on the block ({@code MTEHatchProjectEBase#NBT_SPECTRAL_EXPONENT}) and therefore survives a save, while the
-     * red matter block's row 28 keeps the fixed ceil(5n/4) rule and stays unadjustable.</p>
+     * pane, 0.50 to 1.50 in steps of 0.05, default 1.25. It is stored on the block
+     * ({@code MTEHatchProjectEBase#NBT_SPECTRAL_EXPONENT}) and survives a save. The red matter block's row 28 uses linear
+     * rounding {@code ceil(n * M)} with M adjustable from 1.000 to 1.500 and defaulting to 1.500.</p>
      */
     private static final Set<HatchRole> PE_SUPPORTED = HatchRole.setOf(
         HatchRole.PATTERN_INPUT,
@@ -384,10 +383,14 @@ public class MTEHatchPanGalactic extends MTEHatchProjectEBase implements PeBioVa
         return PE_PATTERN_COUNT;
     }
 
-    /** Role 2's grid on this block: 4x4 ({@link #PE_MANUAL_SLOTS}). */
     @Override
     protected int pe$manualSlots() {
         return PE_MANUAL_SLOTS;
+    }
+
+    @Override
+    protected int pe$manualFluidSlots() {
+        return PE_MANUAL_FLUID_SLOTS;
     }
 
     /** Role 3's tier of the line: 256 item types and 256 fluid types, per channel as {@link #PE_STOCKING_SLOTS}. */

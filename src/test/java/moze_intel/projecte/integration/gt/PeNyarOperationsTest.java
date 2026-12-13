@@ -7,8 +7,8 @@ import static org.junit.Assert.assertSame;
 
 import java.lang.reflect.Proxy;
 import java.math.BigInteger;
-import java.util.Arrays;
-import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
@@ -82,31 +82,38 @@ public class PeNyarOperationsTest {
             assertEquals(35L, request.getStackSize());
             return request.setStackSize(12);
         });
-        assertEquals(BigInteger.valueOf(23), PeNyarOperations.transferAll(Arrays.asList(unlisted, live),
-            filter::pe$flowOutItem, inventory, null));
+        final Map<IAEItemStack, BigInteger> stock = new LinkedHashMap<>();
+        stock.put(unlisted, BigInteger.valueOf(170));
+        stock.put(live, BigInteger.valueOf(100));
+        assertEquals(BigInteger.valueOf(23), PeNyarPool.pe$reflow(stock,
+            key -> filter.pe$keepOfItem(key.getItemStack()), inventory, null));
         assertEquals(1, calls.get());
-        assertEquals(77L, live.getStackSize());
-        assertEquals(170L, unlisted.getStackSize());
-        assertEquals(BigInteger.ZERO, PeNyarOperations.transferAll(Collections.singletonList(live),
-            filter::pe$flowOutItem, inventory(request -> request), null));
-        assertEquals(77L, live.getStackSize());
+        assertEquals(BigInteger.valueOf(77), stock.get(live));
+        assertEquals(BigInteger.valueOf(170), stock.get(unlisted));
+        assertEquals(BigInteger.ZERO, PeNyarPool.pe$reflow(stock,
+            key -> filter.pe$keepOfItem(key.getItemStack()), inventory(request -> request), null));
+        assertEquals(BigInteger.valueOf(77), stock.get(live));
     }
 
     @Test
     public void acceptedFluidTotalsAreExactBeyondTheCapacityOfOneLong() {
         final IAEFluidStack first = stack(IAEFluidStack.class, Long.MAX_VALUE, null);
         final IAEFluidStack second = stack(IAEFluidStack.class, 3001, null);
-        final BigInteger moved = PeNyarOperations.transferAll(Arrays.asList(first, second),
-            (entry, amount) -> amount - 1L, inventory(request -> null), null);
+        final Map<IAEFluidStack, BigInteger> stock = new LinkedHashMap<>();
+        stock.put(first, BigInteger.valueOf(first.getStackSize()));
+        stock.put(second, BigInteger.valueOf(second.getStackSize()));
+        final BigInteger moved = PeNyarPool.pe$reflow(stock, key -> 1L, inventory(request -> null), null);
         assertEquals(BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.valueOf(2999)), moved);
-        assertEquals(1L, first.getStackSize());
-        assertEquals(1L, second.getStackSize());
+        assertEquals(BigInteger.ONE, stock.get(first));
+        assertEquals(BigInteger.ONE, stock.get(second));
     }
 
     private static <S extends IAEStack<S>> S stack(Class<S> type, long initialSize, ItemStack item) {
         final long[] size = { initialSize };
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type }, (self, method, args) -> {
             switch (method.getName()) {
+                case "hashCode": return System.identityHashCode(self);
+                case "equals": return self == args[0];
                 case "copy": return stack(type, size[0], item);
                 case "getItemStack": return item.copy();
                 case "getStackSize": return size[0];

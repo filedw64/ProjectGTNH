@@ -12,6 +12,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +57,6 @@ import appeng.api.networking.security.IActionHost;
 import appeng.api.networking.security.MachineSource;
 import appeng.api.networking.storage.IStorageGrid;
 import appeng.api.storage.IMEMonitor;
-import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.util.item.AEItemStack;
 import appeng.api.storage.data.IItemList;
@@ -76,6 +76,7 @@ import gregtech.api.interfaces.tileentity.IVoidable;
 import gregtech.api.items.MetaGeneratedTool;
 import gregtech.api.logic.ProcessingLogic;
 import gregtech.api.objects.XSTR;
+import gregtech.api.metatileentity.BaseMetaTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.implementations.MTEHatchOutputBus;
 import gregtech.api.metatileentity.implementations.MTEMultiBlockBase;
@@ -122,14 +123,9 @@ import tectech.thing.metaTileEntity.multi.godforge.MTEBaseModule;
  * reaches {@code doCheckRecipe} (:1040-1068), {@code getAllStoredInputs} (:1814-1821) and {@code drain} (:1740-1754)
  * with no injected line at all.</p>
  *
- * <p><b>Roles 2 and 3 take that same route, because it is the only one they have.</b> The manual input
- * ({@link MTEHatchManualInputPort}) and the stocking input ({@link MTEHatchStockingInputPort}) are real
- * {@code MTEHatchInputBus} instances owned by this block, but neither may be put into {@code mInputBusses} - the
- * collector above diverts this block as a whole into {@code mDualInputHatches} and returns, so a bus of it would never be
- * read. Each of the two is therefore one more member of {@link #inventories()}, exactly like the pattern slots, switched
- * by its own role bit: the manual region hands out its own slots live, and role 3 hands out what this block's AE2 node
- * <em>can</em> give, charging the difference after the check through the injected window the class below describes. See
- * the two classes for what "live" has to mean on this path.</p>
+ * <p>Manual and stocking inputs use one route at a time. In isolation mode the dual loop sees the materials of
+ * this block as a single inventory. Otherwise GT's normal lists combine live item and fluid views. Patterns always
+ * keep their own inventories, including their catalogue and circuits. See {@link PeInputRouting}.</p>
  *
  * <p><b>Two persistent sets, both empty by default, both a {@code long[]} mask over {@link HatchRole#bit()}.</b> Each one is
  * stored as one NBT key per mask word - {@value #NBT_REGISTERED_ROLES} and {@value #NBT_ACTIVE_ROLES} plus the word index -
@@ -387,6 +383,8 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      * <p><b>编号。</b>{@code 32}，紧接集气仓的 {@code 31}；角色 63 的 ordinal 是 {@code 62}，两者不是一回事。</p>
      */
     public static final byte PE_OP_OPEN_OIL_FIELD = 32;
+    public static final byte PE_OP_INPUT_ISOLATION = 33;
+    public static final byte PE_OP_ATOM_MULTIPLIER = 34;
     /**
      * 气路模式的存档键，缺省 {@code 0} = 气态 = 本键出现之前的行为。只在非 0 时写入，所以没碰过这一行的方块存出来
      * 的标签与上一版逐字节相同（同 {@link #NBT_ASTRAL_ARRAYS} 的规矩，见 {@code saveNBTData}）。
@@ -1394,11 +1392,10 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      * move sixteen, and a scan that used nothing does not let the next scan move more.</p>
      */
     public static final int PE_MANUAL_SUCTION_PER_FACE = 8;
-    /** Role 65's port; created on demand, see {@link #pe$manualFluidInputPort()}. Null on a block whose row is 0 wide. */
+    /** The manual tanks are stored independently of the item inventory on all three tiers. */
     private MTEHatchManualFluidInputPort pe$manualFluidInputPort;
     /**
-     * Tag of the manual fluid input port (role 65); the same argument as {@link #NBT_MANUAL_INPUT}. A port is not a world
-     * tile, so nothing in the MTE NBT chain would ever save the 25 tanks - the block writes them itself.
+     * Manual fluid tanks, either role 65 or the lower half of the manual assembly. The block owns their save.
      */
     public static final String NBT_MANUAL_FLUID_INPUT = "peManualFluidInput";
     /** Role 41's port; created on demand, see {@link #pe$bloodInputPort()}. */
@@ -2098,14 +2095,9 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
     private String pe$statusKey = "";
     /** The reasons already written to the log, so a repeated press cannot repeat a line; created on the first refusal. */
     private Set<String> pe$statusWarned;
-    /**
-     * The extra members of {@link #inventories()} - roles 2 and 3 - cached together with the mask of the two switches they
-     * answer to. The machine asks for that iterator once per recipe check, and a list rebuilt per call would allocate on
-     * a path whose whole point is that it does not.
-     */
-    private List<IDualInputInventoryWithPattern> pe$extraInventories;
-    /** The switch mask {@link #pe$extraInventories} was built for; -1 means "never built". */
-    private int pe$extraInventoriesMask = -1;
+    private final PeHatchInputConfig pe$inputConfig = new PeHatchInputConfig(mTier);
+    // The divergence scheduler compares sources by identity across inventory walks.
+    final List<IDualInputInventoryWithPattern> pe$isolatedInput = PeInputRouting.isolated(this);
     /** Whether this build has already handed its viewable class to AE2's interface terminal registry. */
     private static boolean pe$viewableRegistered;
     /** Created on first use, not in the constructor: the prototype MTE is built while AE2 is still starting up. */
@@ -2164,7 +2156,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
     }
 
     public final boolean pe$isRegistered(HatchRole role) {
-        return HatchRole.has(pe$registeredRoles, role);
+        return HatchRole.has(pe$registeredRoles, role) || (PeNyarNet.provides(role) && pe$nyarActive());
     }
 
     public final boolean pe$isOn(HatchRole role) {
@@ -2173,23 +2165,52 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
 
     /** Function gate: the master switch and this role's own bit. Registration is a different question. */
     public final boolean pe$roleEnabled(HatchRole role) {
-        // 组网开启时，样板输入总成（角色 1）在服务端强制视为关闭：样板槽与槽里的内容一个字节都不动，关掉组网即恢复，
-        // 因为这里只让这一个问题答"不"，任何人问到的都还是同一份 mInventory 与同一份样板表。
-        if (role == HatchRole.PATTERN_INPUT && pe$nyarActive()) return false;
-        // 工业转化桌是"失去全部原有职能"的唯一闸门（§3.3 item 4）：桌压在本块上方时，60 余行角色一律不生效。
-        // 它与下面那条"逐端口工作整段跳过"的第二道闸门是一对：这一条管"角色答不答应"，那一条管"根本不去问"。
-        return GTHatchConfig.enabled() && !pe$industrialMode() && pe$isOn(role);
+        if (!GTHatchConfig.enabled() || pe$industrialMode()) return false;
+        // Role 67 overlays the four I/O functions without changing the player's saved switches.
+        return PeNyarNet.effective(role, pe$isOn(role), pe$nyarActive());
     }
 
-    // ---------------------------------------------------------------- 组网（同频私有池，角色 66）
+    public final boolean pe$inputIsolated() {
+        return pe$inputConfig.isolated;
+    }
 
-    /**
-     * <b>What this section owns and what it does not.</b> The pool, its whitelist and the frequency tables live in
-     * {@link PeNyarNet}/{@link PeNyarPool}/{@link PeNyarFilter} and are written to the world save by
-     * {@code PeNyarWorldData}; this block only asks them questions and tells them what it did. Everything below is gated
-     * by {@link #pe$nyarActive()} at the call site, so a save that never filled in a frequency runs the code written before
-     * this row existed, byte for byte.
-     */
+    public final int pe$atomMultiplier() {
+        return pe$inputConfig.atomMultiplier();
+    }
+
+    public final boolean pe$hasInputCircuit(HatchRole role) {
+        return pe$inputConfig.supportsCircuit(role);
+    }
+
+    public final int pe$inputCircuit(HatchRole role) {
+        return pe$inputConfig.circuit(role);
+    }
+
+    /** A GT zero-cost ingredient. Every read produces a new stack, never an owned inventory item. */
+    public final ItemStack pe$inputCircuitStack(HatchRole role) {
+        final int circuit = pe$inputCircuit(role);
+        return circuit < 0 || !pe$roleEnabled(role) ? null : GTUtility.getIntegratedCircuit(circuit);
+    }
+
+    public final boolean pe$setInputCircuit(HatchRole role, int value) {
+        if (!pe$hasInputCircuit(role) || !pe$roleEnabled(role) || !pe$inputConfig.setCircuit(role, value)) return false;
+        // A standalone dark fluid hatch needs an item reader only while its virtual circuit is set.
+        if (role == HatchRole.MANUAL_FLUID_INPUT) HatchRoles.pe$healInputPortLists(pe$host(), this);
+        markDirty();
+        pe$publishDescription(getBaseMetaTileEntity());
+        return true;
+    }
+
+    final void pe$writeInputSettings(NBTTagCompound tag) {
+        pe$inputConfig.write(tag);
+    }
+
+    final void pe$readInputSettings(NBTTagCompound tag) {
+        pe$inputConfig.read(tag);
+    }
+
+    // ---------------------------------------------------------------- 组网（同频无线子网，角色 67）
+
     private int pe$nyarFreq;
 
     /** 组网频率，{@code 0} 表示未填（{@link #NBT_NYAR_FREQ}）。 */
@@ -2210,17 +2231,30 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         final int next = PeNyarNet.pe$clamp(f);
         final int old = pe$nyarFreq;
         if (next == old) return;
+        if (pe$stockingInputPort != null) pe$stockingInputPort.pe$settlePending();
+        final boolean wasGrouped = pe$nyarActive();
         if (old != 0) PeNyarNet.pe$leave(old, this);
         final boolean wasVisible = shouldDisplay();
         pe$nyarFreq = next;
-        if (wasVisible != shouldDisplay()) pe$terminalPatternChanged();
-        markDirty();
         if (next != 0) PeNyarNet.pe$join(next, this);
+        markDirty();
+        final IGregTechTileEntity base = getBaseMetaTileEntity();
+        pe$publishDescription(base);
+        if (wasGrouped != pe$nyarActive()) {
+            pe$ensurePorts();
+            HatchRoles.pe$healInputPortLists(pe$host(), this);
+            pe$structureCheckNeeded = true;
+            pe$causeHostUpdate(base);
+        }
+        if (wasVisible != shouldDisplay()) {
+            pe$terminalPatternChanged();
+            pe$postCraftingPatternChange();
+        }
     }
 
-    /** 组网是否生效：角色 66 打开<b>且</b>频率非 0。 */
     public final boolean pe$nyarActive() {
-        return pe$nyarFreq != 0 && pe$roleEnabled(HatchRole.NYAR_TOUCH_NET);
+        return pe$nyarFreq != 0 && pe$isOn(HatchRole.NYAR_TOUCH_NET)
+            && GTHatchConfig.enabled() && !pe$industrialMode();
     }
 
     /** 本块自己的 AE 节点是否在线；锚点判定唯一依据，不看 tick 计数（这个方块族的端口从不 tick）。 */
@@ -2248,13 +2282,9 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
             + " online=" + online + " rivals=" + (online - 1));
     }
 
-    /**
-     * Whether this block may reach the <b>main</b> network: always while the group is off (the behaviour before this row
-     * existed), and - while it is on - only for the anchor. A member that is not the anchor takes from the pool alone and
-     * keeps its output in it, which is what makes the cables optional in the first place.
-     */
-    public final boolean pe$nyarMayUseMainNet() {
-        return !pe$nyarActive() || pe$nyarAnchor(pe$nyarFreq) == this;
+    /** Only the elected node talks to AE. All peers use that node's storage, source and energy. */
+    final MTEHatchProjectEBase pe$nyarGateway() {
+        return pe$nyarActive() ? pe$nyarAnchor(pe$nyarFreq) : this;
     }
 
     /** The pool of this block's frequency, or {@code null} while the group is off or the frequency is {@code 0}. */
@@ -2263,172 +2293,47 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         return PeNyarNet.pe$pool(pe$nyarFreq);
     }
 
-    /** Marks the pool dirty as well as this block: the pool is one object shared by every member of the frequency. */
-    final void pe$nyarTouch() {
-        markDirty();
-        final IGregTechTileEntity base = getBaseMetaTileEntity();
-        if (base != null && base.getWorld() != null) PeNyarNet.pe$markDirty(base.getWorld());
-    }
-
-    /**
-     * 组网输出（角色 4）：one offered stack into the pool instead of this block's own network.
-     *
-     * @param stack    the stack the host machine offered; emptied when it was accepted, exactly as {@link #storePartial} promises
-     * @param simulate {@code true} only asks whether it would fit, and touches neither the pool nor the stack
-     * @return whether the whole stack is in the pool; {@code false} means the caller keeps its old path
-     */
     public final boolean pe$nyarStoreItem(ItemStack stack, boolean simulate) {
+        if (stack == null || stack.stackSize <= 0) return false;
         final PeNyarPool pool = pe$nyarPool();
-        if (pool == null || stack == null || stack.stackSize <= 0) return false;
-        final IAEItemStack probe = AEApi.instance().storage().createItemStack(stack);
-        if (!pool.pe$storeItem(simulate ? stack.copy() : stack, simulate)) return false;
-        if (simulate) return true;
-        stack.stackSize = 0;
-        pe$nyarTouch();
-        pe$nyarReflowItem(pool, probe);
+        if (pool == null || !pool.pe$storeItem(stack, BigInteger.valueOf(stack.stackSize), simulate)) return false;
+        if (!simulate) stack.stackSize = 0;
         return true;
     }
 
-    /**
-     * 组网输出（角色 5）：the fluid counterpart. Returns the amount GregTech may consider delivered, which is what
-     * {@code MTEMultiBlockBase.dumpFluid} :1544-1551 subtracts - a fill never drains the stack it is handed
-     * ({@code MTEHatchOutputME.fill} :159-164 answers {@code aFluid.amount} and leaves it alone), and this path keeps that.
-     */
-    public final int pe$nyarStoreFluid(FluidStack stack, boolean doStore) {
+    /** Forge's doFill is the inverse of the pool's simulate. Never shrink the caller's FluidStack. */
+    public final int pe$nyarStoreFluid(FluidStack stack, boolean doFill) {
         final PeNyarPool pool = pe$nyarPool();
         if (pool == null || stack == null || stack.amount <= 0) return 0;
-        final int amount = stack.amount;
-        final IAEFluidStack probe = AEApi.instance().storage().createFluidStack(stack);
-        if (!pool.pe$storeFluid(stack.copy(), doStore)) return 0;
-        if (!doStore) return amount;
-        pe$nyarTouch();
-        pe$nyarReflowFluid(pool, probe);
-        return amount;
+        return PeNyarNet.fill(stack.amount, doFill, simulate -> pool.pe$storeFluid(stack, simulate));
     }
 
-    /**
-     * 取料（角色 3）：what the pool can give of {@code marker}, capped by {@code want}.
-     *
-     * <p><b>This block's own production is not skipped.</b> The pool is one inventory per frequency and a block that
-     * produced something there is served by it like any other member; a "not mine" filter here would undo the whole point
-     * of the row.</p>
-     *
-     * @param simulate {@code true} answers without taking anything out
-     */
     public final long pe$nyarTakeItem(ItemStack marker, long want, boolean simulate) {
         final PeNyarPool pool = pe$nyarPool();
-        if (pool == null || marker == null || want <= 0L) return 0L;
-        final IAEItemStack probe = AEApi.instance().storage().createItemStack(marker);
-        if (probe == null) return 0L;
-        final IAEItemStack live = pool.pe$items().findPrecise(probe);
-        if (live == null) return 0L;
-        final long have = live.getStackSize();
-        if (have <= 0L) return 0L;
-        final long take = Math.min(want, have);
-        if (!simulate) {
-            live.setStackSize(have - take);
-            pe$nyarTouch();
-        }
-        return take;
+        return pool == null ? 0L : pool.pe$takeItem(marker, want, simulate);
     }
 
-    /** The fluid counterpart of {@link #pe$nyarTakeItem}. */
     public final long pe$nyarTakeFluid(FluidStack marker, long want, boolean simulate) {
         final PeNyarPool pool = pe$nyarPool();
-        if (pool == null || marker == null || want <= 0L) return 0L;
-        final IAEFluidStack probe = AEApi.instance().storage().createFluidStack(marker);
-        if (probe == null) return 0L;
-        final IAEFluidStack live = pool.pe$fluids().findPrecise(probe);
-        if (live == null) return 0L;
-        final long have = live.getStackSize();
-        if (have <= 0L) return 0L;
-        final long take = Math.min(want, have);
-        if (!simulate) {
-            live.setStackSize(have - take);
-            pe$nyarTouch();
-        }
-        return take;
+        return pool == null ? 0L : pool.pe$takeFluid(marker, want, simulate);
     }
 
-    /** 把一笔预留原样还给池子（大额分配被拒时用）；超过一个 {@code int} 的量分几次写回，绝不截断。 */
     public final void pe$nyarGiveBackItem(ItemStack template, long amount) {
         final PeNyarPool pool = pe$nyarPool();
-        if (pool == null || template == null || amount <= 0L) return;
-        long left = amount;
-        while (left > 0L) {
-            final ItemStack back = template.copy();
-            back.stackSize = (int) Math.min(left, Integer.MAX_VALUE);
-            if (!pool.pe$storeItem(back, false)) return;
-            left -= back.stackSize;
-        }
-        pe$nyarTouch();
+        if (pool != null && amount > 0L) pool.pe$storeItem(template, BigInteger.valueOf(amount), false);
     }
 
-    /** The fluid counterpart of {@link #pe$nyarGiveBackItem}. */
     public final void pe$nyarGiveBackFluid(FluidStack template, long amount) {
         final PeNyarPool pool = pe$nyarPool();
-        if (pool == null || template == null || amount <= 0L) return;
-        long left = amount;
-        while (left > 0L) {
-            final FluidStack back = template.copy();
-            back.amount = (int) Math.min(left, Integer.MAX_VALUE);
-            if (!pool.pe$storeFluid(back, false)) return;
-            left -= back.amount;
-        }
-        pe$nyarTouch();
+        if (pool != null && amount > 0L) pool.pe$storeFluid(template, BigInteger.valueOf(amount), false);
     }
 
-    /**
-     * <b>回流: the part of the pool the whitelist lets out, and only the anchor pushes it.</b>
-     *
-     * <p>What may leave is decided by {@link PeNyarFilter} against the pool's <em>current</em> amount of that type
-     * ({@code pe$flowOutItem(live, poolAmount)}), so the retention margin of every material stays in the pool and the rest
-     * of the group's stock is invisible to the main network. The push itself is a bare {@code injectItems}: no AE2 power is
-     * spent, because the material was already the group's and this is not a request to the grid. Whatever the network
-     * refuses stays in the pool - nothing is dropped. A member that is not the anchor keeps it all and retries when it
-     * becomes one.</p>
-     */
-    private void pe$nyarReflowItem(PeNyarPool pool, IAEItemStack probe) {
-        if (probe == null) return;
-        final IAEItemStack live = pool.pe$items().findPrecise(probe);
-        if (live == null || live.getStackSize() <= 0L) return;
-        final PeNyarFilter filter = pool.pe$filter();
-        if (filter == null) return;
-        final long poolAmount = live.getStackSize();
-        final long allow = Math.min(poolAmount, filter.pe$flowOutItem(live, poolAmount));
-        if (allow <= 0L || pe$nyarAnchor(pe$nyarFreq) != this) return;
-        final AENetworkProxy proxy = getProxy();
-        final BaseActionSource source = pe$actionSource();
-        if (proxy == null || !proxy.isActive() || source == null) return;
-        try {
-            if (PeNyarOperations.transfer(live, allow, proxy.getStorage().getItemInventory(), source) > 0L) {
-                pe$nyarTouch();
-            }
-        } catch (GridAccessException ignored) {
-            // The main network is out of reach: the material stays in the pool and the next product retries.
-        }
-    }
-
-    /** The fluid counterpart of {@link #pe$nyarReflowItem}. */
-    private void pe$nyarReflowFluid(PeNyarPool pool, IAEFluidStack probe) {
-        if (probe == null) return;
-        final IAEFluidStack live = pool.pe$fluids().findPrecise(probe);
-        if (live == null || live.getStackSize() <= 0L) return;
-        final PeNyarFilter filter = pool.pe$filter();
-        if (filter == null) return;
-        final long poolAmount = live.getStackSize();
-        final long allow = Math.min(poolAmount, filter.pe$flowOutFluid(live, poolAmount));
-        if (allow <= 0L || pe$nyarAnchor(pe$nyarFreq) != this) return;
-        final AENetworkProxy proxy = getProxy();
-        final BaseActionSource source = pe$actionSource();
-        if (proxy == null || !proxy.isActive() || source == null) return;
-        try {
-            if (PeNyarOperations.transfer(live, allow, proxy.getStorage().getFluidInventory(), source) > 0L) {
-                pe$nyarTouch();
-            }
-        } catch (GridAccessException ignored) {
-            // Same as the item half: nothing leaves the pool on a failed push.
-        }
+    /** Per-controller views; they are not extra inventories and never own the ghost declarations. */
+    final PeNyarInputs pe$nyarInputs() {
+        final PeNyarInputs views = new PeNyarInputs(this, pe$stockingInputPort(), mTier);
+        views.items.setBaseMetaTileEntity(pe$tileView(views.items));
+        views.fluids.setBaseMetaTileEntity(pe$tileView(views.fluids));
+        return views;
     }
 
     /**
@@ -2875,6 +2780,10 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      * caller can never alias the block's own arrays, and {@code pe$mutate} never writes through a candidate it was handed.</p>
      */
     private void pe$mutate(long[] registered, long[] active) {
+        pe$mutate(registered, active, true);
+    }
+
+    private void pe$mutate(long[] registered, long[] active, boolean settleStocking) {
         if (HatchRole.same(registered, pe$registeredRoles) && HatchRole.same(active, pe$activeRoles)) return;
         // A change of the registration set changes what the host would find, so flag it for the player. Changing only
         // the active set does not: the block keeps its place and merely stops doing something.
@@ -2883,9 +2792,16 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
             .has(pe$registeredRoles, HatchRole.SECOND_SELF_STACK)
             || HatchRole.has(active, HatchRole.SECOND_SELF_STACK) != HatchRole.has(pe$activeRoles, HatchRole.SECOND_SELF_STACK);
         final boolean wasVisible = shouldDisplay();
+        if (pe$isOn(HatchRole.NYAR_TOUCH_NET) != HatchRole.has(active, HatchRole.NYAR_TOUCH_NET)) {
+            if (settleStocking && pe$stockingInputPort != null) pe$stockingInputPort.pe$settlePending();
+            pe$structureCheckNeeded = true;
+        }
         pe$registeredRoles = HatchRole.copyMask(registered);
         pe$activeRoles = HatchRole.copyMask(active);
-        if (wasVisible != shouldDisplay()) pe$terminalPatternChanged();
+        if (wasVisible != shouldDisplay()) {
+            pe$terminalPatternChanged();
+            pe$postCraftingPatternChange();
+        }
         // A switch that went through answers the last refusal, and the packet below carries the cleared reason with it.
         pe$statusKey = "";
         // Roles 31 and 32 own no GT list, so a switch has to reach their claims here: DISABLE and RELEASE drop the claim,
@@ -2899,6 +2815,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         // that ends in markBlockForUpdate (BaseMetaTileEntity.java:367-369), never in onMachineBlockUpdate. A switch alone
         // therefore never makes a formed host look at itself again, and the port a newly opened role builds would sit
         // outside mInputBusses until some later check that may never come. That is why the switch requests one here.
+        HatchRoles.pe$healInputPortLists(pe$host(), this);
         pe$causeHostUpdate(base);
         if (claimRoleChanged) {
             pe$secondSelfClaimRevision++;
@@ -2950,11 +2867,30 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      */
     public final boolean pe$applyFromGui(EntityPlayer player, int index, byte op, int value) {
         if (!GTHatchConfig.enabled()) return false;
+        if (op == PE_OP_INPUT_ISOLATION) {
+            if ((value != 0 && value != 1) || pe$inputIsolated() == (value == 1)) return false;
+            if (pe$stockingInputPort != null && !pe$stockingInputPort.pe$stickWindowIdle()) return false;
+            pe$inputConfig.isolated = value == 1;
+            // Retire stale views now. The asynchronous structure check also updates other controllers sharing this tile.
+            HatchRoles.pe$healInputPortLists(pe$host(), this);
+            final IGregTechTileEntity base = getBaseMetaTileEntity();
+            markDirty();
+            pe$publishDescription(base);
+            pe$causeHostUpdate(base);
+            return true;
+        }
+        if (op == PE_OP_ATOM_MULTIPLIER) {
+            if (HatchRole.byIndex(index) != HatchRole.ATOM_SPECTRAL || !pe$supportsRole(HatchRole.ATOM_SPECTRAL)
+                || !pe$isRegistered(HatchRole.ATOM_SPECTRAL) || !pe$inputConfig.setAtomMultiplier(value)) return false;
+            markDirty();
+            pe$publishDescription(getBaseMetaTileEntity());
+            return true;
+        }
         if (op == PE_OP_ENABLE_AVAILABLE) {
             final long[] registered = HatchRole.copyMask(pe$registeredRoles);
             final long[] active = HatchRole.copyMask(pe$activeRoles);
             for (HatchRole role : pe$supportedRoles()) {
-                if (!role.implemented()) continue;
+                if (!role.implemented() || PeNyarNet.managed(role, pe$nyarActive())) continue;
                 // The table must not do what a single click is refused for: roles 1 and 3 exclude each other here too, and
                 // the one the table reaches first keeps the slot. Both are named in the same set, so this is decided by
                 // the set's order (an EnumSet is ordinal order), not by luck.
@@ -3211,7 +3147,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         }
         final HatchRole role = HatchRole.byIndex(index);
         // The client only shows supported rows, but the packet is client input: an unsupported row is refused here too.
-        if (!pe$supportsRole(role)) return false;
+        if (!pe$supportsRole(role) || PeNyarNet.managed(role, pe$nyarActive())) return false;
         switch (op) {
             case PE_OP_ENABLE:
                 // Server side, before a single bit moves: a block never has roles 1 and 3 active at the same time. The
@@ -3483,13 +3419,19 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
                 pattern.pe$collectStoredInputs(contents, items);
             } else if (!items && port instanceof MTEHatchOutputMEPort output) {
                 output.pe$collectStoredFluids(contents);
-            } else if (!items && (port instanceof MTEHatchManualFluidInputPort
-                || port instanceof MTEHatchWirelessSendHatchPort || port instanceof MTEHatchReservoirPort
+            } else if (!items && (port instanceof MTEHatchWirelessSendHatchPort || port instanceof MTEHatchReservoirPort
                 || port instanceof MTEHatchAirIntakePort)) {
                 for (FluidTankInfo tank : port.getTankInfo(ForgeDirection.UNKNOWN)) {
                     final FluidStack fluid = tank == null ? null : tank.fluid;
                     if (fluid != null) contents.add(fluid, BigInteger.valueOf(fluid.amount));
                 }
+            }
+        }
+        // The assembly's fluid port shares role 2 with the item bus and is not a second entry in pe$ports.
+        if (!items && pe$manualFluidInputPort != null) {
+            for (int i = 0; i < pe$manualFluidInputPort.pe$tankCount(); i++) {
+                final FluidStack stored = pe$manualFluidInputPort.pe$tank(i);
+                if (stored != null && stored.amount > 0) contents.add(stored, BigInteger.valueOf(stored.amount));
             }
         }
         pe$recovery.pe$copyChannelTo(contents, items);
@@ -3528,21 +3470,13 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
 
     // ---------------------------------------------------------------- roles 2 and 3: the two input inventories
 
-    /**
-     * <b>How many manual item slots this block's role 2 carries.</b> The block decides: 121 / 16 / 16 for the dark matter,
-     * the red matter and the pan-galactic hatch ({@link MTEHatchDarkMatterSuper#PE_MANUAL_SLOTS},
-     * {@link MTEHatchRedMatterUltimate#PE_MANUAL_SLOTS}, {@link MTEHatchPanGalactic#PE_MANUAL_SLOTS}) - 121 is the 11x11
-     * grid of the dark matter row, 16 the 4x4 the other two carry. Like {@link #pe$patternCount()} the value is not
-     * persisted and not synced: it is a property of the block class, so it cannot disagree with the inventory allocated
-     * for it.
-     */
+    /** Real slots only. Dark matter has an 11x11 bus, both assemblies have two rows of nine. */
     protected int pe$manualSlots() {
         return 16;
     }
 
     /**
-     * <b>默认 {@code false}：只有明确覆写为 {@code true} 的方块才从相邻容器主动吸入</b>（用户需求只点名暗物质仓
-     * 「接受自动输入」；红物质仓与天界仓那条只规定了「仅提供 4x4 = 16 格空间」，没有这一条）。
+     * 只有暗物质档主动从相邻容器吸入，人工输入总成保留手动装填。
      *
      * <p>与 {@link #pe$patternFluids()} 同形：这是方块类的属性，不是角色属性，不持久化也不同步，所以不可能和它所描述
      * 的方块不符。没覆写的方块连一次扫描都不做——{@link #pe$tickManualSuction} 在读角色、读 tick、读世界之前先问它。</p>
@@ -3551,15 +3485,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         return false;
     }
 
-    /**
-     * <b>How many fluid tanks this block's manual fluid input row carries</b> ({@link HatchRole#MANUAL_FLUID_INPUT}, row 65):
-     * {@code 0} here, which means "this block carries no manual fluid input at all", and 25 on the dark matter hatch once W3
-     * overrides it. Every tank is 12,800,000 mB (GT's own {@code MTEHatchInputHatch} tank size).
-     *
-     * <p>Like {@link #pe$manualSlots()} this is a property of the block class: not persisted, not synced, and therefore
-     * unable to disagree with the inventory that was allocated for it. A block that answers 0 never builds the port, so the
-     * row cannot exist without an inventory either.</p>
-     */
+    /** Dark matter: 25 standalone tanks. Red matter and pan-galactic: 18 tanks in the manual assembly. */
     protected int pe$manualFluidSlots() {
         return 0;
     }
@@ -3701,13 +3627,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      * array of the highest tier of the line ({@link MTEHatchPanGalactic#PE_MANUAL_SLOTS}) must not be allocated before a
      * player has asked for it.
      *
-     * <p>It is a real {@code MTEHatchInputBus} and it takes <b>both</b> input paths. The port itself goes into the
-     * host's {@code mInputBusses} ({@code HatchRoles.pe$registerPortUnchecked}, case {@code MANUAL_INPUT_4X4}), so GT's
-     * merged branch sees its slots next to every other input bus ({@code getStoredInputsForColor},
-     * {@code MTEMultiBlockBase.java:1110-1116}). Next to it, this block is an {@code IDualInputHatch}, so
-     * {@code addInputBusToMachineList} (:2076-2081) files the <em>block</em> under {@code mDualInputHatches} and
-     * returns - and the port is one more member of {@link #inventories()}, which the dual loop
-     * ({@code MTEMultiBlockBase.java:1040-1067}) tries on its own. Both paths, one attempt each.</p>
+     * <p>The same port serves GT's merged path or the isolated view, never both in one check.</p>
      */
     public final MTEHatchManualInputPort pe$manualInputPort() {
         if (pe$manualInputPort == null) {
@@ -3737,11 +3657,8 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      * {@link #pe$manualSuction()} (everything but the dark matter hatch), nor while the role is switched off.
      *
      * <p><b>Why active suction, and not "accept a push".</b> Accepting a push the way a GT5u input bus does is
-     * unreachable in this architecture: outside automation can only see the <em>block</em>, the manual region lives in a
-     * port that is not a world tile, and filing that port in {@code mInputBusses} would either double-read the region
-     * ({@link MTEHatchManualInputPort}'s class doc) or, by widening the block's own {@code getSizeInventory()}, destroy the
-     * arithmetic GregTech uses to decide how much output room a recipe has
-     * ({@code MTEMultiBlockBase.getItemOutputSlots}). So the block does the pulling itself. The user's own decision.</p>
+     * unreachable in this architecture: outside automation can only see the block. The manual region is a port
+     * that has no tile of its own, so the block does the pulling itself.</p>
      *
      * <p><b>This does take items a neighbour may still have wanted.</b> There is no item filter, no per-item permission
      * and no "only if it is a chest": anything a neighbour is willing to hand out through the vanilla extraction contract
@@ -3848,22 +3765,12 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
             stacks++;
         }
     }
-    /**
-     * The role 65 port, created the first time it is asked for and then owned by this block for good - lazy for the same
-     * reason as every port above: the prototype MTE GregTech registers at startup never forms a multiblock, so 25 tanks
-     * must not be allocated before a player has asked for them.
-     *
-     * <p>It is a real {@code MTEHatchMultiInput} and it <b>does</b> land in the host's {@code mInputHatches}: that is the
-     * one list the recipe check reads fluids from ({@code MTEMultiBlockBase.getStoredFluidsForColor} :1700-1725), and this
-     * block's single parent slot is already taken by {@code MTEHatchOutputBus}. The write is done by
-     * {@code HatchRoles.pe$registerPortUnchecked}'s existing {@code INPUT_HATCH} branch
-     * ({@code HatchRoles.java:394-398}: {@code port instanceof MTEHatchInput} - {@code MTEHatchMultiInput} is one), which
-     * the role's own {@link HatchRole.Target#INPUT_HATCH} selects. No change to that class is needed for this row.</p>
-     *
-     * <p><b>{@code null} on a block whose row is 0 wide.</b> {@link #pe$manualFluidSlots()} is 0 on the red matter and the
-     * pan-galactic hatch, and a port with zero tanks would still be a hatch the host could file into its lists - so it is
-     * not built at all. Every caller has to answer for the null.</p>
-     */
+
+    private HatchRole pe$manualFluidRole() {
+        return MTEHatchManualFluidInputPort.pe$fluidRole(mTier);
+    }
+
+    /** Both assemblies share the item role. Its map entry stays the bus even when the fluid port loads last. */
     public final MTEHatchManualFluidInputPort pe$manualFluidInputPort() {
         if (pe$manualFluidSlots() <= 0) return null;
         if (pe$manualFluidInputPort == null) {
@@ -3871,14 +3778,14 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
                 this,
                 pe$manualFluidSlots(),
                 Math.max(1, mTier),
-                new String[] { "Manual fluid input for multiblocks", "Tanks: " + pe$manualFluidSlots(),
-                    "Capacity: " + MTEHatchManualFluidInputPort.PE_TANK_CAPACITY + " L each" });
-            pe$attachPort(pe$manualFluidInputPort);
+                new String[] { "Manual fluid input for multiblocks", "Tanks: " + pe$manualFluidSlots() });
+            if (pe$manualFluidRole() == HatchRole.MANUAL_FLUID_INPUT) pe$attachPort(pe$manualFluidInputPort);
+            else pe$manualFluidInputPort.setBaseMetaTileEntity(pe$tileView(pe$manualFluidInputPort));
         }
         return pe$manualFluidInputPort;
     }
 
-    /** The role 65 port when it already exists; never creates one. */
+    /** Standalone or assembly fluid port, if already created. */
     public final MTEHatchManualFluidInputPort pe$manualFluidInputPortIfAny() {
         return pe$manualFluidInputPort;
     }
@@ -4674,7 +4581,12 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         }
         // 没有翻转就什么都不做：这一拍每秒都会跑，而登记表与 NEI 那一页只在工业态真的进出时才该变。
         if (next == pe$industrialFlag) return;
+        if (pe$stockingInputPort != null) pe$stockingInputPort.pe$settlePending();
         pe$industrialFlag = next;
+        if (pe$nyarFreq != 0 && pe$isOn(HatchRole.NYAR_TOUCH_NET)) {
+            pe$ensurePorts();
+            pe$causeHostUpdate(base);
+        }
         pe$terminalPatternChanged();
         // 侧面集合跟着模式走（这就是为什么翻转必须在这里处理，而不是等下一次 getProxy()）：翻进工业态时把六个面
         // 收成空集，AENetworkProxy.setValidSides 会顺带 updateState，把之前已经接上的线缆边当场拆掉；翻回来时恢复
@@ -4924,16 +4836,11 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         return pe$stockingInputPort;
     }
 
-    /**
-     * Role 3's exposure window, opened by {@code PeGtMultiBlockStockingMixin} at the head of the host machine's
-     * {@code startRecipeProcessing()}. <b>This method is on the block, not on the port, because the block is what GT
-     * collects into {@code mDualInputHatches}</b> ({@code MTEMultiBlockBase.addToMachineList} :1946-1952) - the controller
-     * never sees a port, and that list is the only place the mixin can reach either of them.
-     */
+    /** Only isolated stock uses the dual hook. The ordinary bus opens and settles merged windows. */
     @Override
     public void pe$beginRecipe() {
         final MTEHatchStockingInputPort stocking = pe$stockingInputPortIfAny();
-        if (stocking != null) stocking.pe$beginRecipe();
+        if (pe$inputIsolated() && stocking != null && stocking.functional()) stocking.pe$beginRecipe();
     }
 
     /**
@@ -4949,7 +4856,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
     @Override
     public CheckRecipeResult pe$endRecipe(MTEMultiBlockBase controller, boolean recipeSucceeded) {
         final MTEHatchStockingInputPort stocking = pe$stockingInputPortIfAny();
-        return stocking == null ? null : stocking.pe$endRecipe(controller, recipeSucceeded);
+        return !pe$inputIsolated() || stocking == null ? null : stocking.pe$endRecipe(controller, recipeSucceeded);
     }
 
     // ---------------------------------------------------------------- roles 10 and 11: the two catalyst families
@@ -5344,7 +5251,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
             .pe$rareProducts(dimensionKey, PeAirIntakeFluids.pe$snlPresent(), PeAirIntakeFluids.pe$tstPresent());
         final MTEHatchOutputMEPort port = pe$meOutputHatchPortIfAny();
         // 角色 5 未开/未建/网络不在：整批丢弃（宿主口径，不缓存、不回退、不掉地——见方法注释）。
-        if (port == null || !port.functional() || !port.isActive()) return;
+        if (port == null || !port.functional() || (!pe$nyarActive() && !port.isActive())) return;
         for (final PeAirIntakeRules.Product product : products) {
             final int amount = product.perDelivery();
             if (amount <= 0) continue;
@@ -5426,7 +5333,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         if (permille <= 0) return;
         // 产物走方块自己的输出总线：角色 4 关着 = 没有输出面，ME 离线 = 这一次不发放；两者都在发放**之前**判，
         // 所以"角色 4 未开/ME 离线"不会先发出半批再停手。
-        if (!pe$roleEnabled(HatchRole.ME_OUTPUT_BUS) || !isActive()) return;
+        if (!pe$roleEnabled(HatchRole.ME_OUTPUT_BUS) || (!pe$nyarActive() && !isActive())) return;
         pe$grantMufflerRefund(consumed, permille, roll);
     }
 
@@ -6829,7 +6736,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         // One rule, one role and one formula - the arbitration is PeCelestialModules', never re-derived here.
         final PeSpectralRule rule = PeCelestialModules.spectralRule(
             pe$roleEnabled(HatchRole.SPECTRAL_DECOMPOSITION), pe$spectralExponent(), pe$spectralOrder(),
-            pe$roleEnabled(HatchRole.ATOM_SPECTRAL));
+            pe$roleEnabled(HatchRole.ATOM_SPECTRAL), pe$atomMultiplier());
         if (rule == null) return amount;
         final BigInteger amplified = PeSpectralOutputs.amplifiedExact(BigInteger.valueOf(amount), rule);
         if (amplified.bitLength() < 32) return amplified.intValue();
@@ -7351,18 +7258,11 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         if (pe$isRegistered(HatchRole.ME_OUTPUT_HATCH) && pe$meOutputHatchPort == null) pe$meOutputHatchPort();
         if (pe$isRegistered(HatchRole.MUFFLER) && pe$mufflerPort == null) pe$mufflerPort();
         if (pe$isRegistered(HatchRole.MAINTENANCE) && pe$maintenancePort == null) pe$maintenancePort();
-        // Role 2 reaches the recipe check twice over: the block appends its port to inventories() (dual loop) and the port
-        // sits in the host's mInputBusses (HatchRoles.pe$registerPortUnchecked, merged loop). Role 3 has no GT bus
-        // registration and reaches it through inventories() alone. Either way a registered one only needs its port to
-        // exist before the first structure check.
-        if (pe$isRegistered(HatchRole.MANUAL_INPUT_4X4) && pe$manualInputPort == null) pe$manualInputPort();
+        // A dark fluid-only hatch still needs the item view for its zero-cost circuit. Build it before iterating pe$ports.
+        if ((pe$isRegistered(HatchRole.MANUAL_INPUT_4X4) || pe$isRegistered(HatchRole.MANUAL_FLUID_INPUT))
+            && pe$manualInputPort == null) pe$manualInputPort();
+        if (pe$isRegistered(pe$manualFluidRole()) && pe$manualFluidInputPort == null) pe$manualFluidInputPort();
         if (pe$isRegistered(HatchRole.DUAL_INPUT_ME) && pe$stockingInputPort == null) pe$stockingInputPort();
-        // Role 65 goes into the host's own mInputHatches (see pe$manualFluidInputPort), which needs the port to exist before
-        // the first structure check. #GT-06: this line is the *only* build path for a block standing on its own - the
-        // structure check never runs there, so pe$ports() never triggers a rebuild, and pe$ensurePorts() is reached once from
-        // the block's first tick (:8291-8295) plus once per role the GUI switches on (:2306). A block whose row is 0 wide
-        // answers null and nothing is built.
-        if (pe$isRegistered(HatchRole.MANUAL_FLUID_INPUT) && pe$manualFluidInputPort == null) pe$manualFluidInputPort();
         // Roles 10 and 11 have no GT HatchElement either: each one is collected by the private adder of its own host
         // (see HatchRoles.pe$registerPort), which needs the port to exist before the first structure check.
         if (pe$isRegistered(HatchRole.CATALYST) && pe$catalystPort == null) pe$catalystPort();
@@ -8107,82 +8007,17 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         return updated;
     }
 
-    /**
-     * Every {@link IDualInputInventory} this block contributes to the recipe check, in priority order: the pattern slots
-     * first (unchanged from before roles 2 and 3 existed), then role 2's manual region, then role 3's stocking
-     * declarations. {@code doCheckRecipe} walks exactly this iterator and returns on the first recipe that starts
-     * (MTEMultiBlockBase.java:1040-1067), so the order is what decides which recipe wins when several match.
-     *
-     * <p><b>Why the extra members exist at all.</b> A dual input hatch is the one hatch family GregTech collects from the
-     * base tile's MTE itself (:2076-2081), so this block itself can never be in {@code mInputBusses} and a second
-     * {@code MTEHatchInputBus} of it would never be read. Roles 2 and 3 are therefore the two extra routes into this
-     * loop - the same route the pattern slots already take, and role 3's only route.</p>
-     *
-     * <p><b>Role 2 also walks the merged branch.</b> Its port <b>is</b> a plain {@code MTEHatchInputBus} and it is
-     * registered in the machine's {@code mInputBusses} as well ({@code HatchRoles.pe$registerPortUnchecked}, case
-     * {@code MANUAL_INPUT_4X4}), so {@code getStoredInputsForColor} sees the same slots next to every ordinary input bus
-     * (:1110-1116). A member of this iterator is tried <em>alone</em> (:1040-1067) and that loop returns on success
-     * (:1059-1060), so the two are consecutive attempts - never one batch counted twice.</p>
-     *
-     * <p><b>Cost.</b> With both switches off, this method is what it always was: one forward to the pattern port's
-     * cached list. Only while a role 2 or role 3 switch is on is the pattern list walked into a combined list - once per
-     * recipe check, and the machine walks that same list right afterwards anyway.</p>
-     */
+    /** Patterns are independent in both modes. A single additional view joins the inputs of this isolated block. */
     @Override
     public Iterator<? extends IDualInputInventoryWithPattern> inventories() {
-        final List<IDualInputInventoryWithPattern> extra = pe$extraInventories();
+        final List<IDualInputInventoryWithPattern> extra = PeInputRouting.extra(this);
         final MTEHatchPatternInputPort pattern = pe$patternPortIfAny();
-        if (extra.isEmpty()) {
-            if (pattern == null) {
-                pe$debugDual("inventories() -> empty, there is no pattern port on this block");
-                return Collections.<IDualInputInventoryWithPattern>emptyList()
-                    .iterator();
-            }
-            return pattern.inventories();
-        }
+        if (pattern == null || !pattern.functional()) return extra.iterator();
+        if (extra.isEmpty()) return pattern.inventories();
         final List<IDualInputInventoryWithPattern> all = new ArrayList<>();
-        if (pattern != null) {
-            for (Iterator<? extends IDualInputInventoryWithPattern> it = pattern.inventories(); it.hasNext();) {
-                all.add(it.next());
-            }
-        }
+        pattern.inventories().forEachRemaining(all::add);
         all.addAll(extra);
-        if (GTHatchConfig.patternDebug()) {
-            pe$debugDual("inventories() -> " + all.size() + " member(s), of which " + extra.size() + " from roles 2/3");
-        }
         return all.iterator();
-    }
-
-    /**
-     * The members {@link #inventories()} appends behind the pattern slots: <b>role 2's manual region and role 3's
-     * stocking buffers</b>, each behind its own switch. The two rows are separate bits of the role table and separate
-     * bits of both persistent sets, so switching one off never touches the other, and a role that is off simply stops
-     * appearing here (its port keeps its place in {@code pe$ports()}, so the host structure is untouched - see
-     * {@link HatchPort}).
-     *
-     * <p>Role 2 sits on <b>both</b> input paths on purpose, and they are consecutive attempts, not one batch counted
-     * twice. As a member of this list the manual region is an independent {@code IDualInputInventory}, which the dual
-     * loop tries on its own ({@code MTEMultiBlockBase.java:1040-1067}); its port is <em>also</em> in the host's
-     * {@code mInputBusses} ({@code HatchRoles.pe$registerPortUnchecked}, case {@code MANUAL_INPUT_4X4}), so GT's merged
-     * branch sees it as well ({@code getStoredInputsForColor} over {@code mInputBusses}, :1110-1116 - that collector
-     * walks {@code mInputBusses} only, :1775-1808, never {@code mDualInputHatches}). The dual loop returns on success
-     * (:1059-1060), so the merged branch runs only after every dual-input inventory has failed. With input separation on
-     * GT walks {@code mInputBusses} one by one itself (:1090-1104) - the "unless" half of the requirement is GT's own
-     * branch and this mod writes no switch test of its own. Role 3 has no GT bus registration at all and reaches the
-     * recipe check <b>only</b> through this list.</p>
-     */
-    private List<IDualInputInventoryWithPattern> pe$extraInventories() {
-        final boolean manual = pe$manualInputPort != null && pe$manualInputPort.functional();
-        final boolean stocking = pe$stockingInputPort != null && pe$stockingInputPort.functional();
-        // One bit per switch, so all four on/off combinations of roles 2 and 3 stay distinct cache keys.
-        final int mask = (manual ? 1 : 0) | (stocking ? 2 : 0);
-        if (mask == pe$extraInventoriesMask && pe$extraInventories != null) return pe$extraInventories;
-        final List<IDualInputInventoryWithPattern> built = new ArrayList<>(2);
-        if (manual) built.add(pe$manualInputPort);
-        if (stocking) built.add(pe$stockingInputPort);
-        pe$extraInventories = Collections.unmodifiableList(built);
-        pe$extraInventoriesMask = mask;
-        return pe$extraInventories;
     }
 
     /**
@@ -8207,40 +8042,40 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         if (port != null) port.setProcessingLogic(pl);
     }
 
-    /**
-     * GT reads this for exactly one purpose: the fluid branch of {@code drain}
-     * ({@code MTEMultiBlockBase.java:1742-1753}), which walks {@code getFluidInputs()} of the <b>first</b> non-empty
-     * inventory and rewrites those amounts in place. A stocking declaration the network currently fills is therefore
-     * offered first - a pattern slot that is non-empty but carries no fluid would otherwise answer the drain with "no such
-     * fluid" while the stocking fluid sits right next to it. Outside a recipe check nothing is exposed (that is what the
-     * exposure window means), so the pattern port answers there, exactly as before.
-     */
+    /** GT's drain helper must see the same set of inventories and the same order as the recipe search. */
     @Override
     public Optional<IDualInputInventory> getFirstNonEmptyInventory() {
-        final MTEHatchStockingInputPort stocking = pe$stockingInputPortIfAny();
-        if (stocking != null && stocking.functional() && !stocking.pe$fluidEmpty()) {
-            return Optional.<IDualInputInventory>of(stocking);
+        for (Iterator<? extends IDualInputInventoryWithPattern> it = inventories(); it.hasNext();) {
+            final IDualInputInventory inventory = it.next();
+            if (!inventory.isEmpty()) return Optional.of(inventory);
         }
-        final MTEHatchPatternInputPort port = pe$patternPortIfAny();
-        return port == null ? Optional.<IDualInputInventory>empty() : port.getFirstNonEmptyInventory();
+        return Optional.empty();
     }
 
-    /**
-     * Whether any dual input inventory of this block can carry fluids - asked by {@code drain} before it takes the branch
-     * above (:1742) and only there. Role 2 is items only; role 1 and role 3 both answer yes.
-     */
     @Override
     public boolean supportsFluids() {
-        final MTEHatchPatternInputPort port = pe$patternPortIfAny();
-        if (port != null && port.supportsFluids()) return true;
-        final MTEHatchStockingInputPort stocking = pe$stockingInputPortIfAny();
-        return stocking != null && stocking.functional();
+        if (pe$patternPort != null && pe$patternPort.functional() && pe$patternPort.supportsFluids()) return true;
+        return pe$inputIsolated() && ((pe$manualFluidInputPort != null && pe$manualFluidInputPort.functional())
+            || (pe$stockingInputPort != null && pe$stockingInputPort.functional()));
     }
 
     @Override
     public ItemStack[] getSharedItems() {
-        final MTEHatchPatternInputPort port = pe$patternPortIfAny();
-        return port == null ? new ItemStack[0] : port.getSharedItems();
+        // GT prepends these to every inventory. PatternSlot supplies its own catalogue so ordinary inputs never see it.
+        return new ItemStack[0];
+    }
+
+    /** A shared catalogue entry can occur in several patterns. Count each live stack only once in GT's aggregate. */
+    @Override
+    public ItemStack[] getAllItems() {
+        final List<ItemStack> result = new ArrayList<>();
+        final Set<ItemStack> seen = Collections.newSetFromMap(new IdentityHashMap<ItemStack, Boolean>());
+        for (Iterator<? extends IDualInputInventoryWithPattern> it = inventories(); it.hasNext();) {
+            for (ItemStack stack : it.next().getItemInputs()) {
+                if (stack != null && seen.add(stack)) result.add(stack);
+            }
+        }
+        return result.toArray(new ItemStack[result.size()]);
     }
 
     // ---------------------------------------------------------------- AE2: interface terminal view
@@ -8424,6 +8259,10 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
             case "getStackInSlot", "func_70301_a":
                 if (args == null || args.length != 1) return PE$NOT_INVENTORY;
                 return port.getStackInSlot((Integer) args[0]);
+            case "decrStackSize", "func_70298_a":
+                if (!(port instanceof PeNyarInputs.Items || port instanceof MTEHatchManualInputPort)
+                    || args == null || args.length != 2) return PE$NOT_INVENTORY;
+                return port.decrStackSize((Integer) args[0], (Integer) args[1]);
             case "setInventorySlotContents", "func_70299_a":
                 if (args == null || args.length != 2) return PE$NOT_INVENTORY;
                 port.setInventorySlotContents((Integer) args[0], (ItemStack) args[1]);
@@ -8588,6 +8427,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         super.onFirstTick(aBaseMetaTileEntity);
         final AENetworkProxy proxy = getProxy();
         if (proxy != null) proxy.onReady();
+        if (aBaseMetaTileEntity.isServerSide() && pe$nyarFreq != 0) PeNyarNet.pe$join(pe$nyarFreq, this);
     }
 
     // ---------------------------------------------------------------- item output
@@ -8684,6 +8524,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      */
     public final boolean pe$storeBulk(ItemStack template, BigInteger amount) {
         if (amount == null || amount.signum() <= 0 || template == null) return false;
+        if (pe$nyarActive()) return pe$nyarPool().pe$storeItem(template, amount, false);
         if (!pe$unboundedOutput() && amount.compareTo(PE_LONG_MAX) > 0) return false;
         // 工业转化桌也走这一道门：这里的 "output" 不是本块 60 余行角色中的一行，而是它自己的职能（样板宿主 + ME 桥）。
         // 「失去全部原有职能」不等于「不能产出」——样板推入的产物正是它仅剩的那件事。pe$roleEnabled 本身一个字都没动：
@@ -8719,7 +8560,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      * path, which exists precisely to move amounts above a {@code long}.
      *
      * <p><b>The rule is the one arbitration, not a second copy of it.</b> It comes from
-     * {@link PeCelestialModules#spectralRule(boolean, int, int, boolean)}, asked with this block's own two role switches,
+     * {@link PeCelestialModules#spectralRule(boolean, int, int, boolean, int)}, asked with this block's own two role switches,
      * its exponent and its order - the identical call {@code pe$spectralAmount} makes, so a panel change or a reload
      * reaches both or neither. No rule means no amplification, which is also what {@code pe$spectralAmount} answers while
      * neither row is on.</p>
@@ -8741,7 +8582,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         if (template == null || amount <= 0L) return false;
         final PeSpectralRule rule = PeCelestialModules.spectralRule(
             pe$roleEnabled(HatchRole.SPECTRAL_DECOMPOSITION), pe$spectralExponent(), pe$spectralOrder(),
-            pe$roleEnabled(HatchRole.ATOM_SPECTRAL));
+            pe$roleEnabled(HatchRole.ATOM_SPECTRAL), pe$atomMultiplier());
         final BigInteger base = BigInteger.valueOf(amount);
         final BigInteger exact = rule == null ? base : PeSpectralOutputs.amplifiedExact(base, rule);
         if (pe$storeBulk(template, exact)) return true;
@@ -8769,6 +8610,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
     }
 
     public final boolean pe$storeBulk(ItemStack template, long amount) {
+        if (pe$nyarActive()) return amount > 0 && pe$storeBulk(template, BigInteger.valueOf(amount));
         // 按数量的大宗回收只属于 ME 行：角色 64 的端口只会 stackPartial 那一问（MTEHatchOutputBus.java:187-219 逐格填
         // mInventory，每格最多 getInventoryStackLimit()），amount 在这里没有落点。拆成若干次 storePartial 会把最多
         // 121*64 件放进去，然后要么答 true（对剩下的量撒谎），要么在已经写了一部分之后答 false（调用方按「一件没进」
@@ -8789,9 +8631,8 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
 
     private boolean pe$storePartial(ItemStack stack, boolean simulate) {
         if (stack == null || stack.stackSize <= 0) return false;
-        // 组网开启：产物写进同频私有池，命中后<b>不</b>再走下面这两条老路（本块的 mInventory / 角色 64 的无线兜底）。
-        // 组网关闭时这一句恒假，后面的字节与改动前逐字相同；池拒绝（没有池）时也照旧落到老路，绝不吞掉产物。
-        if (pe$nyarActive() && pe$nyarStoreItem(stack, simulate)) return true;
+        // A rejected subnet write must not silently fall through to this member's own AE grid.
+        if (pe$nyarActive()) return pe$nyarStoreItem(stack, simulate);
         // Role 4 off is no longer "stores nothing": the dark matter hatch's item entry point is role 64's port,
         // and the answer has to come from the same place the phantom-slot mixin reads (see
         // pe$storePartialIntoWirelessBus).
@@ -9148,6 +8989,8 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      *         {@code [PEOut] flush} line.
      */
     private long pe$flushCache() {
+        // Preserve pre-switch local outputs until standalone mode resumes. Never leak them to a different grid.
+        if (pe$nyarActive()) return 0L;
         final IItemList<IAEItemStack> cache = pe$cache();
         if (cache.isEmpty()) {
             pe$flushSkip = 0;
@@ -9345,6 +9188,8 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         }
         if (!aBaseMetaTileEntity.isServerSide()) return;
         if (aTick % 20 == 0 && !pe$recovery.isEmpty()) pe$recovery.deliver(this);
+        // A single connected node retries the whole frequency, even when only wireless peers produced.
+        if (aTick % 20 == 0 && pe$nyarActive()) PeNyarOperations.tick(this);
         // Role 29's claim belongs to one block only, but which block that is depends on the other blocks' saved names, so the
         // answer is re-read on the same slow clock as the recovery delivery rather than per tick.
         if (aTick % 20 == 0) pe$pollSecondSelfConflict();
@@ -9524,7 +9369,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
             // Both getters are the IfAny ones: a port that was never created has no template and nothing to refill, so the
             // tick must not create one. Each call is one extract at most, and every quiet case (no template, a full port,
             // no proxy, no grid) is an early return inside it, so nothing here can throw into the block's tick.
-            if (pe$roleEnabled(HatchRole.DUAL_INPUT_ME)) {
+            if (pe$isOn(HatchRole.DUAL_INPUT_ME) && pe$roleEnabled(HatchRole.DUAL_INPUT_ME)) {
                 try {
                     if (pe$fuelPort != null) pe$fuelPort.pe$refillFromNetwork();
                     if (pe$cellPort != null) pe$cellPort.pe$refillFromNetwork();
@@ -9754,10 +9599,184 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         return dot < 0 ? mName : mName.substring(dot + 1);
     }
 
+    // ---------------------------------------------------------------- GT data stick
+
+    @Override
+    public String getCopiedDataIdentifier(EntityPlayer player) {
+        return PeHatchDataStick.identifier(mTier);
+    }
+
+    private boolean pe$allowStick(EntityPlayer player) {
+        return GTHatchConfig.enabled() && !pe$industrialMode() && player instanceof EntityPlayerMP
+            && getBaseMetaTileEntity() instanceof BaseMetaTileEntity base && base.isServerSide()
+            && base.getWorld() != null && player.worldObj == base.getWorld() && isAccessAllowed(player)
+            && (!base.privateAccess() || player.getDisplayName().equalsIgnoreCase(base.getOwnerName()));
+    }
+
+    @Override
+    public void onLeftclick(IGregTechTileEntity base, EntityPlayer player) {
+        final ItemStack stick = player == null ? null : player.getCurrentEquippedItem();
+        if (stick == null || !ItemList.Tool_DataStick.isStackEqual(stick, false, true)) {
+            super.onLeftclick(base, player);
+            return;
+        }
+        if (!pe$allowStick(player)) return;
+        final NBTTagCompound payload = getCopiedData(player);
+        if (payload == null) {
+            player.addChatMessage(new ChatComponentTranslation("pe.gt.hatch.stick.invalid"));
+            return;
+        }
+        stick.setTagCompound(payload);
+        stick.setStackDisplayName(StatCollector.translateToLocal("pe.gt.hatch.stick.name"));
+        player.inventory.markDirty();
+        if (player.openContainer != null) player.openContainer.detectAndSendChanges();
+        player.addChatMessage(new ChatComponentTranslation("pe.gt.hatch.stick.saved"));
+    }
+
+    @Override
+    public NBTTagCompound getCopiedData(EntityPlayer player) {
+        if (!pe$allowStick(player)) return null;
+        final int slots = pe$supportsRole(HatchRole.DUAL_INPUT_ME) ? pe$stockingSlots() : 0;
+        final MTEHatchStockingInputPort port = pe$stockingInputPortIfAny();
+        final NBTTagCompound stock = slots == 0 ? null
+            : port == null ? PeHatchDataStick.emptyStocking(slots) : port.pe$copyStickStocking();
+        return PeHatchDataStick.encode(mTier, pe$registeredRoles, pe$activeRoles, pe$stickSettings(), stock);
+    }
+
+    @Override
+    public boolean pasteCopiedData(EntityPlayer player, NBTTagCompound tag) {
+        if (!pe$allowStick(player)) return false;
+        final MTEHatchStockingInputPort existing = pe$stockingInputPortIfAny();
+        if (existing != null && !existing.pe$stickWindowIdle()) return false;
+        final int slots = pe$supportsRole(HatchRole.DUAL_INPUT_ME) ? pe$stockingSlots() : 0;
+        final int groups = MTEHatchStockingInputPort.pe$groupCountFor(this);
+        final PeHatchDataStick.Config config = PeHatchDataStick.decode(tag, mTier, pe$supportedRoles(), slots, groups);
+        if (config == null || !pe$canApplyStickRoles(config)) return false;
+
+        final boolean isolationChanged = pe$inputIsolated() != config.settings.getBoolean("peInputIsolated");
+        if (config.stocking != null) pe$stockingInputPort().pe$applyStickStocking(config.stocking);
+        pe$applyStickSettings(config.settings);
+        // Preflight required a closed window. Pasting must never retry or replace pending refunds.
+        pe$mutate(config.registered, config.active, false);
+        pe$ensurePorts();
+        final IGregTechTileEntity base = getBaseMetaTileEntity();
+        // Changing only a dark fluid circuit can add or remove an item view, even with identical role masks.
+        HatchRoles.pe$healInputPortLists(pe$host(), this);
+        if (isolationChanged) pe$causeHostUpdate(base);
+        markDirty();
+        pe$publishDescription(base);
+        return true;
+    }
+
+    private boolean pe$canApplyStickRoles(PeHatchDataStick.Config config) {
+        // Frequency is destination-local. A mask paste cannot enroll or disband a live subnet, or override its roles.
+        if (pe$nyarFreq() != 0 && pe$stickRoleChanged(config, HatchRole.NYAR_TOUCH_NET)) return false;
+        for (HatchRole role : pe$supportedRoles()) {
+            if (PeNyarNet.managed(role, pe$nyarActive()) && pe$stickRoleChanged(config, role)) return false;
+        }
+        if (HatchRole.has(config.active, HatchRole.SECOND_SELF_STACK)
+            && !HatchRole.has(config.active, HatchRole.COSMIC_ENERGY)) {
+            // Never use this block's old cosmic bit to validate the new state.
+            if (pe$isOn(HatchRole.COSMIC_ENERGY) || !pe$cosmicPowerReachable()) return false;
+        }
+        return true;
+    }
+
+    private boolean pe$stickRoleChanged(PeHatchDataStick.Config config, HatchRole role) {
+        return PeHatchDataStick.changed(config, pe$registeredRoles, pe$activeRoles, role);
+    }
+
+    private NBTTagCompound pe$stickSettings() {
+        final NBTTagCompound tag = new NBTTagCompound();
+        pe$writeInputSettings(tag);
+        tag.setBoolean("childInherit", pe$childInherit);
+        if (pe$supportsRole(HatchRole.DEBUG_DATA_HATCH)) tag.setLong("debugComputation", pe$debugComputation);
+        if (pe$supportsRole(HatchRole.PCB_FACTORY)) {
+            tag.setInteger("pcbA", pe$pcbParams.pe$wireA());
+            tag.setInteger("pcbB", pe$pcbParams.pe$wireB());
+            if (pe$celestialSupported()) tag.setBoolean("pcbCelestial", pe$celestial());
+        }
+        if (pe$supportsRole(HatchRole.QUANTUM_BEAM_EMITTER)) {
+            tag.setInteger("beamEnergy", pe$beamEnergy);
+            tag.setInteger("beamFocus", pe$beamFocus);
+            tag.setInteger("beamParticle", pe$beamParticle);
+            tag.setBoolean("beamPhoton", pe$beamPhotonMode);
+        }
+        if (pe$supportsRole(HatchRole.BOUNDLESS_HARMONY)) {
+            tag.setInteger("harmonyTime", pe$harmonyTime);
+            tag.setInteger("harmonyChance", pe$harmonyChance);
+            tag.setInteger("harmonyParallel", pe$harmonyParallel);
+            tag.setBoolean("harmonySpacetime", pe$harmonySpacetime);
+        }
+        if (pe$supportsRole(HatchRole.SPECTRAL_DECOMPOSITION)) {
+            tag.setInteger("spectralExponent", pe$spectralExponent);
+            tag.setInteger("spectralOrder", pe$spectralOrder);
+        }
+        if (pe$supportsRole(HatchRole.AIR_INTAKE)) tag.setInteger("airMode", pe$airMode);
+        if (pe$supportsRole(HatchRole.CLOUD_CLIENT)) tag.setLong("requiredComputation", pe$requiredComputation);
+        if (pe$supportsRole(HatchRole.MAINTENANCE)) {
+            tag.setInteger("maintenancePercent", pe$maintenancePercent);
+            if (pe$maintenanceLockSupported()) {
+                tag.setBoolean("maintenanceLock", pe$maintenanceLock);
+                tag.setInteger("maintenanceLockTicks", pe$maintenanceLockTicks);
+            }
+        }
+        if (pe$supportsRole(HatchRole.SELF_CONTROL_REACTOR)) {
+            tag.setInteger("reactorThreshold", pe$reactorThresholdPercent);
+            tag.setBoolean("reactorOverclock", pe$reactorOverclock);
+        }
+        return tag;
+    }
+
+    private void pe$applyStickSettings(NBTTagCompound tag) {
+        pe$readInputSettings(tag);
+        if (tag.hasKey("debugComputation")) pe$debugComputation = pe$clampDebugComputation(tag.getLong("debugComputation"));
+        if (tag.hasKey("pcbA") && tag.hasKey("pcbB")) {
+            // Project only the panel's editable parameters. Grants and the controller's line width stay local.
+            pe$pcbParams = PePcbParams.pe$fromWire(tag.getInteger("pcbA"), tag.getInteger("pcbB"), pe$multiFlags());
+            if (pe$celestialSupported()) pe$pcbParams.pe$setCelestial(tag.getBoolean("pcbCelestial"));
+        }
+        if (tag.hasKey("beamEnergy")) pe$setBeamEnergy(tag.getInteger("beamEnergy"));
+        if (tag.hasKey("beamFocus")) pe$setBeamFocus(tag.getInteger("beamFocus"));
+        if (tag.hasKey("beamParticle")) pe$setBeamParticle(tag.getInteger("beamParticle"));
+        if (tag.hasKey("beamPhoton")) pe$setBeamPhotonMode(tag.getBoolean("beamPhoton"));
+        if (tag.hasKey("childInherit")) pe$childInherit = tag.getBoolean("childInherit");
+        if (tag.hasKey("harmonyTime")) pe$harmonyTime = tag.getInteger("harmonyTime");
+        if (tag.hasKey("harmonyChance")) pe$harmonyChance = tag.getInteger("harmonyChance");
+        if (tag.hasKey("harmonyParallel")) pe$harmonyParallel = PeAstralOverflow.clampParallel(tag.getInteger("harmonyParallel"));
+        if (tag.hasKey("harmonySpacetime")) pe$harmonySpacetime = tag.getBoolean("harmonySpacetime");
+        if (tag.hasKey("spectralExponent")) pe$spectralExponent = PeHatchArithmetic.snapExponent(tag.getInteger("spectralExponent"));
+        if (tag.hasKey("spectralOrder")) pe$spectralOrder = pe$clampSpectralOrder(tag.getInteger("spectralOrder"));
+        if (tag.hasKey("airMode")) pe$airMode = PeAirIntakeRules.pe$normalizeAirMode(tag.getInteger("airMode"));
+        if (tag.hasKey("requiredComputation")) pe$requiredComputation = pe$clampComputation(tag.getLong("requiredComputation"));
+        if (tag.hasKey("maintenancePercent")) {
+            pe$maintenancePercent = pe$clampMaintenancePercent(tag.getInteger("maintenancePercent"));
+        }
+        if (pe$maintenanceLockSupported()) {
+            if (tag.hasKey("maintenanceLock")) pe$maintenanceLock = tag.getBoolean("maintenanceLock");
+            if (tag.hasKey("maintenanceLockTicks")) {
+                pe$maintenanceLockTicks = PEMaintenanceDuration.pe$clampLockTicks(tag.getInteger("maintenanceLockTicks"));
+            }
+        }
+        if (tag.hasKey("reactorThreshold")) pe$reactorThresholdPercent = pe$clampReactorThreshold(tag.getInteger("reactorThreshold"));
+        if (tag.hasKey("reactorOverclock")) pe$reactorOverclock = tag.getBoolean("reactorOverclock");
+    }
+
     // ---------------------------------------------------------------- GUI and info text
 
     @Override
     public boolean onRightclick(IGregTechTileEntity aBaseMetaTileEntity, EntityPlayer aPlayer) {
+        // A typed configuration stick must never fall through to the data-access hatch or the manual slots.
+        final ItemStack stick = aPlayer.getCurrentEquippedItem();
+        if (stick != null && !aPlayer.isSneaking() && ItemList.Tool_DataStick.isStackEqual(stick, false, true)
+            && PeHatchDataStick.isHatchConfig(stick.getTagCompound())) {
+            if (aPlayer instanceof EntityPlayerMP) {
+                final boolean pasted = pasteCopiedData(aPlayer, stick.getTagCompound());
+                aPlayer.addChatMessage(new ChatComponentTranslation(
+                    pasted ? "pe.gt.hatch.stick.loaded" : "pe.gt.hatch.stick.invalid"));
+            }
+            return true;
+        }
         if (!(aPlayer instanceof EntityPlayerMP) || !GTHatchConfig.enabled()) {
             return super.onRightclick(aBaseMetaTileEntity, aPlayer);
         }
@@ -9807,8 +9826,8 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         // would take a pedestal as plain material the moment it is switched on. Nothing but that row's own two item
         // families reaches this branch, and the loading is one-way by construction (see pe$infusionInsert).
         if (!aPlayer.isSneaking() && pe$infusionInsert(aPlayer)) return true;
-        // 角色 65 的手灌必须排在角色 2 那一行**之前**：一枚灌装单元在角色 2 眼里就是普通材料，落到下一行就会被当成
-        // 4x4 格子里的一个物品收下，流体和单元一起消失。这一条只认 GT/IC2 的整枚流体单元，别的物品一律返回 false，
+        // 先灌入人工输入仓或总成，再试物品槽。否则灌装单元会被当成
+        // 物品槽里的一个物品收下，流体和单元一起消失。这一条只认 GT/IC2 的整枚流体单元，别的物品一律返回 false，
         // 于是下面每一次点击的含义逐字节不变（见 pe$manualFluidCellInsert）。
         if (!aPlayer.isSneaking() && pe$manualFluidCellInsert(aPlayer)) return true;
         // A plain right click loads the player's held stack into the manual input (role 2) while that role is on; with a
@@ -9936,10 +9955,10 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
     }
 
     /**
-     * <b>角色 65 的手灌：普通右键把手里<b>整枚</b>的 GT/IC2 流体单元倒进本方块该角色的罐里，并返还等量空单元。</b>
+     * <b>人工输入仓及总成的手灌：普通右键把手里<b>整枚</b>的 GT/IC2 流体单元倒进本方块该角色的罐里，并返还等量空单元。</b>
      *
      * <p><b>为什么这条路必须排在 {@link #pe$manualInsert} 之前。</b>一枚灌装单元在角色 2 眼里就是一块普通材料：它没有
-     * 声明任何 Forge 工具类，{@link #pe$manualInsert} 会把它当成 4x4 格子里的一个物品收下，流体和单元一起消失。
+     * 声明任何 Forge 工具类，{@link #pe$manualInsert} 会把它当成 物品槽里的一个物品收下，流体和单元一起消失。
      * {@code onRightclick} 因此把这一条放在角色 2 那一行<b>上面</b>，顺序就是规则。</p>
      *
      * <p><b>为什么只认 GT/IC2 的灌装单元。</b>判据不是"能挤出流体"，而是"挤完之后能还回一个空容器"——两者都由 GT 自己的
@@ -9953,8 +9972,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      * 写死 1000 会让熔融金属多倒 6 倍、压缩空气少倒一半，而且不报错。整枚数与单次上限的全部算术在
      * {@link PeFluidCellPour#cellsToPour} 里，并有 {@code PeFluidCellPourTest} 钉住需求里那两个数字。</p>
      *
-     * <p><b>只做一次罐。</b>单次右键的总量上限是<b>一个罐</b>的容量（{@link MTEHatchManualFluidInputPort#PE_TANK_CAPACITY}
-     * = 12,800,000 mB），不是一枚单元：罐里剩下的空间决定这一次倒几枚，倒满就停，下一次右键落在下一个罐上。</p>
+     * <p>每次最多装满一个罐，容量由 {@link MTEHatchManualFluidInputPort#pe$tankCapacity()} 决定。</p>
      *
      * <p><b>只在服务端。</b>{@code onRightclick} 开头已经把非 {@code EntityPlayerMP} 全部退回 {@code super}，
      * 所以走到这里的每一次点击都是服务端的，客户端既不会开罐也不会掉出空单元。</p>
@@ -9964,9 +9982,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
      *         click to the branches below unchanged.
      */
     private boolean pe$manualFluidCellInsert(EntityPlayer player) {
-        // 角色 65 没注册、没打开、或者这块方块根本没有罐（红物质/泛银河的 pe$manualFluidSlots() 是 0）时，这一下点击
-        // 不属于它：false 让后面的分支原样继续。
-        if (!pe$isRegistered(HatchRole.MANUAL_FLUID_INPUT)) return false;
+        if (!pe$isRegistered(pe$manualFluidRole())) return false;
         // 创建型取用器，理由与 pe$manualInsert 的注释相同：玩家刚把角色打开时机器还没重查结构，端口还不存在。
         final MTEHatchManualFluidInputPort port = pe$manualFluidInputPort();
         if (port == null || !port.functional()) return false;
@@ -9982,25 +9998,21 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         final int tank = pe$fluidCellTargetTank(port, content);
         if (tank < 0) return false;
         final net.minecraftforge.fluids.FluidStack stored = port.pe$tank(tank);
-        final int room = MTEHatchManualFluidInputPort.PE_TANK_CAPACITY - (stored == null ? 0 : stored.amount);
+        final int room = port.pe$tankCapacity() - (stored == null ? 0 : stored.amount);
         final int cells = PeFluidCellPour.cellsToPour(
             room,
-            MTEHatchManualFluidInputPort.PE_TANK_CAPACITY,
+            port.pe$tankCapacity(),
             held.stackSize,
             content.amount);
         if (cells <= 0) return false;
-        // <b>这一次真倒了多少 mB。</b>不是 poured.amount——那是灌完之后罐里的总量（原存量 + 本次），拿它去填「已灌入
-        // %s mB」这句文案，罐里原本 12,799,000、这一下只倒 1,000 时会报成 12,800,000。每枚多少 mB 只有
-        // content.amount 知道（1,000 / 144 / 2,000…），所以本次量 = 整枚数 × 每枚 mB。乘出来用 long：cells 最多
-        // 12,800,000、content.amount 最小 1，乘积本来就被 cellsToPour 的第三个上限夹在 PE_TANK_CAPACITY 之内，用 long
-        // 只是不让它在任何输入下先溢出成负数。
+        // Message and debit use only the new fluid. Widen before multiplying and before adding to a nearly full tank.
         final long pouredMb = (long) cells * content.amount;
         // 先灌进罐，再从手里扣掉那几枚，最后还空单元：被扣掉的单元一定有流体进了罐，反过来罐里也不会多出一枚手里
         // 没扣过的量。罐内总量按罐的容量夹一次：room = 容量 - 存量 已经保证不越界，这里只是让"+ 之后必定还在 int 里"
         // 这件事不依赖那句推导。
         final int beforeFill = stored == null ? 0 : stored.amount;
         final net.minecraftforge.fluids.FluidStack poured = stored == null ? content.copy() : stored.copy();
-        poured.amount = (int) Math.min(MTEHatchManualFluidInputPort.PE_TANK_CAPACITY, beforeFill + pouredMb);
+        poured.amount = (int) Math.min(port.pe$tankCapacity(), beforeFill + pouredMb);
         port.pe$setTank(tank, poured);
         port.markDirty();
         player.inventory.decrStackSize(hand, cells);
@@ -10062,7 +10074,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         for (int i = 0; i < tanks; i++) {
             final net.minecraftforge.fluids.FluidStack there = port.pe$tank(i);
             if (there == null || there.amount <= 0) continue;
-            if (there.amount >= MTEHatchManualFluidInputPort.PE_TANK_CAPACITY) continue;
+            if (port.pe$tankCapacity() - there.amount < content.amount) continue;
             if (there.isFluidEqual(content)) return i;
         }
         for (int i = 0; i < tanks; i++) {
@@ -10219,7 +10231,8 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         pe$dropDimensionMarkerOnBreak();
         // 组网：这台方块不再存在，成员表里也要划掉。挂在拆毁钩子上而不是 invalidate()——区块卸载只是"暂时看不见"，
         // 那一侧照旧由存档恢复后的 join 接回来（见 loadNBTData）。
-        if (pe$nyarFreq != 0) PeNyarNet.pe$leave(pe$nyarFreq, this);
+        final IGregTechTileEntity nyarBase = getBaseMetaTileEntity();
+        if (pe$nyarFreq != 0 && nyarBase != null && nyarBase.isServerSide()) PeNyarNet.pe$leave(pe$nyarFreq, this);
         super.onBlockDestroyed();
         pe$releaseReactorBinding();
     }
@@ -10351,7 +10364,8 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
 
     /** Which of the three states a role is in; shared by the info text and the GUI rows. */
     public final String pe$stateKey(HatchRole role) {
-        if (pe$isOn(role)) return "pe.gt.hatch.state.active";
+        if (pe$nyarActive() && PeNyarNet.provides(role)) return "pe.gt.hatch.state.active";
+        if (pe$isOn(role) && !(role == HatchRole.PATTERN_INPUT && pe$nyarActive())) return "pe.gt.hatch.state.active";
         return pe$isRegistered(role) ? "pe.gt.hatch.state.idle" : "pe.gt.hatch.state.unset";
     }
 
@@ -10502,7 +10516,9 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
             PEGTHatchNetwork.pe$packWUm(PePcbHost.pe$wUm(pe$host())),
             // The three facts of that pane a client cannot derive: this block's flag policy, whether it carries the
             // celestial switch and whether that switch is on (see pe$pcbExtra).
-            pe$pcbExtra());
+            pe$pcbExtra(),
+            pe$atomMultiplier(),
+            pe$inputIsolated());
         return true;
     }
 
@@ -10537,6 +10553,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
     @Override
     public void saveNBTData(NBTTagCompound aNBT) {
         super.saveNBTData(aNBT);
+        pe$writeInputSettings(aNBT);
         aNBT.setTag("peExactInputRecovery", pe$recovery.save());
         aNBT.setInteger("peHarmonyTime", pe$harmonyTime);
         aNBT.setInteger("peHarmonyChance", pe$harmonyChance);
@@ -10744,8 +10761,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
             stocking.pe$writeToNBT(stockingTag);
             aNBT.setTag(NBT_STOCKING_INPUT, stockingTag);
         }
-        // Role 65's 25 tanks, for the same reason: a port is not a world tile, so nothing in the MTE NBT chain would save
-        // the fluid a player pumped in.
+        // Both manual assemblies and the standalone fluid port use this same indexed tank format.
         final MTEHatchManualFluidInputPort manualFluid = pe$manualFluidInputPortIfAny();
         if (manualFluid != null) {
             final NBTTagCompound manualFluidTag = new NBTTagCompound();
@@ -10901,6 +10917,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
     @Override
     public void loadNBTData(NBTTagCompound aNBT) {
         super.loadNBTData(aNBT);
+        pe$readInputSettings(aNBT);
         pe$terminalPatternChanged();
         // 组网频率先读：下面几条端口恢复路径都可能问 pe$nyarActive()，读到未夹紧的旧值会让它们答错。
         // 缺键的存档落在 0（"未填"），也就是这一行之前的行为。
@@ -11173,7 +11190,7 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         }
         // A saved tag proves the port existed, so it is created even when the role mask was cleared afterwards: dropping
         // the fluid a player pumped in because a switch was flipped would void it - the same rule as every port above. The
-        // getter answers null on a block whose row is 0 wide, so the tag of a foreign block cannot build a 25-tank row.
+        // tier supplies the tank count and capacity when the port is created.
         if (aNBT.hasKey(NBT_MANUAL_FLUID_INPUT)) {
             final MTEHatchManualFluidInputPort manualFluid = pe$manualFluidInputPort();
             if (manualFluid != null) manualFluid.pe$readFromNBT(aNBT.getCompoundTag(NBT_MANUAL_FLUID_INPUT));
@@ -11298,7 +11315,10 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
         pe$reactorReleased = false;
         // 组网：成员表是运行期结构（不存档），所以每读一次档就按当前状态补一次登记——区块重新加载后的第一 tick 之前，
         // 同频的其它方块就已经能看见这一台。频率为 0 时什么也不做，未组网的存档与改动前完全一样。
-        if (pe$nyarFreq != 0) PeNyarNet.pe$join(pe$nyarFreq, this);
+        final IGregTechTileEntity nyarBase = getBaseMetaTileEntity();
+        if (pe$nyarFreq != 0 && nyarBase != null && nyarBase.getWorld() != null && nyarBase.isServerSide()) {
+            PeNyarNet.pe$join(pe$nyarFreq, this);
+        }
     }
 
     /**
@@ -11324,10 +11344,12 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
     @Override
     public NBTTagCompound getDescriptionData() {
         final NBTTagCompound tag = super.getDescriptionData();
+        pe$writeInputSettings(tag);
         // The same codec as the save: this compound is the only channel the two masks have to the client, so it carries
         // both words of each mask, under the same keys the save uses.
         HatchRole.pe$writeMask(tag, NBT_REGISTERED_ROLES, pe$registeredRoles);
         HatchRole.pe$writeMask(tag, NBT_ACTIVE_ROLES, pe$activeRoles);
+        tag.setInteger(NBT_NYAR_FREQ, pe$nyarFreq);
         // Role 27's exponent travels with them: the panel prints and pre-fills the number from the block it belongs to
         // (PEGTHatchClient reads it off this tile), and the open packet carries no field for it. Every write of the value
         // issues this packet (see pe$applyFromGui), so the client's copy follows an edit one round trip later.
@@ -11441,6 +11463,8 @@ public abstract class MTEHatchProjectEBase extends MTEHatchOutputBus
     @Override
     public void onDescriptionPacket(NBTTagCompound data) {
         super.onDescriptionPacket(data);
+        pe$readInputSettings(data);
+        if (data.hasKey(NBT_NYAR_FREQ)) pe$nyarFreq = PeNyarNet.pe$clamp(data.getInteger(NBT_NYAR_FREQ));
         // A missing key must not clear the client's copy, hence the guard; a present one goes through the same reader as
         // the save. The first word key carries the "is either mask here at all" question the second one would repeat.
         if (data.hasKey(NBT_REGISTERED_ROLES + "0")) {

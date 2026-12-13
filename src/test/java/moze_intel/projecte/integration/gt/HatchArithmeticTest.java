@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.math.BigInteger;
+
 import org.junit.Test;
 
 /** Boundary cases for the exact arithmetic used before GT consumes any input. */
@@ -37,19 +39,28 @@ public class HatchArithmeticTest {
             PeChanceCollapseMath.expectedAmount(Integer.MAX_VALUE, Integer.MAX_VALUE, 10000));
     }
 
-    /** Red matter's row: the linear ceil(5n/4), which is exactly what spectral() used to be before the split. */
     @Test
-    public void atomSpectralRoundingAndWideAmounts() {
-        assertEquals(java.math.BigInteger.ZERO, PeHatchArithmetic.atomSpectral(java.math.BigInteger.ZERO));
-        assertEquals(java.math.BigInteger.valueOf(2), PeHatchArithmetic.atomSpectral(java.math.BigInteger.ONE));
-        assertEquals(java.math.BigInteger.valueOf(5), PeHatchArithmetic.atomSpectral(java.math.BigInteger.valueOf(4)));
-        assertEquals(java.math.BigInteger.valueOf(7), PeHatchArithmetic.atomSpectral(java.math.BigInteger.valueOf(5)));
-        final java.math.BigInteger wide = java.math.BigInteger.valueOf(Long.MAX_VALUE).multiply(java.math.BigInteger.TEN);
-        assertEquals(wide.multiply(java.math.BigInteger.valueOf(5)).add(java.math.BigInteger.valueOf(3))
-            .divide(java.math.BigInteger.valueOf(4)), PeHatchArithmetic.atomSpectral(wide));
-        for (int n = 0; n < 10000; n++) {
-            assertEquals((5L * n + 3) / 4,
-                PeHatchArithmetic.atomSpectral(java.math.BigInteger.valueOf(n)).longValue());
+    public void atomSpectralDefaultAndClampedBounds() {
+        final BigInteger five = BigInteger.valueOf(5);
+        assertEquals(1500, PeHatchArithmetic.ATOM_MULTIPLIER_DEFAULT);
+        assertEquals(BigInteger.ZERO, PeHatchArithmetic.atomSpectral(BigInteger.ZERO));
+        assertEquals(BigInteger.valueOf(8), PeHatchArithmetic.atomSpectral(five));
+        assertEquals(BigInteger.valueOf(3), PeHatchArithmetic.atomSpectral(BigInteger.valueOf(2)));
+        assertEquals(five, PeHatchArithmetic.atomSpectral(five, 1000));
+        assertEquals(five, PeHatchArithmetic.atomSpectral(five, Integer.MIN_VALUE));
+        assertEquals(BigInteger.valueOf(8), PeHatchArithmetic.atomSpectral(five, Integer.MAX_VALUE));
+    }
+
+    @Test
+    public void atomSpectralRoundsExactlyAtEveryMilliAcrossLongRange() {
+        final BigInteger wide = BigInteger.valueOf(Long.MAX_VALUE).shiftLeft(100).add(BigInteger.ONE);
+        final BigInteger scale = BigInteger.valueOf(1000);
+        for (int milli = 1000; milli <= 1500; milli++) {
+            assertEquals(milli, PeHatchArithmetic.atomSpectral(scale, milli).intValueExact());
+            final BigInteger target = wide.multiply(BigInteger.valueOf(milli));
+            final BigInteger actual = PeHatchArithmetic.atomSpectral(wide, milli);
+            assertTrue(actual.multiply(scale).compareTo(target) >= 0);
+            assertTrue(actual.subtract(BigInteger.ONE).multiply(scale).compareTo(target) < 0);
         }
     }
 

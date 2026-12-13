@@ -625,10 +625,9 @@ public final class PEGTHatchGuiHandler {
                 return host.pe$wirelessSendPort() instanceof MTEHatchWirelessSendPort
                     && ((MTEHatchWirelessSendPort) host.pe$wirelessSendPort()).functional();
             case MANUAL_FLUID_INPUT:
-                // 零罐的方块（红物质/天界那两档）没有这个端口：getter 在那里答 null，于是开页被拒——那两行本来也不带
-                // 角色 65（PE_SUPPORTED 里没有它）。
-                return host.pe$manualFluidInputPort() != null && host.pe$manualFluidInputPort()
-                    .functional();
+                // Only dark matter has a standalone fluid page. The other tiers expose their tanks through role 2.
+                return host.pe$supportsRole(role) && host.pe$manualFluidInputPort() != null
+                    && host.pe$manualFluidInputPort().functional();
             case WIRELESS_SEND_HATCH:
                 return host.pe$wirelessSendHatchPort() instanceof MTEHatchWirelessSendHatchPort
                     && ((MTEHatchWirelessSendHatchPort) host.pe$wirelessSendHatchPort()).functional();

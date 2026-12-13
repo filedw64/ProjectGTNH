@@ -10,8 +10,8 @@ import net.minecraftforge.fluids.FluidStack;
  * The record of which output arrays already carry the spectral bonus, by identity.
  *
  * <p><b>Why the bonus needs a record at all.</b> {@link PeSpectralOutputs} applies the formula to whatever array it is
- * handed, so applying it twice squares the bonus: two passes of ceil(5n/4) are 1.5625n, and two passes of the
- * pan-galactic n^E are n^(E*E). The settlement sits between GregTech's recipe logic and its delivery, and the same array
+ * handed, so applying it twice compounds the bonus: the red-matter multiplier or pan-galactic exponent
+ * would be applied to already boosted output. The settlement sits between GregTech's recipe logic and its delivery, and the same array
  * is offered to it more than once: the mixins settle from {@code checkProcessing}, {@code checkRecipe} and
  * {@code runMachine}, a controller keeps an unfinished batch in its own fields, and {@code loadNBTData} rebuilds the
  * arrays from a save. A boolean, or one remembered array, answers "was the last one paid", which is not the question: a

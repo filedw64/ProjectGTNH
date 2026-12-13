@@ -133,15 +133,15 @@ public class PeSpectralOrderTest {
     }
 
     /**
-     * The red-matter row is linear and cannot express an order, so a panel setting must not be able to move it.
+     * The red-matter row rounds the total regardless of the pan-galactic order setting.
      *
      * <p>{@code ceil(5n/4)} of 4 is 5 whether the batch says 4 copies or none, which is the property that keeps the
      * order switch attached to role 27 alone.
      */
     @Test public void theLinearRowIgnoresTheOrder() {
         final BigInteger perCopy = BigInteger.valueOf(4);
-        final PeSpectralRule atom = PeSpectralRule.of(HatchRole.ATOM_SPECTRAL, E_1_25,
-            MTEHatchProjectEBase.PE_SPECTRAL_AMPLIFY_FIRST);
+        final PeSpectralRule atom = PeCelestialModules.spectralRule(false, E_1_25,
+            MTEHatchProjectEBase.PE_SPECTRAL_AMPLIFY_FIRST, true, 1250);
         assertFalse(atom.amplifyFirst());
         assertEquals(BigInteger.valueOf(5), PeSpectralOutputs.amplifiedExact(perCopy, atom, 4));
         assertEquals(PeSpectralOutputs.amplifiedExact(perCopy, atom, 0L),

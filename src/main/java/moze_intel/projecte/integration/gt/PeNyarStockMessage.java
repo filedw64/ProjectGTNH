@@ -96,15 +96,19 @@ public final class PeNyarStockMessage implements IMessage {
                 byte[] name = row.name.getBytes(StandardCharsets.UTF_8);
                 byte[] key = row.translationKey.getBytes(StandardCharsets.UTF_8);
                 b.writeShort(key.length).writeBytes(key);
-                b.writeShort(name.length).writeBytes(name).writeInt(row.id).writeInt(row.damage).writeLong(row.amount);
+                b.writeShort(name.length).writeBytes(name).writeInt(row.id).writeInt(row.damage);
+                if (row.exactAmount.bitLength() <= Long.SIZE - 1) b.writeLong(row.exactAmount.longValue());
+                else {
+                    b.writeLong(0L);
+                    writeTotal(b, row.exactAmount);
+                }
                 int prefix = Math.min(8, row.variant.length());
                 b.writeByte(prefix).writeBytes(row.variant.substring(0, prefix).getBytes(StandardCharsets.US_ASCII));
             }
         }
 
         @Override public void fromBytes(ByteBuf b) {
-            // 7 bounded UTF-8 label/key pairs, 7 identity/quantity records, two 128-bit totals and fixed fields.
-            if (b.readableBytes() < 56 || b.readableBytes() > 6000) return;
+            if (b.readableBytes() < 56 || b.readableBytes() > 28000) return;
             try {
                 window = b.readInt(); session = b.readLong(); frequency = b.readInt(); sequence = b.readInt();
                 page = b.readInt(); pages = b.readInt(); fluids = b.readBoolean(); members = b.readInt();
@@ -121,9 +125,12 @@ public final class PeNyarStockMessage implements IMessage {
                     int length = b.readUnsignedShort();
                     if (length > PeNyarStock.NAME_CHARS * 4 || length > b.readableBytes()) return;
                     String name = b.readSlice(length).toString(StandardCharsets.UTF_8);
-                    int id = b.readInt(), damage = b.readInt(); long amount = b.readLong();
+                    int id = b.readInt(), damage = b.readInt();
+                    long legacyAmount = b.readLong();
+                    BigInteger amount = legacyAmount == 0 ? readTotal(b) : BigInteger.valueOf(legacyAmount);
+                    if (amount == null || amount.signum() <= 0) return;
                     int prefix = b.readUnsignedByte();
-                    if (amount <= 0 || prefix > 8 || prefix > b.readableBytes()) return;
+                    if (prefix > 8 || prefix > b.readableBytes()) return;
                     String variant = b.readSlice(prefix).toString(StandardCharsets.US_ASCII);
                     rows[i] = new PeNyarStock.Row(id, damage, variant, name, key, amount);
                 }
@@ -134,16 +141,23 @@ public final class PeNyarStockMessage implements IMessage {
         }
     }
 
-    // A collection has at most Integer.MAX_VALUE entries and a single amount is at most Long.MAX_VALUE.
     static void writeTotal(ByteBuf b, BigInteger n) {
+        if (n.signum() < 0) throw new IllegalArgumentException("total");
         byte[] bytes = n.toByteArray();
-        if (n.signum() < 0 || bytes.length > 16) throw new IllegalArgumentException("total");
-        b.writeByte(bytes.length).writeBytes(bytes);
+        if (bytes.length <= 16) b.writeByte(bytes.length);
+        else b.writeByte(0).writeInt(bytes.length);
+        b.writeBytes(bytes);
     }
 
     static BigInteger readTotal(ByteBuf b) {
+        if (!b.isReadable()) return null;
         int size = b.readUnsignedByte();
-        if (size < 1 || size > 16 || size > b.readableBytes()) return null;
+        if (size == 0) {
+            if (b.readableBytes() < Integer.BYTES) return null;
+            size = b.readInt();
+            if (size <= 16) return null;
+        } else if (size > 16) return null;
+        if (size > 2048 || size > b.readableBytes()) return null;
         byte[] bytes = new byte[size];
         b.readBytes(bytes);
         return new BigInteger(1, bytes);

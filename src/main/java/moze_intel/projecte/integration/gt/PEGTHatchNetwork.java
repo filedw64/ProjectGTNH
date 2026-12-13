@@ -13,7 +13,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidStack;
 
-import appeng.api.storage.data.IAEStack;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -141,6 +140,7 @@ public final class PEGTHatchNetwork {
         pe$channel.registerMessage(NyarPanelHandler.class, NyarPanelMessage.class, 14, Side.CLIENT);
         pe$channel.registerMessage(PeNyarStockMessage.Handler.class, PeNyarStockMessage.class, 15, Side.SERVER);
         pe$channel.registerMessage(PeNyarStockMessage.ReplyHandler.class, PeNyarStockMessage.Reply.class, 16, Side.CLIENT);
+        pe$channel.registerMessage(PeStockingDropMessage.Handler.class, PeStockingDropMessage.class, 17, Side.SERVER);
         // The queue only has work when a page request arrives, which is a server side event; registering the listener on
         // both sides keeps this in one place and costs one empty poll per client tick.
         FMLCommonHandler.instance()
@@ -204,10 +204,9 @@ public final class PEGTHatchNetwork {
         long[] supported, int meState, int meCache, long computation, long debugComputation, int harmonyTime, int harmonyChance,
         boolean childInherit, int childExcludeCount, ModuleRow[] moduleRows, int beamEnergy, int beamFocus,
         boolean beamPhoton, int beamParticle, int beamFrequency, int beamObserverFrequency, int pcbMask,
-        int pcbParamsA, int pcbParamsB, int pcbWUm10, int pcbExtra) {
+        int pcbParamsA, int pcbParamsB, int pcbWUm10, int pcbExtra, int atomMultiplier, boolean inputIsolated) {
         if (pe$channel == null || player == null) return;
-        pe$channel.sendTo(
-            new OpenMessage(
+        final OpenMessage message = new OpenMessage(
                 x,
                 y,
                 z,
@@ -233,8 +232,10 @@ public final class PEGTHatchNetwork {
                 pcbParamsA,
                 pcbParamsB,
                 pcbWUm10,
-                pcbExtra),
-            player);
+                pcbExtra);
+        message.atomMultiplier = atomMultiplier;
+        message.inputIsolated = inputIsolated;
+        pe$channel.sendTo(message, player);
     }
 
     /**
@@ -432,6 +433,8 @@ public final class PEGTHatchNetwork {
     public static final byte PE_BEE_KILL_SIX = 62;
     /** Op: step the cross-breed's result picker ({@code value} = delta -1 or +1); the pan nest only (D14). */
     public static final byte PE_BEE_CROSS = 63;
+    static final byte PE_INPUT_CIRCUIT_STEP = 64;
+    static final byte PE_STOCK_ITEM_CLICK = 65;
 
     /**
      * Asks the server to switch the open pattern bus container; {@code window} is that container's id.
@@ -440,9 +443,9 @@ public final class PEGTHatchNetwork {
      * {@code pe$request}, so the two bee rows deliberately have no wire method of their own: the one that used to sit in
      * this file was never called, and a second public path for the same message is a second path nobody tests.</p>
      */
-    public static void requestPage(int window, byte op, int value, String text) {
-        if (pe$channel == null) return;
-        pe$channel.sendToServer(new PageMessage(window, op, value, text == null ? "" : text));
+    static void requestPage(PEGTHatchPatternContainer container, byte op, int value, String text) {
+        if (pe$channel == null || !container.pe$inputViewReady()) return;
+        pe$channel.sendToServer(new PageMessage(container.windowId, container.pe$inputView(), op, value, text));
     }
 
     /** Asks the server to open the pattern bus container of the hatch at these coordinates (role panel button). */
@@ -473,10 +476,10 @@ public final class PEGTHatchNetwork {
      * Server to one player: the read-only fluid summary of role 3's buffer in the window {@code window}. Only a server can
      * answer this - a client has no buffer of its own, it mirrors what arrived here and nothing else.
      */
-    public static void sendStockingFluids(EntityPlayerMP player, int window, String[] names, long[] amounts,
+    public static void sendStockingFluids(EntityPlayerMP player, int window, int page, String[] names, long[] amounts,
         long[] consumed, int total, String filter, boolean automatic) {
         if (pe$channel == null || player == null) return;
-        pe$channel.sendTo(new FluidMessage(window, names, amounts, consumed, total, filter, automatic), player);
+        pe$channel.sendTo(new FluidMessage(window, page, names, amounts, consumed, total, filter, automatic), player);
     }
 
     public static final class FluidSummary {
@@ -504,6 +507,7 @@ public final class PEGTHatchNetwork {
 
     public static final class FluidMessage implements IMessage {
         private int window;
+        private int page;
         private int total;
         private String filter = "";
         private boolean automatic;
@@ -511,10 +515,11 @@ public final class PEGTHatchNetwork {
         private long[] amounts = new long[0];
         private long[] consumed = new long[0];
         public FluidMessage() {}
-        FluidMessage(int window, String[] names, long[] amounts, long[] consumed, int total, String filter, boolean automatic) {
+        FluidMessage(int window, int page, String[] names, long[] amounts, long[] consumed, int total, String filter, boolean automatic) {
             this.filter = filter;
             this.automatic = automatic;
             this.window = window;
+            this.page = page;
             this.names = names;
             this.amounts = amounts;
             this.consumed = consumed;
@@ -523,6 +528,7 @@ public final class PEGTHatchNetwork {
         @Override
         public void fromBytes(ByteBuf buf) {
             window = buf.readInt();
+            page = buf.readInt();
             total = buf.readInt();
             filter = ByteBufUtils.readUTF8String(buf);
             if (filter.length() > 128) throw new IllegalArgumentException("Ore filter too long");
@@ -542,6 +548,7 @@ public final class PEGTHatchNetwork {
         @Override
         public void toBytes(ByteBuf buf) {
             buf.writeInt(window);
+            buf.writeInt(page);
             buf.writeInt(total);
             ByteBufUtils.writeUTF8String(buf, filter);
             buf.writeBoolean(automatic);
@@ -568,7 +575,7 @@ public final class PEGTHatchNetwork {
             if (player.openContainer.windowId != message.window) return null;
             if (!(player.openContainer instanceof PEGTHatchPatternContainer)) return null;
             ((PEGTHatchPatternContainer) player.openContainer)
-                .pe$applyFluidSummary(new FluidSummary(message.names, message.amounts, message.consumed, message.total, message.filter, message.automatic));
+                .pe$applyFluidSummary(message.page, new FluidSummary(message.names, message.amounts, message.consumed, message.total, message.filter, message.automatic));
             return null;
         }
     }
@@ -577,14 +584,16 @@ public final class PEGTHatchNetwork {
     public static final class PageMessage implements IMessage {
 
         private int window;
+        private int inputView;
         private byte op;
         private int value;
         private String text;
 
         public PageMessage() {}
 
-        PageMessage(int window, byte op, int value, String text) {
+        PageMessage(int window, int inputView, byte op, int value, String text) {
             this.window = window;
+            this.inputView = inputView;
             this.op = op;
             this.value = value;
             this.text = text;
@@ -593,6 +602,7 @@ public final class PEGTHatchNetwork {
         @Override
         public void fromBytes(ByteBuf buf) {
             window = buf.readInt();
+            inputView = buf.readInt();
             op = buf.readByte();
             value = buf.readInt();
             text = ByteBufUtils.readUTF8String(buf);
@@ -601,6 +611,7 @@ public final class PEGTHatchNetwork {
         @Override
         public void toBytes(ByteBuf buf) {
             buf.writeInt(window);
+            buf.writeInt(inputView);
             buf.writeByte(op);
             buf.writeInt(value);
             ByteBufUtils.writeUTF8String(buf, text == null ? "" : text);
@@ -614,35 +625,27 @@ public final class PEGTHatchNetwork {
             if (!ctx.side.isServer()) return null;
             final EntityPlayerMP player = ctx.getServerHandler().playerEntity;
             if (player == null) return null;
-            // Same guard as the AE2 paged container: the window id has to be the open one, or a stale request from a
-            // closed window could page a container the player is not looking at any more.
-            if (player.openContainer == null || player.openContainer.windowId != message.window) return null;
-            if (!(player.openContainer instanceof PEGTHatchPatternContainer)) return null;
-            final PEGTHatchPatternContainer container = (PEGTHatchPatternContainer) player.openContainer;
-            // The overview request is the one operation that leaves the container, so it is resolved here, from the
-            // container's own hatch, and never handed to the container: the sneak right click opens the same screen.
-            final boolean overview = message.op == PE_PAGE_OVERVIEW;
-            final MTEHatchProjectEBase host = overview
-                ? pe$host(player, container.pe$x(), container.pe$y(), container.pe$z())
-                : null;
-            if (overview && host == null) return null;
-            pe$tasks.add(new Runnable() {
-
-                @Override
-                public void run() {
-                    if (player.openContainer != container || !container.canInteractWith(player)) return;
-                    if (host != null) {
-                        // The window closes first: the role panel is a client screen with no container of its own, so
-                        // it must not come up over a container the server still holds open.
-                        player.closeScreen();
-                        host.pe$openRolePanel(player);
-                        return;
-                    }
+            pe$tasks.add(() -> {
+                final PEGTHatchPatternContainer container = pe$inputWindow(player, message.window, message.inputView);
+                if (container == null) return;
+                if (message.op == PE_PAGE_OVERVIEW) {
+                    final MTEHatchProjectEBase host = pe$host(player, container.pe$x(), container.pe$y(), container.pe$z());
+                    if (host == null) return;
+                    player.closeScreen();
+                    host.pe$openRolePanel(player);
+                } else {
                     container.pe$applyRequest(message.op, message.value, message.text);
                 }
             });
             return null;
         }
+    }
+
+    /** Server-thread lookup shared by page controls and NEI drops. */
+    static PEGTHatchPatternContainer pe$inputWindow(EntityPlayerMP player, int window, int inputView) {
+        if (!(player.openContainer instanceof PEGTHatchPatternContainer container)) return null;
+        return container.windowId == window && container.pe$matchesInputView(inputView)
+            && container.canInteractWith(player) && container.isPlayerNotUsingContainer(player) ? container : null;
     }
 
     /**
@@ -976,6 +979,9 @@ public final class PEGTHatchNetwork {
          */
         private int pcbExtra;
 
+        public int atomMultiplier = 1500;
+        public boolean inputIsolated;
+
         public OpenMessage() {}
 
         OpenMessage(int x, int y, int z, long[] registered, long[] active, long[] supported, int meState, int meCache,
@@ -1118,6 +1124,8 @@ public final class PEGTHatchNetwork {
                 final int moduleZ = buf.readInt();
                 moduleRows[i] = new ModuleRow(name, moduleX, moduleY, moduleZ, buf.readBoolean());
             }
+            atomMultiplier = buf.readInt();
+            inputIsolated = buf.readBoolean();
         }
 
         @Override
@@ -1155,6 +1163,8 @@ public final class PEGTHatchNetwork {
                 buf.writeInt(row.pe$z());
                 buf.writeBoolean(row.pe$excluded());
             }
+            buf.writeInt(atomMultiplier);
+            buf.writeBoolean(inputIsolated);
         }
 
         /**
@@ -1258,7 +1268,9 @@ public final class PEGTHatchNetwork {
                     message.pcbParamsA,
                     message.pcbParamsB,
                     message.pe$pcbWUm10(),
-                    message.pe$pcbExtra());
+                    message.pe$pcbExtra(),
+                    message.atomMultiplier,
+                    message.inputIsolated);
             }
             return null;
         }
@@ -1306,7 +1318,9 @@ public final class PEGTHatchNetwork {
                 if (message.op == MTEHatchProjectEBase.PE_OP_COMPUTATION
                     || message.op == MTEHatchProjectEBase.PE_OP_HARMONY_TIME
                     || message.op == MTEHatchProjectEBase.PE_OP_HARMONY_CHANCE
-                    || message.op == MTEHatchProjectEBase.PE_OP_CHILD_INHERIT) host.pe$openRolePanel(player);
+                    || message.op == MTEHatchProjectEBase.PE_OP_CHILD_INHERIT
+                    || message.op == MTEHatchProjectEBase.PE_OP_INPUT_ISOLATION
+                    || message.op == MTEHatchProjectEBase.PE_OP_ATOM_MULTIPLIER) host.pe$openRolePanel(player);
                 // Role 29's two lines are block state the open packet has no field for - the claimed map and the conflict
                 // flag - so its operation is answered the way role 27's exponent is: the description packet is the only
                 // channel that carries them, and the panel would otherwise keep printing the claim from before the click.
@@ -2142,22 +2156,10 @@ public final class PEGTHatchNetwork {
      */
     static NyarPanelMessage pe$nyarPanel(int x, int y, int z, int freq, boolean active, boolean cells) {
         final PeNyarPool pool = freq <= 0 ? null : PeNyarNet.pe$pool(freq);
-        int itemKinds = 0;
-        int fluidKinds = 0;
-        BigInteger itemTotal = BigInteger.ZERO;
-        BigInteger fluidTotal = BigInteger.ZERO;
-        if (pool != null) {
-            for (IAEStack<?> entry : pool.pe$items()) {
-                if (entry == null || entry.getStackSize() <= 0) continue;
-                itemKinds++;
-                itemTotal = itemTotal.add(BigInteger.valueOf(entry.getStackSize()));
-            }
-            for (IAEStack<?> entry : pool.pe$fluids()) {
-                if (entry == null || entry.getStackSize() <= 0) continue;
-                fluidKinds++;
-                fluidTotal = fluidTotal.add(BigInteger.valueOf(entry.getStackSize()));
-            }
-        }
+        final int itemKinds = pool == null ? 0 : pool.pe$kinds(false);
+        final int fluidKinds = pool == null ? 0 : pool.pe$kinds(true);
+        final BigInteger itemTotal = pool == null ? BigInteger.ZERO : pool.pe$total(false);
+        final BigInteger fluidTotal = pool == null ? BigInteger.ZERO : pool.pe$total(true);
         if (!cells) {
             return new NyarPanelMessage(x, y, z, PE_NYAR_SCOPE_BLOCK, active, freq, itemKinds, fluidKinds, itemTotal,
                 fluidTotal, null, null, null, null);

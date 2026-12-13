@@ -52,12 +52,8 @@ import tectech.thing.metaTileEntity.multi.base.TTMultiblockBase;
  * fall apart when a player flips a switch - and only loses its function, which the port and the main tile decide for
  * themselves ({@link HatchPort#functional()}).</p>
  *
- * <p><b>The one exception is the dual input family.</b> GT collects those itself, by {@code instanceof IDualInputHatch}
- * on the base tile's MTE ({@code MTEMultiBlockBase.java:2076-2081}), so there is no injected collector between the
- * structure check and {@code mDualInputHatches} and a block with that role still unregistered is accepted on the slot -
- * it simply answers every dual input call with "nothing" ({@code MTEHatchProjectEBase}'s forwarding methods, and
- * {@link HatchPort#functional()} inside the port). A registered role is put into the same list by
- * {@link #pe$registerPort} when the generic collector reaches this class.</p>
+ * <p>GT's stock bus collector first accepts an {@code IDualInputHatch}. After acceptance, {@link PeInputRouting}
+ * reconciles the ordinary and dual lists with the same rules used by the other collectors and periodic repair.</p>
  *
  * <p><b>Ports.</b> A hatch is one block but may need to sit in several of GT's typed hatch lists at once, and those lists
  * are typed to concrete hatch families ({@code List<MTEHatchOutputBus>}, {@code List<MTEHatchOutput>}, ...), so one
@@ -107,6 +103,17 @@ public final class HatchRoles {
             if (pe$roleInFamily(role, element) && isRegistered.test(role)) return true;
         }
         return false;
+    }
+
+    /** Assemblies also provide fluids even if no port has been created yet on the first structure check. */
+    public static boolean pe$acceptsFluidInput(MTEHatchProjectEBase hatch) {
+        return pe$acceptsFluidInput(hatch::pe$isRegistered, hatch.pe$manualFluidSlots() > 0
+            && !hatch.pe$supportsRole(HatchRole.MANUAL_FLUID_INPUT));
+    }
+
+    static boolean pe$acceptsFluidInput(java.util.function.Predicate<HatchRole> registered, boolean assembly) {
+        return pe$anyRoleInFamily(registered, HatchElement.InputHatch) || registered.test(HatchRole.WATER_INTAKE)
+            || registered.test(HatchRole.DUAL_INPUT_ME) || assembly && registered.test(HatchRole.MANUAL_INPUT_4X4);
     }
 
     /**
@@ -304,6 +311,8 @@ public final class HatchRoles {
             registered = true;
         }
 
+        PeInputRouting.sync(machine, hatch);
+
         // The block's own casing belongs to the position, not to the role set: every position the structure accepts
         // wears the casing of that structure, and each port above wears its own. A block with no role registered is
         // not a hatch slot at all, so it gets no casing either. The repetition costs nothing - MTEHatch.updateTexture
@@ -386,32 +395,18 @@ public final class HatchRoles {
      * items sit in the block's grid, {@code ProcessingLogic.inputItems} does not contain them, and the machine says
      * 「未找到可用合成表」.</p>
      *
-     * <p><b>Only the two input families, and only on a formed host.</b> The recipe check reads {@code mInputBusses}
-     * ({@code getStoredInputsForColor}) and {@code mInputHatches} ({@code getStoredFluidsForColor}) and nothing else, so
-     * those are the two lists worth healing; every other family's list is read by the role's own host path, which has the
-     * structure check as its natural trigger anyway. {@code mMachine} is the guard that keeps this off a controller that is
-     * not a machine: writing hatch lists into a half-built controller would feed the next structure check a position it did
-     * not accept.</p>
-     *
-     * <p><b>Why it is safe to call repeatedly.</b> Both branches of {@link #pe$registerPortUnchecked} it reaches are
-     * {@code contains}-guarded, so a port already in the list is left alone; a genuine structure check clears the lists
-     * first ({@code clearHatches}) and refills them itself, so this can never build a list a check would not.</p>
+     * <p>Use the same idempotent projection as a full structure check. Changing isolation must remove stale entries
+     * from the other input path, including the merged tank and the stocking adapters.</p>
      */
     public static void pe$healInputPortLists(MTEMultiBlockBase machine, MTEHatchProjectEBase hatch) {
         if (machine == null || hatch == null || !machine.mMachine) return;
-        for (Map.Entry<HatchRole, MetaTileEntity> entry : hatch.pe$ports()
-            .entrySet()) {
-            final HatchRole role = entry.getKey();
-            if (!hatch.pe$isRegistered(role)) continue;
-            final HatchRole.Target target = role.target();
-            if (target != HatchRole.Target.INPUT_BUS && target != HatchRole.Target.INPUT_HATCH) continue;
-            if (!(entry.getValue() instanceof MTEHatch)) continue;
-            pe$registerPort(machine, hatch, role, entry.getValue(), 0);
-        }
+        PeInputRouting.sync(machine, hatch);
     }
 
     /** Adds the parent's registered ports through the same collectors used by a physical hatch. */
-    static void share(MTEMultiBlockBase machine, MTEHatchProjectEBase hatch) {        boolean output = false;
+    static void share(MTEMultiBlockBase machine, MTEHatchProjectEBase hatch) {
+        PeInputRouting.sync(machine, hatch);
+        boolean output = false;
         for (HatchRole role : HatchRole.values()) {
             if (role.target() == HatchRole.Target.OUTPUT_BUS && hatch.pe$isRegistered(role)) output = true;
         }
@@ -425,58 +420,9 @@ public final class HatchRoles {
         }
     }
 
-    /**
-     * The half of the {@code INPUT_BUS} case that a stock host never does: puts <b>role 2's port</b> into
-     * {@code mInputBusses} for a block that occupies a real input bus slot.
-     *
-     * <p><b>Why the collector cannot do it by itself.</b> {@code addInputBusToMachineList} opens with
-     * {@code instanceof IDualInputHatch} ({@code MTEMultiBlockBase.java:2076-2081}) and files <b>the block</b> under
-     * {@code mDualInputHatches}, so it never reaches the {@code MTEHatchInputBus} branch below it (:2085-2091); role 2's
-     * port is a real bus but is not the collected object. The {@code INPUT_BUS} case of
-     * {@link #pe$registerPortUnchecked} is the only other place that adds it, and it runs from {@link #pe$attach} - which
-     * {@code PeGtHatchRoleMixin.pe$gateInputBus} calls on an Eye of Harmony only, every other host letting the stock body
-     * through. On any ordinary multiblock the port would therefore exist, hold the goods, and stay invisible to the
-     * recipe check that walks {@code mInputBusses} (:1083-1093, :1112-1122) - the "no usable recipe found" symptom.</p>
-     *
-     * <p><b>Called after the stock answer, never instead of it.</b> {@code PeGtHatchRoleMixin.pe$collectInputBusPort}
-     * runs this at {@code RETURN} and only when the collector answered {@code true}, so GregTech keeps deciding two
-     * things this method must not decide: {@code supportsCraftingMEBuffer()} (:2077 - {@code false} on
-     * {@code MTECircuitAssemblyLine.java:674-677} and {@code MTETreeFarm.java:182-184}, and a block refused there has to
-     * get no bus either, or the slot would count as filled for a machine GT just said no to) and the texture/crafting
-     * icon pair of the dual input branch (:2078-2079). Reimplementing that branch here would flip those machines from
-     * "slot refused" to "slot taken".</p>
-     *
-     * <p><b>Idempotent.</b> A structure check clears every hatch list before re-reading the pattern ({@code clearHatches},
-     * :484-496, called from {@code checkStructure} :506-510), so the repeats are free; within one pass the {@code contains}
-     * test is what keeps the port from being listed twice, which matters because the same port can also arrive through
-     * {@link #pe$attach}'s {@code INPUT_BUS} case (a block of this line reached through {@code addToMachineList}, or an
-     * Eye of Harmony).</p>
-     *
-     * <p>A block whose role 2 is switched off is <b>not</b> skipped here: the port keeps its place in
-     * {@code mInputBusses} so the structure stays whole, and {@code MTEHatchManualInputPort.getStackInSlot}
-     * ({@code MTEHatchManualInputPort.java:221-224}) answers {@code null} through {@code functional()} until the row is
-     * switched back on.</p>
-     */
+    /** The stock input-bus collector accepted this tile. Attach its ports and remember this controller for repair. */
     public static void pe$registerManualInputBus(MTEMultiBlockBase machine, MTEHatchProjectEBase hatch, int casing) {
-        try {
-            // Role 1 (pattern) and role 3 (dual input ME) keep the dual-input half alone; only role 2 is an item region
-            // that has to be seen as a bus (see MTEHatchProjectEBase#pe$extraInventories for why it left inventories()).
-            final boolean role2 = hatch.pe$isRegistered(HatchRole.MANUAL_INPUT_4X4);
-            if (!role2) return;
-            // Created lazily and owned by the block afterwards (MTEHatchProjectEBase#pe$manualInputPort), i.e. the slot
-            // array is allocated on the first structure check of a block that carries the row, never for the prototype.
-            final MTEHatchManualInputPort port = hatch.pe$manualInputPort();
-            final boolean alreadyIn = machine.mInputBusses.contains(port);
-            if (alreadyIn) return;
-            // Same two calls every other port of this line gets in pe$attachUnchecked; both are no-ops when unchanged
-            // (GT MTEHatch.java:103-108).
-            ((MTEHatch) port).updateTexture(casing);
-            ((MTEHatch) port).updateCraftingIcon(machine.getMachineCraftingIcon());
-            machine.mInputBusses.add(port);
-        } catch (Throwable t) {
-            // Same rule as pe$registerPort: the port stays out of the list, the structure check stands, nothing rethrown.
-            PEDiagnostics.note("HatchRoles.pe$registerManualInputBus", t);
-        }
+        pe$attach(machine, hatch.getBaseMetaTileEntity(), casing);
     }
 
     private static void pe$registerPort(MTEMultiBlockBase machine, MTEHatchProjectEBase hatch, HatchRole role,
@@ -545,39 +491,8 @@ public final class HatchRoles {
                 }
                 break;
             case INPUT_BUS:
-                // A dual input family is collected by the block itself, never by a port: GT tests the base tile's MTE for
-                // IDualInputHatch and puts that object into mDualInputHatches (MTEMultiBlockBase.java:2076-2081), and
-                // this tile is what implements it. Registering the port as well would let the machine walk the same
-                // patterns twice.
-                //
-                // Role 2 is the one exception, and it is the whole point of the row: its port carries no patterns at
-                // all, so it is registered as what it already is - an MTEHatchInputBus in mInputBusses (:466 below) -
-                // while this block keeps its own dual-input registration next to it for role 1's pattern slots
-                // (:473 below). Both are needed, and GT consults the two lists in two separate passes one after the
-                // other rather than in one: the dual walk over mDualInputHatches runs first and returns on the first
-                // recipe it finds (MTEMultiBlockBase.java:1040-1068, the return at :1060), and the walk over
-                // mInputBusses runs only after that pass came up empty (:1083-1120). A block that both passes can see
-                // is therefore never counted twice - the pass holding the matching recipe ends the search.
-                //
-                // What that buys, without this mod testing any switch: with input separation off GT merges every bus
-                // through getStoredInputsForColor (:1110, which walks mInputBusses at :1778-1798), so material spread
-                // over two of these blocks and an ordinary bus meets in one recipe; with it on GT walks mInputBusses
-                // one by one itself (:1090-1107), which is exactly the "per hatch unless separation is enabled"
-                // behaviour the requirement asks for.
-                if (role == HatchRole.MANUAL_INPUT_4X4 && port instanceof MTEHatchManualInputPort) {
-                    if (!machine.mInputBusses.contains(port)) machine.mInputBusses.add((MTEHatchManualInputPort) port);
-                    // An Eye of Harmony is the one host that must not receive this block as a dual input hatch at all:
-                    // its structure check refuses to form while mDualInputHatches is non-empty
-                    // (MTEEyeOfHarmony.java:874-877), which is why the branch here has always given it the bus and
-                    // nothing else. This change keeps that exactly as it was.
-                    if (machine instanceof tectech.thing.metaTileEntity.multi.MTEEyeOfHarmony) break;
-                }
-                if (!machine.mDualInputHatches.contains(hatch)) machine.mDualInputHatches.add(hatch);
-                break;
             case INPUT_HATCH:
-                if (port instanceof MTEHatchInput && !machine.mInputHatches.contains(port)) {
-                    machine.mInputHatches.add((MTEHatchInput) port);
-                }
+                // Project the complete physical hatch once, outside the role-map iteration (PeInputRouting.sync).
                 break;
             case MUFFLER:
                 // Same shape as the output hatch above, and the one place where the collector matters: the muffler

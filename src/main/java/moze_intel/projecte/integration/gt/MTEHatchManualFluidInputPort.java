@@ -10,8 +10,8 @@ import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.implementations.MTEHatchMultiInput;
 
 /**
- * Role 65 of {@link HatchRole}: the block's <b>manual fluid input</b> - 25 plain fluid tanks the player fills by hand, on
- * the same block that plays every other role of the line.
+ * The dark matter hatch has 25 manual fluid tanks under role 65. The red matter and pan-galactic hatches have 18 tanks
+ * alongside the item slots under role 2, with the same switch and a separate GT fluid port.
  *
  * <p><b>Why the parent is {@code MTEHatchMultiInput} and not {@code MTEHatchInputHatch}.</b> The row's own Javadoc
  * ({@code HatchRole.MANUAL_FLUID_INPUT}) names {@code MTEHatchInputHatch}, and that class <b>does not exist</b> in the
@@ -30,10 +30,8 @@ import gregtech.api.metatileentity.implementations.MTEHatchMultiInput;
  * <p><b>Why the capacity is an override of a constructor-time method.</b> {@code mCapacityPer} is
  * {@code public final int}, assigned in the parent's constructor from {@code getCapacityPerTank(aTier, aSlot)}
  * ({@code MTEHatchMultiInput.java:42, 52}), and the parent's {@code fill}/{@code drain}/{@code getCapacity} then read that
- * field. The method is {@code public} and <b>not</b> {@code final} ({@code MTEHatchInput.java:79-81}), so the one way to give
- * every tank 12,800,000 mB - rather than the tier formula {@code 8000 * 2^tier / aSlot} - is to override
- * {@link #getCapacityPerTank(int, int)} with a constant. It answers a {@code static final} constant on purpose: the parent
- * calls it <em>during</em> this constructor, before any instance field exists, and a constant cannot read one.</p>
+ * field. {@link #getCapacityPerTank(int, int)} uses the supplied tier because the parent calls it before the host field
+ * has been set.</p>
  *
  * <p><b>It never ticks.</b> The port is a real {@code MTEHatch*} whose base tile is the block's forwarding view, not a tile
  * in the world (#GT-11), so nothing advances it and nothing here may need advancing: the tanks are written by the player (or
@@ -78,13 +76,16 @@ public class MTEHatchManualFluidInputPort extends MTEHatchMultiInput implements 
 
     @Override
     public HatchRole role() {
-        return HatchRole.MANUAL_FLUID_INPUT;
+        return pe$fluidRole(mTier);
     }
 
-    /** A port whose role is switched off keeps its place in the machine list and does nothing (see {@link HatchPort}). */
+    static HatchRole pe$fluidRole(int tier) {
+        return tier == MTEHatchDarkMatterSuper.PE_TIER ? HatchRole.MANUAL_FLUID_INPUT : HatchRole.MANUAL_INPUT_4X4;
+    }
+
     @Override
     public boolean functional() {
-        return pe$host != null && pe$host.pe$roleEnabled(HatchRole.MANUAL_FLUID_INPUT);
+        return pe$host != null && pe$host.pe$roleEnabled(role());
     }
 
     /** The host is the block; a port is never placed as a block, so this only has to be side effect free. */
@@ -95,13 +96,18 @@ public class MTEHatchManualFluidInputPort extends MTEHatchMultiInput implements 
 
     // ---------------------------------------------------------------- the tanks
 
-    /**
-     * Every tank of this port holds {@link #PE_TANK_CAPACITY}, whatever the tier or the row width is. Called by the parent's
-     * constructor before this object's fields exist, so it must not read one - see the class doc.
-     */
     @Override
     public int getCapacityPerTank(int aTier, int aSlot) {
-        return PE_TANK_CAPACITY;
+        return pe$capacityForTier(aTier);
+    }
+
+    static int pe$capacityForTier(int tier) {
+        return tier == MTEHatchDarkMatterSuper.PE_TIER ? PE_TANK_CAPACITY : Integer.MAX_VALUE;
+    }
+
+    /** Capacity of one tank, as used by the GT fluid handlers. */
+    public int pe$tankCapacity() {
+        return mCapacityPer;
     }
 
     /** How many tanks this row carries; the block decides ({@link MTEHatchProjectEBase#pe$manualFluidSlots()}). */
@@ -159,25 +165,37 @@ public class MTEHatchManualFluidInputPort extends MTEHatchMultiInput implements 
             // Through the switch-free accessor: a role that happens to be off must not cost the player his fluid.
             final FluidStack stored = pe$tank(i);
             if (stored == null || stored.amount <= 0) continue;
-            final NBTTagCompound entry = new NBTTagCompound();
-            entry.setInteger(NBT_TANK, i);
-            entry.setTag(NBT_FLUID, stored.writeToNBT(new NBTTagCompound()));
-            tanks.appendTag(entry);
+            pe$appendTank(tanks, i, stored.writeToNBT(new NBTTagCompound()));
         }
         aNBT.setTag(NBT_TANKS, tanks);
     }
 
-    /** Reads it back; a tank index outside the row this block now has is dropped rather than clamped into another. */
-    public void pe$readFromNBT(NBTTagCompound aNBT) {
-        for (int i = 0; i < pe$tankCount; i++) pe$setTank(i, null);
-        final NBTTagList tanks = aNBT.getTagList(NBT_TANKS, 10);
+    static void pe$appendTank(NBTTagList tanks, int index, NBTTagCompound fluid) {
+        final NBTTagCompound entry = new NBTTagCompound();
+        entry.setInteger(NBT_TANK, index);
+        entry.setTag(NBT_FLUID, fluid);
+        tanks.appendTag(entry);
+    }
+
+    /** Keep legacy indexed saves. Validate the index and quantity before resolving a Forge fluid. */
+    void pe$readTankEntries(NBTTagCompound tag, java.util.function.BiConsumer<Integer, NBTTagCompound> load) {
+        final NBTTagList tanks = tag.getTagList(NBT_TANKS, 10);
         for (int k = 0; k < tanks.tagCount(); k++) {
             final NBTTagCompound entry = tanks.getCompoundTagAt(k);
-            final int tank = entry.getInteger(NBT_TANK);
-            if (tank < 0 || tank >= pe$tankCount) continue;
-            final FluidStack stored = FluidStack.loadFluidStackFromNBT(entry.getCompoundTag(NBT_FLUID));
-            if (stored == null || stored.amount <= 0) continue;
-            pe$setTank(tank, stored);
+            if (!entry.hasKey(NBT_TANK, 3)) continue;
+            final int index = entry.getInteger(NBT_TANK);
+            if (index < 0 || index >= pe$tankCount) continue;
+            final NBTTagCompound fluid = entry.getCompoundTag(NBT_FLUID);
+            final int amount = fluid.getInteger("Amount");
+            if (amount > 0 && amount <= pe$tankCapacity()) load.accept(index, fluid);
         }
+    }
+
+    public void pe$readFromNBT(NBTTagCompound aNBT) {
+        for (int i = 0; i < pe$tankCount; i++) pe$setTank(i, null);
+        pe$readTankEntries(aNBT, (index, tag) -> {
+            final FluidStack stored = FluidStack.loadFluidStackFromNBT(tag);
+            if (stored != null) pe$setTank(index, stored);
+        });
     }
 }

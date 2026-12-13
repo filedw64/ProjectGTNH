@@ -361,7 +361,8 @@ public final class PEGTHatchNyarFilterGui extends GuiContainer {
                     + (r.variant.isEmpty() ? "" : " · NBT " + r.variant);
                 List<String> lines = new ArrayList<>(fontRendererObj.listFormattedStringToWidth(rowName(r), Math.min(220, width - 20)));
                 lines.add(identity);
-                lines.add(r.amount + " " + (stockFluids ? "mB" : tr("items_unit")));
+                lines.addAll(fontRendererObj.listFormattedStringToWidth(
+                    r.exactAmount + " " + (stockFluids ? "mB" : tr("items_unit")), Math.min(220, width - 20)));
                 drawHoveringText(lines, mouseX, mouseY, fontRendererObj);
             }
             return;
@@ -464,15 +465,16 @@ public final class PEGTHatchNyarFilterGui extends GuiContainer {
             }
             if (keepCell == cell) continue;
             final String number = Long.toString(pe$keepShown(cell));
-            fontRendererObj.drawString(
-                number,
-                container.pe$keepX(cell) + container.pe$keepWidth()
-                    - 2
-                    - fontRendererObj.getStringWidth(number),
-                container.pe$keepY(cell) + 5,
-                COLOR_TEXT);
+            final int width = fontRendererObj.getStringWidth(number);
+            final float scale = Math.min(1F, (container.pe$keepWidth() - 4F) / Math.max(1, width));
+            org.lwjgl.opengl.GL11.glPushMatrix();
+            org.lwjgl.opengl.GL11.glTranslatef(container.pe$keepX(cell) + container.pe$keepWidth() - 2 - width * scale,
+                container.pe$keepY(cell) + (container.pe$keepHeight() - fontRendererObj.FONT_HEIGHT * scale) / 2F, 0);
+            org.lwjgl.opengl.GL11.glScalef(scale, scale, 1F);
+            fontRendererObj.drawString(number, 0, 0, COLOR_TEXT);
+            org.lwjgl.opengl.GL11.glPopMatrix();
         }
-        fontRendererObj.drawString(pe$poolText(), container.edge(), container.poolTop(), COLOR_DIM);
+        drawFitted(pe$poolText(), container.poolTop(), COLOR_DIM);
         fontRendererObj.drawString(
             label(
                 container.pe$fluidPage() ? "pe.gt.nyar.filter.fluid_hint" : "pe.gt.nyar.filter.item_hint",
@@ -567,7 +569,11 @@ public final class PEGTHatchNyarFilterGui extends GuiContainer {
         for (int i = 0; i < displayed.rows.length; i++) {
             PeNyarStock.Row row = displayed.rows[i];
             int y = FIRST_ROW + i * ROW_HEIGHT;
-            String amount = Long.toString(row.amount) + (stockFluids ? " mB" : "");
+            String amount = row.exactAmount + (stockFluids ? " mB" : "");
+            if (fontRendererObj.getStringWidth(amount) > (right - left) / 2) {
+                amount = moze_intel.projecte.integration.ae2.ExactAmounts.format(row.exactAmount)
+                    + (stockFluids ? " mB" : "");
+            }
             int amountX = right - fontRendererObj.getStringWidth(amount);
             fontRendererObj.drawString(fontRendererObj.trimStringToWidth(rowName(row), amountX - left - 6), left, y, COLOR_TEXT);
             fontRendererObj.drawString(amount, amountX, y, COLOR_TEXT);

@@ -4,6 +4,7 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidStack;
 
 import gregtech.api.interfaces.ITexture;
@@ -11,6 +12,7 @@ import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.implementations.MTEHatchInputBus;
 import gregtech.api.objects.GTDualInputPattern;
+import gregtech.api.util.GTOreDictUnificator;
 import gregtech.api.util.GTUtility;
 import gregtech.common.tileentities.machines.IDualInputInventoryWithPattern;
 
@@ -72,7 +74,7 @@ public class MTEHatchManualInputPort extends MTEHatchInputBus implements HatchPo
     public static final String NBT_SLOTS = "slots";
     public static final String NBT_SLOT = "slot";
     public static final String NBT_ITEM = "item";
-    /** The P the tag was written with: a block whose tier changed reads its slots at the right offsets or not at all. */
+    /** Width at save time. On load, each real slot is restored by its absolute index. */
     public static final String NBT_SLOT_COUNT = "slotCount";
 
     /** The block this port belongs to; its active role set decides whether the port does anything. */
@@ -139,11 +141,53 @@ public class MTEHatchManualInputPort extends MTEHatchInputBus implements HatchPo
     }
 
     @Override
+    public boolean allowSelectCircuit() {
+        return false;
+    }
+
+    @Override
     public boolean isValidSlot(int aIndex) {
         return aIndex >= 0 && aIndex < pe$slotCount;
     }
 
-    /** Whether this inventory offers fluids; it does not, the stocking port owns those (GT :1252-1254 asks the hatch). */
+    /** GT's regular recipe loops scan indexed reads. The two dark-tier circuits have no backing inventory slots. */
+    @Override
+    public int getSizeInventory() {
+        return pe$host instanceof MTEHatchDarkMatterSuper ? pe$slotCount + 2 : pe$slotCount;
+    }
+
+    @Override
+    public void setInventorySlotContents(int index, ItemStack stack) {
+        if (isValidSlot(index)) super.setInventorySlotContents(index, stack);
+    }
+
+    @Override
+    public ItemStack decrStackSize(int aIndex, int aAmount) {
+        return isValidSlot(aIndex) && aAmount > 0 ? super.decrStackSize(aIndex, aAmount) : null;
+    }
+
+    @Override
+    public boolean allowPutStack(IGregTechTileEntity base, int index, ForgeDirection side, ItemStack stack) {
+        return functional() && isValidSlot(index) && super.allowPutStack(base, index, side, stack);
+    }
+
+    @Override
+    public boolean allowPullStack(IGregTechTileEntity base, int index, ForgeDirection side, ItemStack stack) {
+        return functional() && isValidSlot(index) && super.allowPullStack(base, index, side, stack);
+    }
+
+    @Override
+    protected boolean limitedAllowPutStack(int index, ItemStack stack) {
+        if (!isValidSlot(index)) return false;
+        // GT's default loop uses the indexed recipe view's size to scan the backing array.
+        final ItemStack unified = GTOreDictUnificator.get_nocopy(stack);
+        for (int i = 0; i < pe$slotCount; i++) {
+            if (GTUtility.areStacksEqual(unified, mInventory[i])) return i == index;
+        }
+        return mInventory[index] == null;
+    }
+
+    /** The manual assembly's fluids live in its separately attached tank port. */
     public boolean pe$supportsFluids() {
         return false;
     }
@@ -190,7 +234,8 @@ public class MTEHatchManualInputPort extends MTEHatchInputBus implements HatchPo
     public ItemStack[] getItemInputs() {
         if (!functional()) return new ItemStack[0];
         pe$prune();
-        int filled = 0;
+        final ItemStack circuit = pe$manualCircuit(role());
+        int filled = circuit == null ? 0 : 1;
         for (int i = 0; i < pe$slotCount; i++) {
             if (mInventory[i] != null) filled++;
         }
@@ -200,6 +245,7 @@ public class MTEHatchManualInputPort extends MTEHatchInputBus implements HatchPo
             final ItemStack stack = mInventory[i];
             if (stack != null) all[at++] = stack;
         }
+        if (circuit != null) all[at] = circuit;
         return all;
     }
 
@@ -220,10 +266,19 @@ public class MTEHatchManualInputPort extends MTEHatchInputBus implements HatchPo
      */
     @Override
     public ItemStack getStackInSlot(int aIndex) {
-        return functional() ? super.getStackInSlot(aIndex) : null;
+        if (isValidSlot(aIndex)) return functional() ? super.getStackInSlot(aIndex) : null;
+        if (!(pe$host instanceof MTEHatchDarkMatterSuper) || pe$host.pe$inputIsolated()) return null;
+        if (aIndex == pe$slotCount) return pe$manualCircuit(role());
+        if (aIndex == pe$slotCount + 1) return pe$manualCircuit(HatchRole.MANUAL_FLUID_INPUT);
+        return null;
     }
 
-    /** This role is the manual solid input; the fluids are {@link MTEHatchStockingInputPort}'s. */
+    private ItemStack pe$manualCircuit(HatchRole role) {
+        return pe$host instanceof MTEHatchDarkMatterSuper && pe$host.pe$roleEnabled(role)
+            ? pe$host.pe$inputCircuitStack(role) : null;
+    }
+
+    /** The manual fluid port supplies the recipe's fluid inputs. */
     @Override
     public FluidStack[] getFluidInputs() {
         return new FluidStack[0];

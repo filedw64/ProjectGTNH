@@ -208,6 +208,8 @@ public final class PEGTHatchPatternGui extends GuiContainer {
         beeAlleleRow = -1;
         layoutKey = container.layoutKey();
         buttonList.clear();
+        if (container.family() == PEGTHatchPatternContainer.FAMILY_STOCKING
+            || container.family() == PEGTHatchPatternContainer.FAMILY_BIOVAT) PeNeiGhostDishHook.pe$ensure();
         final int top = guiTop + container.buttonTop();
         // 蜂巢那一页没有上一页/下一页（pageCount 恒为 1），所以那一对箭头不建：控件带占满了格区下面的整片地方。
         if (container.family() != PEGTHatchPatternContainer.FAMILY_MAINTENANCE
@@ -1337,10 +1339,7 @@ public final class PEGTHatchPatternGui extends GuiContainer {
     }
 
     /**
-     * 一个流体格的悬停说明，四行，形状照 GT 自己的流体槽：流体名（空罐写"空"）、容量、两条操作说明（关键词高亮）。
-     *
-     * <p>容量是<b>我们自己的</b> 12,800,000 mB（{@link PEGTHatchPatternContainer#pe$fluidCellCapacity()}，两个端口类各
-     * 自的常量），不是照抄 GT 界面上那个空气仓的数字；单位按 GT 的写法写 {@code L}，而数值是 mB。</p>
+     * 显示流体名、当前存量、该档位单罐容量和装卸手势。GT 的 L 和 Forge 的 mB 等量。
      */
     private void pe$drawFluidCellHover(int mouseX, int mouseY) {
         if (container.pe$fluidCellCount() <= 0) return;
@@ -1359,6 +1358,8 @@ public final class PEGTHatchPatternGui extends GuiContainer {
                 stack == null || stack.getFluid() == null ? label("pe.gt.fluid_cell.empty", "Empty")
                     : stack.getFluid()
                         .getLocalizedName(stack));
+            lines.add(label("pe.gt.fluid_cell.amount", "Stored: %1$s L",
+                String.format("%,d", container.pe$fluidCellAmount(content.local()))));
             lines.add(
                 label(
                     "pe.gt.fluid_cell.capacity",
@@ -1463,7 +1464,7 @@ public final class PEGTHatchPatternGui extends GuiContainer {
 
     /** Every page move is one message; the container's own state is what comes back, never a local guess. */
     private void pe$request(byte op, int value, String text) {
-        PEGTHatchNetwork.requestPage(inventorySlots.windowId, op, value, text);
+        PEGTHatchNetwork.requestPage(container, op, value, text);
     }
 
     @Override
@@ -1577,6 +1578,11 @@ public final class PEGTHatchPatternGui extends GuiContainer {
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) {
+        // NEI dispatches panel drags inside GuiContainer.mouseClicked. Do not swallow a fluid drop as a cursor edit.
+        if (container.family() == PEGTHatchPatternContainer.FAMILY_STOCKING && PeNeiGhostDishHook.pe$dragActive()) {
+            super.mouseClicked(mouseX, mouseY, button);
+            return;
+        }
         // Roles 61/62's ghost dish slots are not handled here on purpose: the container's slotClick swallows the click at
         // the entry and applies the gesture table (PEGTHatchPatternContainer#pe$bioVatClick), which is the shape role 3's
         // ghost page has had all along. The one thing this screen still owns is the NEI drop, which never passes through a
@@ -1642,15 +1648,17 @@ public final class PEGTHatchPatternGui extends GuiContainer {
                 }
             }
         }
-        if (container.pe$fluidAreaShown() && (button == 0 || button == 1)) {
-            for (int local = 0; local < container.stockingFluidCount(); local++) {
-                if (pe$inside(mouseX, mouseY, guiLeft + container.stockingFluidX(local),
-                    guiTop + container.stockingFluidY(local), 16, 16)) {
-                    pe$request(PEGTHatchNetwork.PE_STOCK_FLUID_CLICK, local,
-                        isShiftKeyDown() && button == 1 ? "group"
-                            : isShiftKeyDown() || button == 1 ? "clear" : "set");
-                    return;
-                }
+        if (button == 0 || button == 1) {
+            if (pe$inputCircuitAt(mouseX, mouseY)) {
+                pe$request(PEGTHatchNetwork.PE_INPUT_CIRCUIT_STEP, isShiftKeyDown() ? 0 : button == 0 ? 1 : -1, "");
+                return;
+            }
+            final int local = pe$stockingCellAt(true, mouseX, mouseY);
+            if (local >= 0) {
+                pe$request(PEGTHatchNetwork.PE_STOCK_FLUID_CLICK, local,
+                    isShiftKeyDown() && button == 1 ? "group"
+                        : isShiftKeyDown() || button == 1 ? "clear" : "set");
+                return;
             }
         }
         // D8 / D14 的右键：六态选择器往上一态走，结果选择器往上一项走。右键在这里接住、并且只接住那两类格子——样板格那一段
@@ -1668,6 +1676,62 @@ public final class PEGTHatchPatternGui extends GuiContainer {
             }
         }
         super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    protected void handleMouseClick(Slot slot, int slotId, int button, int mode) {
+        if (slot instanceof PEGTHatchPatternContainer.ContentSlot content
+            && content.kind() == PEGTHatchPatternContainer.KIND_STOCKING) {
+            if (content.pe$isActive() && (mode == 0 || mode == 1) && (button == 0 || button == 1)) {
+                pe$request(PEGTHatchNetwork.PE_STOCK_ITEM_CLICK, (content.local() << 2) | (mode << 1) | button, "");
+            }
+            return;
+        }
+        super.handleMouseClick(slot, slotId, button, mode);
+    }
+
+    private int pe$stockingCellAt(boolean fluid, int mouseX, int mouseY) {
+        if (!container.pe$fluidAreaShown()) return -1;
+        for (int local = 0; local < container.stockingFluidCount(); local++) {
+            final int top = fluid ? container.stockingFluidY(local) : container.stockingSlotY(local);
+            if (pe$inside(mouseX, mouseY, guiLeft + container.stockingFluidX(local), guiTop + top, 16, 16)) return local;
+        }
+        return -1;
+    }
+
+    private int pe$inputCircuitX() {
+        return container.gridX() + (container.family() == PEGTHatchPatternContainer.FAMILY_STOCKING ? 82 : 0);
+    }
+
+    private int pe$inputCircuitY() {
+        return container.family() == PEGTHatchPatternContainer.FAMILY_STOCKING ? container.gridTop() + 24 : 22;
+    }
+
+    private static final int INPUT_CIRCUIT_WIDTH = 84;
+    private static final int INPUT_CIRCUIT_HEIGHT = 16;
+
+    private boolean pe$inputCircuitAt(int x, int y) {
+        return container.pe$inputCircuitShown() && pe$inside(x, y, guiLeft + pe$inputCircuitX(),
+            guiTop + pe$inputCircuitY(), INPUT_CIRCUIT_WIDTH, INPUT_CIRCUIT_HEIGHT);
+    }
+
+    private void pe$drawInputCircuit() {
+        if (!container.pe$inputCircuitShown()) return;
+        final int x = pe$inputCircuitX();
+        final int y = pe$inputCircuitY();
+        final int current = container.pe$inputCircuit();
+        final String value = current < 0 ? label("pe.gt.hatch.gui.input_circuit_unset", "Unset")
+            : Integer.toString(current);
+        final String caption = label("pe.gt.hatch.gui.input_circuit_value", "Circuit: %s", value);
+        pe$drawWell(x, y);
+        if (current >= 0) {
+            final ItemStack circuit = gregtech.api.util.GTUtility.getIntegratedCircuit(current);
+            if (circuit != null) {
+                itemRender.renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), circuit, x, y);
+                org.lwjgl.opengl.GL11.glColor4f(1F, 1F, 1F, 1F);
+            }
+        }
+        fontRendererObj.drawString(pe$fit(caption, INPUT_CIRCUIT_WIDTH - 20), x + 20, y + 4, COLOR_TEXT);
     }
 
     private static boolean pe$inside(int mouseX, int mouseY, int left, int top, int width, int height) {
@@ -1836,10 +1900,6 @@ public final class PEGTHatchPatternGui extends GuiContainer {
      * either no dish at all or a record the dish gate would refuse.</p>
      */
     private void pe$drawBioVatLines() {
-        // The NEI drag handler is installed the first time this page is drawn, and never otherwise: a client without NEI, or
-        // one that never opens this page, pays one boolean. Nothing in this class mentions a NEI type - the hook owns both
-        // the mod check and the only reference to the bridge (PeNeiGhostDishHook).
-        if (container.family() == PEGTHatchPatternContainer.FAMILY_BIOVAT) PeNeiGhostDishHook.pe$ensure();
         final PeBioVatPort port = container.pe$bioVatPort();
         final HatchRole role = container.pe$bioVatRole();
         String text;
@@ -1908,16 +1968,29 @@ public final class PEGTHatchPatternGui extends GuiContainer {
     }
 
     /**
-     * <b>One NEI drag onto this page: records a ghost culture dish, or answers {@code false} so NEI keeps the drop.</b>
+     * Accept NEI drags only on stocking markers or ghost culture dishes.
      * Called from {@link PeNeiGhostDishBridge} with NEI's own screen coordinates.
      *
-     * <p>Only slots {@value PeBioVatPort#PE_DISH_START}..4 accept a drop. <b>The radioactive slot of role 61 never does:</b>
+     * <p>On a BioVat page only slots {@value PeBioVatPort#PE_DISH_START}..4 accept a drop. Role 61 never does.
      * NEI drags a phantom copy, and recording one into a slot the block really owns would be conjuring an item - that slot
      * is filled from the player's inventory by a normal click instead. The stack is only read; the block stores a copy of
      * size one after its own gate ({@code MTEHatchProjectEBase#pe$recordCultureDish}), so a drop consumes nothing from
      * NEI's phantom and nothing from the player.</p>
      */
     boolean pe$handleNeiDrop(ItemStack draggedStack, int mouseX, int mouseY) {
+        if (container.family() == PEGTHatchPatternContainer.FAMILY_STOCKING) {
+            // PanelWidget also offers ordinary cursor stacks to handlers. Keep normal item and group clicks local.
+            if (!PeNeiGhostDishHook.pe$dragActive()) return false;
+            final ItemStack sample = PeStockingDropMessage.copySample(draggedStack);
+            if (sample == null) return false;
+            final int fluid = pe$stockingCellAt(true, mouseX, mouseY);
+            if (fluid >= 0) {
+                if (PeWirelessFilter.pe$fluidForMarker(sample) == null) return false;
+                return PeStockingDropMessage.send(container, true, fluid, sample);
+            }
+            final int item = pe$stockingCellAt(false, mouseX, mouseY);
+            return item >= 0 && PeStockingDropMessage.send(container, false, item, sample);
+        }
         final int slot = pe$bioVatSlotAt(mouseX, mouseY);
         // Only the four ghost dish slots accept a drop, and only on the row that has them: the range is the row's, from
         // PeBioVatSlots, so the red matter page (which has no dish slot at all) answers false for every position.
@@ -1935,13 +2008,16 @@ public final class PEGTHatchPatternGui extends GuiContainer {
      * reserved for this family.
      */
     @Override
-    protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {        fontRendererObj.drawString(pe$title(), container.gridX(), 6, COLOR_TEXT);
+    protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         // Page code, the player inventory column header and the search outcome, all on the same header line.
         // 页标签的 x 问容器：背包在格区右侧时它压在背包左边缘（与之前逐像素相同），背包挪到格区下方时右对齐——
         // 那两页的左边缘已经属于格区了（见 PEGTHatchPatternContainer#pe$pageLabelX）。
         final String pageLabel = pe$pageLabel();
-        fontRendererObj.drawString(pageLabel, container.pe$pageLabelX(fontRendererObj.getStringWidth(pageLabel)), 6,
-            COLOR_TEXT);
+        final int labelX = container.pe$pageLabelX(fontRendererObj.getStringWidth(pageLabel));
+        final int titleWidth = pageLabel.isEmpty() ? xSize - container.gridX() * 2 : labelX - container.gridX() - 4;
+        fontRendererObj.drawString(pe$fit(pe$title(), titleWidth), container.gridX(), 6, COLOR_TEXT);
+        fontRendererObj.drawString(pageLabel, labelX, 6, COLOR_TEXT);
+        pe$drawInputCircuit();
         // The shared circuit cell of the pattern bus sits to the right of the 9x9 catalogue; without a caption it reads as
         // a stray slot. Drawn under the cell, in the free strip the grid leaves there (the catalogue is 9 columns wide).
         if (container.pe$sharedCircuitShown()) {
@@ -2180,12 +2256,8 @@ public final class PEGTHatchPatternGui extends GuiContainer {
     }
 
     /**
-     * The read-only fluid block of the stocking page: one row per <b>declared</b> fluid as {@code name  xxxx mB}, and a
-     * {@code +K more} row once there are more declarations than the block has rows. The number is what the last recipe
-     * check could expose of that type - so a declaration the network has nothing of prints {@code 0 mB}, which is the
-     * difference between "declared" and "available" this page exists to show. Nothing here is interactive and nothing here
-     * asks the server anything: the numbers are the container's copy of the last summary the server pushed
-     * ({@link PEGTHatchPatternContainer#pe$fluidSummary()}), drawn as they are.
+     * Draw the current page's fluid markers and the server's quantity preview. Cursor edits and NEI drops use the
+     * same coordinates as these wells.
      */
     private void pe$drawFluidBlock() {
         final PEGTHatchNetwork.FluidSummary summary = container.pe$fluidSummary();
@@ -2255,9 +2327,9 @@ public final class PEGTHatchPatternGui extends GuiContainer {
     private String pe$title() {
         switch (container.family()) {
             case PEGTHatchPatternContainer.FAMILY_MANUAL:
-                return label("pe.gt.manual.gui.title", "Manual Input");
+            case PEGTHatchPatternContainer.FAMILY_MANUAL_FLUID:
             case PEGTHatchPatternContainer.FAMILY_STOCKING:
-                return label("pe.gt.stocking.gui.title", "Stocking Input");
+                return container.pe$inputTitle();
             case PEGTHatchPatternContainer.FAMILY_MAINTENANCE:
                 return label("pe.gt.maintenance.gui.title", "Maintenance");
             case PEGTHatchPatternContainer.FAMILY_BLOOD_INPUT:
@@ -2316,9 +2388,6 @@ public final class PEGTHatchPatternGui extends GuiContainer {
             case PEGTHatchPatternContainer.FAMILY_WIRELESS_SEND_BUS:
                 // 角色 64：这一页就是它的 121 格缓存，标题给这一行自己的名字（两个语言文件里各一条）。
                 return label("pe.gt.send_bus.gui.title", "Wireless Send Bus");
-            case PEGTHatchPatternContainer.FAMILY_MANUAL_FLUID:
-                // 角色 65：25 个流体罐。
-                return label("pe.gt.manual_fluid.gui.title", "Manual Fluid Input");
             case PEGTHatchPatternContainer.FAMILY_WIRELESS_SEND_HATCH:
                 // 角色 66：与 65 同一张格子形状，另一行。
                 return label("pe.gt.send_hatch.gui.title", "Manual Fluid Output");
@@ -2331,7 +2400,10 @@ public final class PEGTHatchPatternGui extends GuiContainer {
         switch (container.family()) {
             case PEGTHatchPatternContainer.FAMILY_MANUAL:
                 // The grid is one page: the number is what the player could not see before.
-                return container.manualSlots() + " " + label("pe.gt.manual.gui.slots", "slots");
+                final String items = container.manualSlots() + " " + label("pe.gt.manual.gui.slots", "slots");
+                return container.pe$manualAssembly()
+                    ? items + " / " + container.pe$fluidCellCount() + " " + label("pe.gt.fluid_cell.tanks", "tanks")
+                    : items;
             case PEGTHatchPatternContainer.FAMILY_STOCKING:
                 final int types = container.stockingSlots();
                 if (types <= 0) return "0/0";
@@ -2582,11 +2654,16 @@ public final class PEGTHatchPatternGui extends GuiContainer {
                 lines.add(label("pe.gt.stocking.gui.consumed", "Last consumed") + ": "
                     + summary.consumed(index) + (fluid ? " mB" : ""));
                 lines.add(label("pe.gt.stocking.gui.groups", "Groups") + ": " + container.pe$slotCode(local));
+                lines.add(label("pe.gt.stocking.gui.drag_hint", "Drag an item or fluid from NEI onto its slot."));
                 drawHoveringText(lines, mouseX, mouseY, fontRendererObj);
                 break;
             }
         }
         pe$drawFluidCellHover(mouseX, mouseY);
+        if (pe$inputCircuitAt(mouseX, mouseY)) {
+            drawHoveringText(java.util.Collections.singletonList(label("pe.gt.hatch.gui.input_circuit_hint",
+                "Left/right-click to cycle. Click with a circuit to copy its number. Shift-click to clear.")), mouseX, mouseY, fontRendererObj);
+        }
         for (GuiTextField field : pe$textFields()) {
             if (field != null) field.drawTextBox();
         }

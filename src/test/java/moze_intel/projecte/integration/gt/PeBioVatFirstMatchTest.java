@@ -194,33 +194,12 @@ public class PeBioVatFirstMatchTest {
             mixin.contains("if (this.inputItems == null || this.inputFluids == null) return;"));
     }
 
-    /**
-     * <b>The pattern path's parallel gate must be able to see the machine's own fluid hatches.</b> On that path GT sets
-     * {@code inputFluids} from the pattern slot alone ({@code MTEMultiBlockBase:1056}) and then asks
-     * {@code maxParallelCalculatedByInputs(1, inputFluids, inputItems) == 1} before accepting any cached recipe
-     * ({@code ProcessingLogic:388-392}); a pattern that declares no fluid of its own - catalyst in the not-consumed slots,
-     * water in a normal fluid hatch - made the gate compute zero and the machine answered {@code NO_RECIPE} forever.
-     * {@code IDualInputHatch#getAllFluids} would have been the natural bridge and has <b>no call site</b> in GT at all, which
-     * is why the fix has to sit in the slot's own answer.
-     *
-     * <p>Source-level for the same reason as its neighbours: the slot is an inner class of a GregTech MTE. What is pinned:
-     * the fallback exists, it reads the controller's stored fluids (the live tank stacks, so consumption is still real), and
-     * the pushed-fluid path is untouched.</p>
-     */
     @Test
-    public void theFluidGateSeesTheMachinesOwnHatches() {
+    public void patternFluidsAreExclusivelyThePushedBatch() {
         final String port = read(SOURCE + "MTEHatchPatternInputPort.java");
-        assertTrue("the fallback must read the controller's fluids", port.contains("controller.getStoredFluids()"));
-        assertTrue("through the block's host", port.contains("pe$host.pe$host()"));
-        // Only the empty case takes the fallback: a pattern with its own pushed fluid keeps GT's own array untouched.
-        final int fluidInputs = port.indexOf("public FluidStack[] getFluidInputs()");
-        assertTrue("the slot's answer must exist", fluidInputs > 0);
-        final int guard = port.indexOf("if (isFluidEmpty()) {", fluidInputs);
-        assertTrue("the fallback is gated on the empty case", guard > fluidInputs);
-        assertTrue("and the pushed array is still what a non-empty pattern answers",
-            port.indexOf("return fluidInventory.toArray(new FluidStack[fluidInventory.size()]);", fluidInputs) > guard);
-        // No copies: the live tank stacks are what GT lowers, so one round really costs its fluid.
-        assertFalse("the fallback must not copy", port.contains("new FluidStack(fluid.getFluid()"));
+        assertFalse(port.contains("controller.getStoredFluids()"));
+        assertTrue(port.contains("if (isFluidEmpty()) return new FluidStack[0];"));
+        assertTrue(port.contains("return fluidInventory.toArray(new FluidStack[fluidInventory.size()]);"));
     }
 
     /** The whole file as text, found from the project root with the same fallbacks the other source tests use. */

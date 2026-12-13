@@ -10,17 +10,26 @@ public final class PeHatchArithmetic {
         return (int) Math.min(Integer.MAX_VALUE, scaled);
     }
 
-    /**
-     * ceil(5*n/4) - the atom spectral bonus, moved verbatim from the single-bonus implementation, exact beyond long.
-     *
-     * <p>Integer arithmetic on purpose: the result is fed into ledgers that already hold arbitrary-precision
-     * amounts, so a double would both lose precision above 2^53 and round twice (here, then in the ledger).
-     * The {@code (n+3)/4} term is the ceiling of the division by four without a branch or a remainder test.
-     */
+    public static final int ATOM_MULTIPLIER_MIN = 1000;
+    public static final int ATOM_MULTIPLIER_MAX = 1500;
+    public static final int ATOM_MULTIPLIER_DEFAULT = 1500;
+
+    public static int clampAtomMultiplier(int milli) {
+        return Math.max(ATOM_MULTIPLIER_MIN, Math.min(ATOM_MULTIPLIER_MAX, milli));
+    }
+
     public static java.math.BigInteger atomSpectral(java.math.BigInteger amount) {
+        return atomSpectral(amount, ATOM_MULTIPLIER_DEFAULT);
+    }
+
+    /** Exact ceil(amount * milli / 1000), including amounts greater than Long.MAX_VALUE. */
+    public static java.math.BigInteger atomSpectral(java.math.BigInteger amount, int milli) {
         if (amount == null) throw new IllegalArgumentException("Missing output");
         if (amount.signum() < 0) throw new IllegalArgumentException("Negative output");
-        return amount.add(amount.add(java.math.BigInteger.valueOf(3)).divide(java.math.BigInteger.valueOf(4)));
+        final int multiplier = clampAtomMultiplier(milli);
+        if (multiplier == ATOM_MULTIPLIER_MIN) return amount;
+        return amount.multiply(java.math.BigInteger.valueOf(multiplier)).add(java.math.BigInteger.valueOf(999))
+            .divide(java.math.BigInteger.valueOf(1000));
     }
 
     /**

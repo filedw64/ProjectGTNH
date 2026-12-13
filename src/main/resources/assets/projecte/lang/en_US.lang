@@ -1116,24 +1116,24 @@ gt.blockmachines.pe.super_hatch.pan_galactic.name=Pan-Galactic Hatch
 # the list ends at the first number without text. A block whose desc.1 is missing keeps the
 # English array its constructor was handed.
 gt.blockmachines.pe.super_hatch.dark_matter.desc.1=Super hatch, tier 6: one block, several GregTech hatch roles
-gt.blockmachines.pe.super_hatch.dark_matter.desc.2=Inputs: 0 pattern slots, 121 manual item slots (11x11), 25 manual fluid tanks of 12,800,000 mB
+gt.blockmachines.pe.super_hatch.dark_matter.desc.2=Inputs: 121 manual item slots (11x11), 25 manual fluid tanks of 12,800,000 mB each
 gt.blockmachines.pe.super_hatch.dark_matter.desc.3=Outputs: wireless send bus (items) and hatch (fluids), no ME; bind with a Philosopher's Stone sneak-right-click, else take by hand. Muffler included.
 gt.blockmachines.pe.super_hatch.dark_matter.desc.4=Machine roles: quantum computer, ExxonMobil, QFT, replicator, assembly line, rocket engines
-gt.blockmachines.pe.super_hatch.dark_matter.desc.5=Modules: infinite parallel, petrochemical, nuclear control, blood tide, Botania
+gt.blockmachines.pe.super_hatch.dark_matter.desc.5=Modules: Parallel Amplifier Module, petrochemical, nuclear control, blood tide, Botania
 gt.blockmachines.pe.super_hatch.dark_matter.desc.6=Maintenance tier: recipe time 80% to 120%, step 5
 gt.blockmachines.pe.super_hatch.dark_matter.desc.7=Right-click: the role switches, saved per block
 gt.blockmachines.pe.super_hatch.red_matter.desc.1=Ultimate hatch, tier 7: one block, several GregTech hatch roles
-gt.blockmachines.pe.super_hatch.red_matter.desc.2=Inputs: 576 pattern slots (item patterns only, fluid patterns are refused), a 4x4 manual grid (16 slots), 64+64 stocked types
+gt.blockmachines.pe.super_hatch.red_matter.desc.2=Inputs: 576 item-only pattern slots, 18 manual item slots, 18 manual fluid tanks of 2,147,483,647 mB each, 64 ME markers per channel
 gt.blockmachines.pe.super_hatch.red_matter.desc.3=Outputs: ME item bus and ME fluid hatch, muffler, free maintenance
 gt.blockmachines.pe.super_hatch.red_matter.desc.4=Machine roles: quantum computer, ExxonMobil, QFT, replicator, assembly line, rocket engines
-gt.blockmachines.pe.super_hatch.red_matter.desc.5=Modules: infinite parallel, probability collapse, atomic spectral, MOX dream, altar overclock, Botania
+gt.blockmachines.pe.super_hatch.red_matter.desc.5=Modules: Parallel Amplifier Module, probability collapse, atomic spectral analysis, MOX dream, altar overclock, Botania
 gt.blockmachines.pe.super_hatch.red_matter.desc.6=Maintenance tier: recipe time 50% to 200%, step 5
 gt.blockmachines.pe.super_hatch.red_matter.desc.7=Right-click: the role switches, saved per block
 gt.blockmachines.pe.super_hatch.pan_galactic.desc.1=Pan-galactic hatch, tier 8: one block, several GregTech hatch roles
-gt.blockmachines.pe.super_hatch.pan_galactic.desc.2=Inputs: 1152 pattern slots, a 4x4 manual grid (16 slots), 256+256 stocked types
+gt.blockmachines.pe.super_hatch.pan_galactic.desc.2=Inputs: 1152 pattern slots, 18 manual item slots, 18 manual fluid tanks of 2,147,483,647 mB each, 256 ME markers per channel
 gt.blockmachines.pe.super_hatch.pan_galactic.desc.3=Outputs: ME item bus and ME fluid hatch, muffler, free maintenance
 gt.blockmachines.pe.super_hatch.pan_galactic.desc.4=Machine roles: quantum computer, ExxonMobil, QFT, replicator, assembly line, rocket engines
-gt.blockmachines.pe.super_hatch.pan_galactic.desc.5=Modules: multiverse collapse, cosmic energy, harmony, divergence, spacetime, spectral
+gt.blockmachines.pe.super_hatch.pan_galactic.desc.5=Modules: Ouroboros Parallel Module, multiverse collapse, cosmic energy, harmony, divergence, spacetime, spectral
 gt.blockmachines.pe.super_hatch.pan_galactic.desc.6=Modules: second self, the hot ingot pair, the quantum beam pair, Sinopec, phonon, Botania
 gt.blockmachines.pe.super_hatch.pan_galactic.desc.7=Celestial maintenance tier: recipe time 1% to 10000%, plus a duration lock
 gt.blockmachines.pe.super_hatch.pan_galactic.desc.8=Right-click: the role switches, saved per block
@@ -1141,7 +1141,10 @@ pe.gt.hatch.gui.page_prev=< Prev
 pe.gt.hatch.gui.page_next=Next >
 pe.gt.hatch.role.pattern_input=Super Pattern Input (bus/assembly)
 pe.gt.hatch.role.manual_input_4x4=Manual Input Bus
+pe.gt.hatch.role.red_matter.manual_input_4x4=Manual Input Assembly
+pe.gt.hatch.role.pan_galactic.manual_input_4x4=Manual Input Assembly
 pe.gt.hatch.role.dual_input_me=Super Stocking Input Assembly (ME)
+pe.gt.hatch.role.pan_galactic.dual_input_me=Ultimate Stocking Input Assembly
 pe.gt.hatch.role.essentia_output_me=Essentia Output to ME
 pe.gt.hatch.role.muffler=Muffler
 pe.gt.hatch.gui.me_output_hatch_body=The host's fluid output goes into the ME network
@@ -1167,7 +1170,8 @@ pe.gt.hatch.gui.debug_data_off=Switched off: no computation is produced
 pe.gt.hatch.gui.debug_data_conflict=Another data input role keeps the slot: one per block
 # Wave 10, role 19: the machine's parallel ceiling. Read-only pane - the ceiling is the int ceiling narrowed by what the
 # machine can pay for, so there is no number for the player to choose here.
-pe.gt.hatch.role.infinite_parallel=Parallel Amplifier / Ouroboros Module
+pe.gt.hatch.role.infinite_parallel=Parallel Amplifier Module
+pe.gt.hatch.role.pan_galactic.infinite_parallel=Ouroboros Parallel Module
 pe.gt.hatch.gui.parallel_body=Dark: native x1.5; red: x2.35; celestial wireless: one arbitrary-precision batch limited by materials and total EU.
 pe.gt.hatch.gui.parallel_off=bigParallel is off in gt_hatch.cfg - the machine keeps GregTech's own parallel ceiling.
 pe.gt.hatch.gui.parallel_host=Limited by resources, power and output room; highest installed tier wins.
@@ -1223,12 +1227,14 @@ pe.gt.send_hatch.gui.title=Wireless Send Hatch
 pe.gt.fluid_cell.tanks=tanks
 pe.gt.fluid_cell.empty=Empty
 pe.gt.fluid_cell.capacity=Capacity: %1$s L
+pe.gt.fluid_cell.amount=Stored: %1$s L
 pe.gt.fluid_cell.fill_hint=Hold a fluid container and %1$s to fill or empty this slot
 pe.gt.fluid_cell.one_hint=%1$s handles one item per click
 pe.gt.fluid_cell.lmb=<Left click>
 pe.gt.fluid_cell.rmb=<Right click>
 pe.gt.stocking.gui.title=Stocking Input (virtual markers)
 pe.gt.stocking.gui.code_hint=Click: declare | Shift+click marker: clear | Shift+right: group
+pe.gt.stocking.gui.drag_hint=Drag an item or fluid from NEI onto its slot.
 pe.gt.stocking.gui.cap=Cap (x int32)
 pe.gt.stocking.gui.refresh=Declare every (ticks)
 pe.gt.stocking.gui.min=Min per slot
@@ -1251,10 +1257,23 @@ pe.gt.maintenance.gui.hint_input=Type a value, Enter applies it; Escape discards
 pe.gt.maintenance.gui.no_scaling=(no scaling)
 pe.gt.maintenance.gui.fixed=(fixed)
 pe.gt.maintenance.gui.ticks=ticks
-pe.gt.hatch.gui.manual_body=Plain item slots: what the machine reads as its input
-pe.gt.hatch.gui.manual_hint=The page loads and unloads them by hand; a right click on the block loads the held stack
-pe.gt.hatch.gui.stocking_body=Items and fluids pulled out of the network on demand
-pe.gt.hatch.gui.stocking_hint=Configure virtual item/fluid markers; inspect available and consumed quantities
+pe.gt.hatch.gui.manual_body=121 item slots (11x11) filled by hand.
+pe.gt.hatch.gui.manual_hint=Load or unload items on the page and set the virtual circuit. Right-click the block to load the held stack.
+pe.gt.hatch.gui.manual_assembly_body=18 item slots and 18 fluid tanks. Each tank holds 2,147,483,647 mB.
+pe.gt.hatch.gui.manual_assembly_hint=Load items into the upper grid. Use fluid containers on the lower tanks to fill or drain them.
+pe.gt.hatch.gui.input_circuit_value=Circuit: %s
+pe.gt.hatch.gui.input_circuit_unset=Unset
+pe.gt.hatch.gui.input_circuit_hint=Left/right-click to cycle. Click with a circuit to copy its number. Shift-click to clear.
+pe.gt.hatch.gui.stocking_body=Pulls declared items and fluids from the ME network as recipes need them.
+pe.gt.hatch.gui.stocking_hint=Drag items or fluids from NEI onto their marker slots. Hover over a marker to see available and consumed amounts.
+pe.gt.hatch.gui.stocking_pan_hint=Drag items or fluids from NEI onto their marker slots. Set the virtual circuit on the page.
+pe.gt.hatch.gui.input_isolation_on=Inputs: Isolated
+pe.gt.hatch.gui.input_isolation_off=Inputs: Shared
+pe.gt.hatch.gui.input_isolation_hint=Toggle whether manual and stocking inputs merge with other shared hatches. Pattern inputs always stay separate.
+pe.gt.hatch.stick.name=Hatch Configuration
+pe.gt.hatch.stick.saved=Hatch configuration copied.
+pe.gt.hatch.stick.loaded=Hatch configuration pasted.
+pe.gt.hatch.stick.invalid=Incompatible or invalid hatch configuration.
 pe.gt.hatch.gui.maintenance_body=Repairs the machine for free: no tools, no supplies
 pe.gt.hatch.gui.maintenance_hint=The page holds the recipe parameters of this block's tier
 pe.gt.hatch.gui.open_page=Open page
@@ -1358,7 +1377,7 @@ pe.gt.hatch.gui.spacetime_stasis_hint=No warm-up required; disabling restores th
 pe.gt.hatch.gui.hyperspacetime_boost_body=Space Elevator, Plasma Forge and Forge of Gods: 4x speed / 2x EU per OC
 pe.gt.hatch.gui.hyperspacetime_boost_hint=Connected modules inherit; native GT sub-tick OC converts speed to free parallels
 pe.gt.hatch.gui.spectral_decomposition_body=Final output of each item and fluid type scales by ceil(n^E); E is typed in this pane (0.50 to 1.50, step 0.05, default 1.25)
-pe.gt.hatch.gui.spectral_decomposition_hint=Merge before rounding; modules inherit; hatches do not stack; the red matter block's row 28 stays a fixed ceil(5n/4)
+pe.gt.hatch.gui.spectral_decomposition_hint=Merge each output type before rounding. Modules inherit the rule. The pan-galactic power rule takes precedence over the atomic multiplier.
 pe.gt.hatch.gui.spectral_exponent=Exponent E
 pe.gt.hatch.gui.spectral_exponent_range=Type 0.50 to 1.50 (step 0.05) and press Enter; default 1.25
 pe.gt.hatch.gui.spectral_order=Order
@@ -1373,10 +1392,12 @@ pe.gt.hatch.gui.child_modules_empty=No connected submodules: this block has no c
 pe.gt.hatch.gui.child_modules_full=The exclusion list is full (64): switch one back on in the list before excluding another
 pe.gt.hatch.gui.child_module_on=inherited
 pe.gt.hatch.gui.child_module_off=not inherited
-# Wave 14, role 28: the atomic spectral analysis system - the linear ceil(5n/4) ceiling row 27 used to carry
+# Role 28: the atomic spectral analysis system applies a configurable linear multiplier.
 pe.gt.hatch.role.atom_spectral=Atomic Spectral Analysis System
-pe.gt.hatch.gui.atom_spectral_body=Final output of each item and fluid type scales by ceil(5n/4), merged and rounded once
-pe.gt.hatch.gui.atom_spectral_hint=Modules inherit; multiple hatches do not stack; the pan-galactic power rule ceil(n^1.25) wins
+pe.gt.hatch.gui.atom_spectral_body=Merge each item or fluid output type, then calculate ceil(n × M) once using the set multiplier M.
+pe.gt.hatch.gui.atom_spectral_hint=Modules inherit the multiplier. Hatches do not stack. The pan-galactic power rule takes precedence.
+pe.gt.hatch.gui.atom_multiplier_value=Multiplier: %sx
+pe.gt.hatch.gui.atom_multiplier_hint=Type a multiplier from 1.000 to 1.500 and press Enter. Default: 1.500.
 # Wave 15, role 29: the second self compression stack - the first exclusive row (one recipe mode, one block per structure)
 pe.gt.hatch.role.second_self_stack=Second Self Compression Stack
 pe.gt.hatch.gui.second_self_recipe_source=Second Self
@@ -1794,8 +1815,8 @@ pe.gt.hatch.gui.bee_status_22=The genome could not be made pure; the slot is unc
 # Role lore: pe.gt.hatch.lore.<role>.<n>, numbered from 1 and ending at the first number without text
 # (the same rule the block tooltip's desc lines follow).
 # Per-tier form: pe.gt.hatch.lore.<dark_matter|red_matter|pan_galactic>.<role>.<n>, for a role that reads
-# differently on one block; it wins over the general entry. Only two roles are split today:
-# infinite_parallel (general = Parallel Amplifier, pan-galactic = Ouroboros) and pure_daisy_field (all three tiers).
+# differently on one block; it wins over the general entry. This section has tier-specific lore for
+# infinite_parallel (Parallel Amplifier Module / Ouroboros Parallel Module) and pure_daisy_field (all three tiers).
 # 33 of the 51 roles carry lore; celestial_divergence has one since this pass, the plain input/output rows do not.
 pe.gt.hatch.lore.infinite_parallel.1=Linear time once decreed that one space cannot hold two causes at once
 pe.gt.hatch.lore.infinite_parallel.2=Local phase-space folding dissolved that narrow rule
@@ -1957,7 +1978,7 @@ pe.gt.hatch.gui.recipe_flavor.gaia_nightmare=Endless Recurrence
 pe.gt.hatch.gui.blood_tide_dark_matter_body=Blood torrent for the dark matter super hatch: while this module is on and the block stands against a BloodMagic altar (TEAltar, directly below is the natural spot), the altar's capacity is raised to 2147483647 (a ceiling only - this module never feeds life essence into it), infusion runs at more than ten times the stock cadence (the 100-tick start gate and the 500-tick cold start are bypassed), and every rune counts as if 8 had been built
 pe.gt.hatch.gui.blood_tide_dark_matter_hint=The block has to stand against the altar and any of the six neighbouring faces counts; the module changes no recipe and does not raise the altar tier, so the altar still does its own crafting; a rune count higher than 8 is kept as it is, so a player who built more is never weakened; this row ships OFF and must be switched on by hand when a blood altar appears on any neighbouring face, after which the panel switch owns it
 pe.gt.hatch.gui.altar_overclock_red_matter_body=Ultimate overcapacity altar for the red matter ultimate hatch: while this module is on and the block stands against a BloodMagic altar (TEAltar), the altar's capacity is raised to 2147483647 (a ceiling only - this module feeds no life essence and never touches the soul network), every rune counts as if 16 had been built, and the block feeds the altar one item at a time out of its own 64 input slots
-pe.gt.hatch.gui.altar_overclock_red_matter_hint=Recipes are still gated by the tier the altar was actually built to - this module does not raise it; the products are amplified by this block's own spectral row (the fixed +25%, rounded up), with one rounding per item type per 40-tick window; this row ships OFF and must be switched on by hand when a blood altar appears on any neighbouring face, after which the panel switch owns it
+pe.gt.hatch.gui.altar_overclock_red_matter_hint=Recipes require the altar tier you built. When atomic spectral analysis is on, this block applies its configured multiplier and rounds up once per item type per 40-tick window. Turn altar overclock on in the panel with a Blood Altar on any adjacent face.
 pe.gt.hatch.gui.amonk_heart_pan_galactic_body=Heart of Amonk for the pan-galactic hatch: while this module is on and the block stands against a BloodMagic altar (TEAltar), capacity, stored life essence and the owner's soul network are all locked at 2147483647, every rune counts as if 32 had been built, and the altar's inputs are pulled on demand from this block's 256 pattern slots
 pe.gt.hatch.gui.amonk_heart_pan_galactic_hint=The widest of the three altar modules; a pattern only picks the material, which is still withdrawn from the ME network, and the altar keeps its own tank and its own crafting; the products are amplified by this block's spectral row as ceil(n^E), one rounding per item type per 40-tick window; this row ships OFF and must be switched on by hand when a blood altar appears on any neighbouring face, after which the panel switch owns it
 pe.gt.hatch.gui.star_crushing_pan_galactic_body=Star crushing ritual for the pan-galactic hatch: this row ships OFF and must be switched on by hand while the block is the single block directly below a BloodMagic ritual master stone (the panel switch owns it afterwards); while that stone runs the falling-tower ritual, the ritual emits the meteor's expected products into this block's ME output instead of summoning a meteor
@@ -2209,7 +2230,7 @@ pe.gt.hatch.role.wireless_send_hatch=Wireless Send Hatch
 pe.gt.hatch.gui.wireless_send_bus_body=The host's products land in this block's own 121 slots (11x11) instead of the ME network: with a target bound they are delivered to it wirelessly, and with no target the player takes them out by hand
 pe.gt.hatch.gui.wireless_send_bus_hint=121 slots of cache; the binding is shared with the wireless send hatch, one target per block
 pe.gt.hatch.gui.manual_fluid_input_body=25 fluid tanks the player fills by hand, 12,800,000 mB each: nothing is pulled from the ME network and nothing is pushed in automatically
-pe.gt.hatch.gui.manual_fluid_input_hint=25 tanks x 12,800,000 mB; switched off, the host stops counting this input hatch and hands the slot back
+pe.gt.hatch.gui.manual_fluid_input_hint=Fill or drain the tanks by hand and set the virtual circuit on this page.
 pe.gt.manual_fluid.cell_poured=Poured %s mB of %s (%s cells); the same number of empty cells went back to your inventory
 pe.gt.hatch.gui.wireless_send_hatch_body=The host's fluid products go into 25 tanks of 12,800,000 mB each and are sent wirelessly to the bound target; the binding is shared with the item send bus, one target per block
 pe.gt.hatch.gui.wireless_send_hatch_hint=25 tanks x 12,800,000 mB; with no target bound nothing leaves the block and the fluid waits in the tanks

@@ -42,7 +42,6 @@ import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.logic.ProcessingLogic;
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.implementations.MTEHatchInputBus;
-import gregtech.api.metatileentity.implementations.MTEMultiBlockBase;
 import gregtech.api.objects.GTDualInputPattern;
 import gregtech.api.util.GTUtility;
 import gregtech.common.items.ItemIntegratedCircuit;
@@ -1389,7 +1388,8 @@ public class MTEHatchPatternInputPort extends MTEHatchInputBus
          */
         @Override
         public ItemStack[] getItemInputs() {
-            if (isItemEmpty()) return new ItemStack[0];
+            if (isEmpty()) return new ItemStack[0];
+            final ItemStack[] shared = getSharedItems();
             final int base = pe$perPatternStart(index);
             int borrowed = 0;
             for (int i = 0; i < PE_PER_PATTERN_SLOTS; i++) {
@@ -1397,8 +1397,9 @@ public class MTEHatchPatternInputPort extends MTEHatchInputBus
                 if (there != null && there.stackSize > 0) borrowed++;
             }
             final ItemStack circuit = pe$virtualCircuit();
-            final ItemStack[] all = new ItemStack[itemInventory.size() + borrowed + (circuit == null ? 0 : 1)];
+            final ItemStack[] all = new ItemStack[shared.length + itemInventory.size() + borrowed + (circuit == null ? 0 : 1)];
             int at = 0;
+            for (ItemStack entry : shared) all[at++] = entry;
             for (ItemStack pushed : itemInventory) all[at++] = pushed;
             for (int i = 0; i < PE_PER_PATTERN_SLOTS; i++) {
                 final ItemStack there = mInventory[base + i];
@@ -1437,34 +1438,7 @@ public class MTEHatchPatternInputPort extends MTEHatchInputBus
          */
         @Override
         public FluidStack[] getFluidInputs() {
-            if (isFluidEmpty()) {
-                // <b>Nothing was pushed for this pattern, so the machine's own hatches are what it actually has.</b> GT
-                // checks a cached recipe against {@code matchedRecipe.maxParallelCalculatedByInputs(1, inputFluids,
-                // inputItems)} (ProcessingLogic:388-392) and on this path {@code inputFluids} is <em>only</em> what this
-                // method returns (MTEMultiBlockBase:1056) - the real input hatches are not part of it. A pattern that
-                // declares no fluid of its own (the catalyst is in the NC slots, the water comes from a normal fluid hatch)
-                // therefore made the gate compute zero parallels and the machine answered NO_RECIPE for ever, which is the
-                // "all the numbers are right but it does not start" report.
-                //
-                // <b>Live stacks, not copies.</b> {@code getStoredFluids()} hands out the hatches' own FluidStacks
-                // (MTEMultiBlockBase:1696-1732, {@code MTEHatchInput#getFillableStack}), so the consumption GT performs
-                // through {@code GTRecipe.consumeInput} lowers the real tank: one round really costs its 72 L. Nothing is
-                // invented and nothing is duplicated - this array is the same water the hatch holds, not a second copy of
-                // it.
-                final MTEMultiBlockBase controller = pe$host == null ? null : pe$host.pe$host();
-                if (controller == null) return new FluidStack[0];
-                final java.util.ArrayList<FluidStack> stored = controller.getStoredFluids();
-                final java.util.List<FluidStack> live = new java.util.ArrayList<>(stored.size());
-                for (FluidStack fluid : stored) {
-                    if (fluid != null) live.add(fluid);
-                }
-                return live.toArray(new FluidStack[live.size()]);
-            }
-            // The pattern's own fluid list - the list GT5u returns from this method (MTEHatchCraftingInputME:222-228).
-            // On an items-only bus it is empty by construction, not by luck: pe$insertFluid refuses every write, pe$load
-            // restores none, and pushPattern never gets that far. The branch above is something else and stays: those are
-            // the multiblock's own input hatches (live stacks), so an items-only pattern whose recipe needs water still
-            // runs off a normal fluid hatch instead of computing zero parallels.
+            if (isFluidEmpty()) return new FluidStack[0];
             return fluidInventory.toArray(new FluidStack[fluidInventory.size()]);
         }
 

@@ -25,7 +25,7 @@ import moze_intel.projecte.utils.PELogger;
 /**
  * <b>The two spectral rows applied to the products of this block's own BloodMagic module.</b> The altar bridge
  * ({@link PeBloodMagicLink}) and the star-crushing bridge ({@link PeStarCrushing}) both hand finished products to
- * {@code MTEHatchProjectEBase#storePartial} as they come, one craft at a time - so {@code ceil(5n/4)} of a row of 1 and
+ * {@code MTEHatchProjectEBase#storePartial} as they come, one craft at a time - so rounding a linear multiplier on a row of 1 and
  * {@code ceil(n^E)} of a single item could never be paid as the row documents it: the ceiling belongs to the merged
  * per-type total of one block, not to each craft and not to each deposit. This class is the only place that holds that
  * total, and the only place either formula is reached from these two modules.
@@ -35,10 +35,8 @@ import moze_intel.projecte.utils.PELogger;
  * 28, {@code MTEHatchDarkMatterSuper#pe$supportedRoles} has neither), so there is nothing to arbitrate across blocks and
  * the answer is local: the pan-galactic row wins if it is switched on, then the atom row, else {@code null}. That is the
  * same priority {@code PeCelestialModules#spectralRule} gives the recipe boundaries, and it is deliberately the same
- * {@link PeSpectralRule} value object, so the exponent and the order this class pays can never disagree with what a GT
- * settlement pays on the very same block. The exponent and the order are read on every resolution rather than cached:
- * both are panel parameters of the block, and a settlement made one tick after the player moved the slider must already
- * carry the new value.</p>
+ * {@link PeSpectralRule} value object, so it uses the same parameters as a GT settlement on that block. Every resolution reads the current
+ * settings so a parameter edit affects the next window.</p>
  *
  * <p><b>Why the total is buffered instead of paid on arrival.</b> {@code PeSpectralRule} carries one rounding rule per
  * settlement and {@code PeSpectralOutputs#amplifiedExact} applies it to whatever total it is handed, so handing it a
@@ -104,19 +102,9 @@ public final class PeBloodSpectralBoost {
      */
     public static PeSpectralRule pe$ruleFor(MTEHatchProjectEBase block) {
         if (block == null) return null;
-        return pe$rule(block.pe$roleEnabled(HatchRole.SPECTRAL_DECOMPOSITION), block.pe$spectralExponent(),
-            block.pe$spectralOrder(), block.pe$roleEnabled(HatchRole.ATOM_SPECTRAL));
-    }
-
-    /**
-     * The priority, separated from the block so it can be pinned without a tile entity: pan-galactic (adjustable
-     * ceil(n^E), this block's own exponent and order) beats atom (the fixed linear ceil(5n/4), which
-     * {@code PeSpectralOutputs#amplified} pays for {@link HatchRole#ATOM_SPECTRAL} regardless of either parameter).
-     */
-    static PeSpectralRule pe$rule(boolean panGalactic, int exponentMilli, int order, boolean atom) {
-        if (panGalactic) return PeSpectralRule.of(HatchRole.SPECTRAL_DECOMPOSITION, exponentMilli, order);
-        if (atom) return PeSpectralRule.of(HatchRole.ATOM_SPECTRAL, PeSpectralRule.DEFAULT_EXPONENT_MILLI);
-        return null;
+        return PeCelestialModules.spectralRule(block.pe$roleEnabled(HatchRole.SPECTRAL_DECOMPOSITION),
+            block.pe$spectralExponent(), block.pe$spectralOrder(), block.pe$roleEnabled(HatchRole.ATOM_SPECTRAL),
+            block.pe$atomMultiplier());
     }
 
     // ------------------------------------------------------------------ (b) 合并与结清
@@ -140,7 +128,7 @@ public final class PeBloodSpectralBoost {
     }
 
     /**
-     * Settles the window once it is due, and closes it when the rule it was filled under no longer holds.
+     * Settles the window when it is due or its parameters change, and closes it when the role is disabled.
      *
      * <p>Called from both bridges' ten-tick refresh, i.e. even on a pass that produced nothing, so a buffer filled by the
      * last craft of a run is settled on schedule instead of waiting for the next product.</p>
@@ -206,13 +194,14 @@ public final class PeBloodSpectralBoost {
         synchronized (PE_LOCK) {
             final Window window = PE_WINDOWS.get(hatchKey);
             if (window == null) return;
-            if (rule == null || !window.rule.equals(rule)) {
-                // 行關了、或規則變了：按攒的時候那條規則結清並拆窗口，攒下的東西不按新規則重算。
+            if (rule == null) {
                 pe$closeLocked(hatchKey, window, deposit);
                 return;
             }
-            if (now < 0L || now - window.since >= PE_WINDOW_TICKS) {
+            if (!window.rule.equals(rule) || now < 0L || now - window.since >= PE_WINDOW_TICKS) {
+                // Finish the previous raw total at its stored rate and retain any refused delivery for retry.
                 pe$settleLocked(window, deposit);
+                window.rule = rule;
                 window.since = now;
             }
             pe$pruneLocked(hatchKey, window);

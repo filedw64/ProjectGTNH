@@ -161,9 +161,11 @@ public class PeBatchLineSyncTest {
     @Test
     public void thePacketIsRegisteredOnTheModChannel() throws Exception {
         final List<AbstractInsnNode> register = code(NETWORK, "register", "()V");
-        // The stock page request and its bounded reply follow the three whitelist messages.
-        assertEquals("one discriminator per message, 0 through 16", 17,
+        // The bounded NEI stocking request follows the stock page request and reply.
+        assertEquals("one discriminator per message, 0 through 17", 18,
                 countCalls(register, CHANNEL, "registerMessage"));
+        assertTrue(hasTypeConstant(register, "moze_intel/projecte/integration/gt/PeStockingDropMessage"));
+        assertTrue(hasTypeConstant(register, "moze_intel/projecte/integration/gt/PeStockingDropMessage$Handler"));
         assertTrue("the handler class is the one given to the channel",
                 hasTypeConstant(register, HANDLER_INTERNAL));
         assertTrue("the message class is the one given to the channel",
