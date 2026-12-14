@@ -42,10 +42,62 @@ item.pe_body_stone.name=身之宝石
 item.pe_soul_stone.name=灵魂宝石
 item.pe_mind_stone.name=念之宝石
 item.pe_life_stone.name=生命宝石
+pe.stone.always_edible=携带时进食不受饱食度限制
 item.pe_evertide_amulet.name=潮汐护符
 item.pe_volcanite_amulet.name=熔焰护符
 item.pe_swrg.name=疾风戒指
 item.pe_mercurial_eye.name=墨丘利之眼
+# Mercurial Eye
+item.pe_mercurial_eye.msg.reset=墨丘利之眼选区已重置。
+item.pe_mercurial_eye.msg.dim_changed=维度切换，墨丘利之眼选区已重置。
+item.pe_mercurial_eye.msg.no_target=请先在轮盘菜单里选择目标方块。
+item.pe_mercurial_eye.msg.point1_area=已设点 1。点击设置底面。
+item.pe_mercurial_eye.msg.point1_ready=已设点 1。点击建造或选区。
+item.pe_mercurial_eye.msg.point2=已设点 2。点击设置高度并建造。
+item.pe_mercurial_eye.msg.selection_too_large=选区过大！最大允许体积为 %s 个方块。
+item.pe_mercurial_eye.msg.build_too_large=区域过大！最大允许体积为 %s 个方块。
+item.pe_mercurial_eye.msg.nothing_captured=选区内没有可捕获的方块。
+item.pe_mercurial_eye.msg.copy_done=复制完毕，共 %s 个方块。方块实体内容不会被复制。
+item.pe_mercurial_eye.msg.cut_done=剪切完毕，共 %s 个方块。
+item.pe_mercurial_eye.msg.clipboard_truncated=选区超过 %s 个方块，仅记录了前 %s 个。
+item.pe_mercurial_eye.msg.cut_skipped=有 %s 个方块因权限不足或无法破坏而未被剪切。
+item.pe_mercurial_eye.msg.clipboard_empty=剪贴板为空。
+item.pe_mercurial_eye.msg.pasted=已放置 %s 个方块，消耗 EMC：%s。
+item.pe_mercurial_eye.msg.paste_capped=单次粘贴上限 %s 个方块，已达上限提前停止。
+item.pe_mercurial_eye.msg.paste_no_emc=EMC 不足，粘贴提前停止。
+item.pe_mercurial_eye.msg.placed=已放置 %s 个方块。
+item.pe_mercurial_eye.msg.undo_empty=没有可撤销的记录。
+item.pe_mercurial_eye.msg.undo_not_found=历史记录不存在或已过期。
+item.pe_mercurial_eye.msg.undo_wrong_dim=该记录属于其他维度，无法在此撤销。
+item.pe_mercurial_eye.msg.undo_conflict=较新的操作改动了这些方块，撤销时会一并回滚 %s 条较新记录。再次按下撤销键以确认。
+item.pe_mercurial_eye.msg.undo_ok=撤销成功。
+item.pe_mercurial_eye.msg.undo_result=恢复了 %s 个方块，跳过 %s 个（已被外部改动）。
+item.pe_mercurial_eye.gui.page=%s/%s  [鼠标滚轮]
+item.pe_mercurial_eye.gui.no_blocks=背包里没有带 EMC 的方块。
+item.pe_mercurial_eye.gui.undo=撤销
+item.pe_mercurial_eye.gui.history=操作历史
+item.pe_mercurial_eye.gui.matrix_title=矩阵控制台
+item.pe_mercurial_eye.gui.rotation=旋转：%s 度
+item.pe_mercurial_eye.gui.axis=堆叠轴：%s
+item.pe_mercurial_eye.gui.axis_none=无
+item.pe_mercurial_eye.gui.dir.down=下
+item.pe_mercurial_eye.gui.dir.up=上
+item.pe_mercurial_eye.gui.dir.north=北
+item.pe_mercurial_eye.gui.dir.south=南
+item.pe_mercurial_eye.gui.dir.west=西
+item.pe_mercurial_eye.gui.dir.east=东
+item.pe_mercurial_eye.gui.count=数量：%s
+item.pe_mercurial_eye.shape.line=直线
+item.pe_mercurial_eye.shape.wall=墙
+item.pe_mercurial_eye.shape.floor=地板
+item.pe_mercurial_eye.shape.cube=立方体（实心）
+item.pe_mercurial_eye.shape.cube_hollow=立方体（空心）
+item.pe_mercurial_eye.shape.cube_wire=立方体（线框）
+item.pe_mercurial_eye.shape.sphere=球体（实心）
+item.pe_mercurial_eye.shape.sphere_hollow=球体（空心）
+item.pe_mercurial_eye.shape.cylinder=圆柱（实心）
+item.pe_mercurial_eye.shape.cylinder_hollow=圆柱（空心）
+item.pe_mercurial_eye.shape.slope=斜坡
 item.pe_time_watch.name=时间洪流怀表
 item.pe_gem_density.name=以太密度宝石
 item.pe_divining_rod_1.name=探知之杖<初级>
@@ -75,6 +127,9 @@ item.pe_rm_sword.name=红物质剑
 item.pe_rm_hoe.name=红物质锄
 item.pe_rm_shears.name=红物质剪刀
 item.pe_rm_hammer.name=红物质锤
+item.pe_dm_bow.name=暗物质弓
+item.pe_rm_bow.name=红物质弓
+item.pe_storm_bow.name=风暴弓
 item.pe_rm_katar.name=红物质拳剑
 item.pe_rm_morning_star.name=红物质钉头锤
 item.pe_dm_armor_3.name=暗物质靴子
@@ -158,6 +213,10 @@ achievement.pe_dm_pick=物质触碰物质!
 achievement.pe_dm_pick.desc=为什么不试试这个呢?
 achievement.pe_rm_pick=安全的工具?
 achievement.pe_rm_pick.desc=也许不那么安全!
+achievement.dm_bow=用物质做的弓
+achievement.dm_bow.desc=为什么不试试这个呢?
+achievement.rm_bow=这玩意儿安全吗?
+achievement.rm_bow.desc=大概不安全。
 achievement.pe_klein=EMC能量电池!
 achievement.pe_klein.desc=储存EMC以备不时之需!
 achievement.pe_klein_big=大容量的EMC能量电池
@@ -170,16 +229,34 @@ pe.arcana.mode.2=丰收
 pe.arcana.mode.3=疾风
 pe.arcana.inactive=关闭!
 
+pe.arcane_tablet.rotate=顺时针旋转
+pe.arcane_tablet.rotate.shift=逆时针旋转
+pe.arcane_tablet.balance=平衡
+pe.arcane_tablet.balance.shift=分散
+pe.arcane_tablet.focus_search=聚焦搜索框
+pe.arcane_tablet.clear=清空合成网格
+pe.arcane_tablet.page_prev=上一页
+pe.arcane_tablet.page_next=下一页
+
 pe.archangel.pedestal1=射击附近的怪物
 pe.archangel.pedestal2=每%s射击一次
 
 pe.bhb.pedestal1=收集附近的掉落物
 pe.bhb.pedestal2=可存入邻近的容器中
 
-pe.body.pedestal1=恢复附近玩家的饥饿值
-pe.body.pedestal2=每%s恢复半格饥饿值
+pe.bow.no_emc=EMC 不足！
+pe.bow.tooltip1=每发消耗 %s EMC
+pe.bow.tooltip2=蓄力时间：%s tick
+pe.bow.tooltip3=特殊效果：%s
+pe.bow.tooltip4=自带效果：抢夺 %s、冲击 %s、力量 %s
+pe.dm_bow.special=无特殊效果
+pe.rm_bow.special=箭矢无视重力
+pe.storm_bow.special=箭矢无视重力、自动追踪目标并召唤落雷
 
-pe.command.main.usage=/projecte <changelog, clearKnowledge, setEMC, reloadEMC, removeEMC, resetEMC>
+pe.body.pedestal1=恢复附近玩家的饥饿值与营养值
+pe.body.pedestal2=每%s恢复半格饥饿值，并补充大量营养值
+
+pe.command.main.usage=/projecte <changelog, clearKnowledge, setEMC, removeEMC, resetEMC>
 
 pe.command.changelog.uptodate=当前使用的 ProjectGTNH 为最新版本.
 pe.command.clearknowledge.error=无法清空玩家 %s 的转化知识.
@@ -188,9 +265,8 @@ pe.command.clearknowledge.playernotfound=未找到名为"%s"的玩家.
 pe.command.clearknowledge.success=成功清空玩家 %s 的转化知识.
 pe.command.clearknowledge.usage=/projecte clearKnowledge [玩家名] (不加参数则对自己有效)
 
-pe.command.reload.started=正在刷新EMC值...
-pe.command.reload.success=刷新完成！更新数据已发送至客户端。
-pe.command.reload.notice=刷新完成后，请重启游戏或使用"/projecte reloadEMC"指令。
+pe.command.emc.applied=EMC值已立即更新，并同步至客户端。
+pe.command.emc.apply_failed=EMC重算失败，已回滚到修改前的值。请查看服务端日志。
 
 pe.command.remove.invaliditem=错误：未找到物品"%s"！
 pe.command.remove.invalidmeta=错误：meta数据"%s"无效.
@@ -282,8 +358,8 @@ pe.key.extra_function=其他功能
 pe.key.fire_projectile=发射宝珠
 pe.key.mode=转换模式
 
-pe.life.pedestal1=恢复生命与饥饿度
-pe.life.pedestal2=每%s恢复半格生命值及饥饿值
+pe.life.pedestal1=恢复生命、饥饿度与营养值
+pe.life.pedestal2=每%s恢复半格生命值及饥饿值，并补充大量营养值
 
 pe.mind.pedestal1=将周围的经验球吸入念之宝石
 
@@ -350,6 +426,33 @@ pe.harmony.voidcancel=§c传送取消！飞行路线的终点位于虚空之中�
 pe.harmony.toothick=§c传送取消！墙壁太厚或未找到安全的落脚点！
 pe.harmony.noemc=§c传送取消！您的个人 EMC 余额不足 (本次传送需要 %s EMC)。
 
+pe.builderswand.tooltip1=§7先按 EMC 扣费，不足时再消耗背包内同种方块
+pe.builderswand.tooltip2=§7单格费用取决于该方块的 EMC 估值与你的知识状态
+pe.builderswand.tooltip3=§7潜行+右键打开模式面板，潜行+左键撤销上一次放置
+pe.builderswand.tooltip.focus=§7聚焦方块：%s
+pe.builderswand.mode.3x3=3x3
+pe.builderswand.mode.5x5=5x5
+pe.builderswand.mode.plane=平面无限
+pe.builderswand.mode.7x7=7x7
+pe.builderswand.mode.pillar=竖直柱
+pe.builderswand.mode.cube=立方体
+pe.builderswand.mode.hpillar=水平柱
+pe.builderswand.undo.done=§a已撤销 %s 格并退还成本
+pe.builderswand.undo.none=§c没有可撤销的放置记录
+pe.builderswand.queue.halt=§c材料不足，已停止（本次放置 %s 格）
+pe.builderswand.gui.title=建筑之杖
+pe.builderswand.gui.undo=撤销上一次
+pe.builderswand.gui.cost=预计消耗
+pe.builderswand.gui.focus=聚焦方块
+pe.builderswand.gui.focus.none=未设置（按被点击方块放置）
+pe.builderswand.gui.focus.clear=清除聚焦
+pe.builderswand.hud.blocks=格数
+pe.builderswand.hud.emc=EMC
+pe.harmony.tooltip1=§7右键：指哪飞哪，按飞行格数扣 EMC
+pe.harmony.tooltip2=§7对准墙壁右键：遁地穿墙，按穿过的实心方块数扣 EMC
+pe.harmony.tooltip3=§7落点不安全时会就近搜索安全位置
+pe.harmony.nosafe=§c传送取消！附近没有找到安全的落脚点。
+
 pe.aegu.nocollector=§c绑定失败：AEGU 必须放置在能量收集器的正上方！
 pe.aegu.selected=§a已选中 AEGU。请使用贤者之石右键点击能量凝聚器进行绑定。
 pe.aegu.wrongdim=§c绑定失败：禁止跨维度绑定！
@@ -379,3 +482,18 @@ pe.debug.metainvalid.name=metadata参数设置无效
 
 pe.nei.worldtransmute=世界转化
 pe.nei.philo=贤者之石的转化
+
+# 奥数转化平板按键
+pe.arcane_tablet.rotate=旋转
+pe.arcane_tablet.rotate.shift=逆时针旋转
+pe.arcane_tablet.balance=平衡
+pe.arcane_tablet.balance.shift=散布
+pe.arcane_tablet.focus_search=聚焦搜索框
+pe.arcane_tablet.clear=清空合成网格
+pe.arcane_tablet.page_prev=上一页
+pe.arcane_tablet.page_next=下一页
+
+pe.command.emc.rolled_back=EMC 应用失败，已撤销本次命令的文件修改，继续使用原 EMC 值。
+pe.command.emc.restore_failed=EMC 应用失败且无法恢复文件，内存仍使用原值。请检查 custom_emc.cfg 与服务端日志。
+pe.command.emc.refresh_failed=EMC 已生效，但客户端或凝聚器刷新失败，请检查服务端日志。
+pe.command.emc.external_failed=外部 EMC 重载失败，继续使用原值。相同内容不会自动重试；请修正 custom_emc.cfg 并保存不同内容，详情见服务端日志。

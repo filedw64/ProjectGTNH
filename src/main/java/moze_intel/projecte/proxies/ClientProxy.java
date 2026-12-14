@@ -4,12 +4,15 @@ import cpw.mods.fml.client.FMLClientHandler;
 import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
+import moze_intel.projecte.rendering.MercurialHUD;
 import net.minecraft.client.renderer.entity.RenderSnowball;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.common.MinecraftForge;
+import moze_intel.projecte.events.GuiSlotPickEvents;
 import moze_intel.projecte.events.KeyPressEvent;
+import moze_intel.projecte.events.PickBlockEvents;
 import moze_intel.projecte.events.RenderEvents;
 import moze_intel.projecte.events.ToolTipEvent;
 import moze_intel.projecte.events.TransmutationRenderingEvent;
@@ -41,8 +44,12 @@ import moze_intel.projecte.rendering.NovaCataclysmRenderer;
 import moze_intel.projecte.rendering.NovaCatalystRenderer;
 import moze_intel.projecte.rendering.PedestalItemRenderer;
 import moze_intel.projecte.rendering.PedestalRenderer;
-import moze_intel.projecte.utils.ClientKeyHelper;
+import moze_intel.projecte.rendering.WandHudOverlay;
 import moze_intel.projecte.rendering.WandRenderer;
+import net.minecraft.client.renderer.entity.RenderArrow;
+import moze_intel.projecte.gameObjs.entity.EntityPEArrow;
+import moze_intel.projecte.rendering.MercurialEyeRenderer;
+import moze_intel.projecte.utils.ClientKeyHelper;
 
 public class ClientProxy implements IProxy
 {
@@ -98,6 +105,7 @@ public class ClientProxy implements IProxy
 		RenderingRegistry.registerEntityRenderingHandler(EntityNovaCataclysmPrimed.class, new NovaCataclysmRenderer());
 		RenderingRegistry.registerEntityRenderingHandler(EntityFireProjectile.class, new RenderSnowball(ObjHandler.fireProjectile));
 		RenderingRegistry.registerEntityRenderingHandler(EntitySWRGProjectile.class, new RenderSnowball(ObjHandler.windProjectile));
+		RenderingRegistry.registerEntityRenderingHandler(EntityPEArrow.class, new RenderArrow());
 	}
 
 	@Override
@@ -105,13 +113,24 @@ public class ClientProxy implements IProxy
 	{
 		MinecraftForge.EVENT_BUS.register(new ToolTipEvent());
 		MinecraftForge.EVENT_BUS.register(new TransmutationRenderingEvent());
+		// 同一个实例注册到两条总线：MouseEvent 走 Forge 总线，ClientTickEvent 走 FML 总线，共享上升沿/去抖状态
+		GuiSlotPickEvents pickEvents = new GuiSlotPickEvents();
+		MinecraftForge.EVENT_BUS.register(pickEvents);
+		FMLCommonHandler.instance().bus().register(pickEvents);
 		FMLCommonHandler.instance().bus().register(new KeyPressEvent());
+		FMLCommonHandler.instance().bus().register(new PickBlockEvents());
+		// 同一个实例注册到两条总线：HUD 渲染走 Forge 总线，ClientTickEvent 走 FML 总线，共享同一条消息的计时
+		MercurialHUD mercurialHUD = new MercurialHUD();
+		MinecraftForge.EVENT_BUS.register(mercurialHUD);
+		FMLCommonHandler.instance().bus().register(mercurialHUD);
 
 		RenderEvents pr = new RenderEvents();
 		MinecraftForge.EVENT_BUS.register(pr);
 		FMLCommonHandler.instance().bus().register(pr);
 
 		MinecraftForge.EVENT_BUS.register(new WandRenderer());
+		MinecraftForge.EVENT_BUS.register(new WandHudOverlay());
+		MinecraftForge.EVENT_BUS.register(new MercurialEyeRenderer());
         moze_intel.projecte.primordial.AccelerationClientEvents acceleration = new moze_intel.projecte.primordial.AccelerationClientEvents();
         MinecraftForge.EVENT_BUS.register(acceleration);
         FMLCommonHandler.instance().bus().register(acceleration);

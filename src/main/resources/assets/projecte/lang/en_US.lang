@@ -24,10 +24,62 @@ item.pe_body_stone.name=Body Stone
 item.pe_soul_stone.name=Soul Stone
 item.pe_mind_stone.name=Mind Stone
 item.pe_life_stone.name=Life Stone
+pe.stone.always_edible=Eating is not limited by hunger while carried
 item.pe_evertide_amulet.name=Evertide Amulet
 item.pe_volcanite_amulet.name=Volcanite Amulet
 item.pe_swrg.name=Swiftwolf's Rending Gale
 item.pe_mercurial_eye.name=Mercurial Eye
+# Mercurial Eye
+item.pe_mercurial_eye.msg.reset=Mercurial Eye selection reset.
+item.pe_mercurial_eye.msg.dim_changed=Dimension changed - Mercurial Eye selection was reset.
+item.pe_mercurial_eye.msg.no_target=Select a target block in the radial menu first.
+item.pe_mercurial_eye.msg.point1_area=Point 1 set. Click to set the base area.
+item.pe_mercurial_eye.msg.point1_ready=Point 1 set. Click to build or select.
+item.pe_mercurial_eye.msg.point2=Point 2 set. Click to set height and build.
+item.pe_mercurial_eye.msg.selection_too_large=Selection too large! Max volume is %s blocks.
+item.pe_mercurial_eye.msg.build_too_large=Area too large! Max volume is %s blocks.
+item.pe_mercurial_eye.msg.nothing_captured=No capturable blocks in the selection.
+item.pe_mercurial_eye.msg.copy_done=Copied %s blocks. Block entity contents are not copied.
+item.pe_mercurial_eye.msg.cut_done=Cut %s blocks.
+item.pe_mercurial_eye.msg.clipboard_truncated=Selection exceeds %s blocks; only the first %s were recorded.
+item.pe_mercurial_eye.msg.cut_skipped=%s blocks were not cut (no permission or unbreakable).
+item.pe_mercurial_eye.msg.clipboard_empty=Clipboard is empty.
+item.pe_mercurial_eye.msg.pasted=Placed %s blocks, spent %s EMC.
+item.pe_mercurial_eye.msg.paste_capped=Paste capped at %s blocks per use.
+item.pe_mercurial_eye.msg.paste_no_emc=Not enough EMC; paste stopped early.
+item.pe_mercurial_eye.msg.placed=Placed %s blocks.
+item.pe_mercurial_eye.msg.undo_empty=No history to undo.
+item.pe_mercurial_eye.msg.undo_not_found=History record not found or expired.
+item.pe_mercurial_eye.msg.undo_wrong_dim=That record belongs to another dimension.
+item.pe_mercurial_eye.msg.undo_conflict=Newer operations changed these blocks; undoing will also revert %s newer operation(s). Press the undo key again to confirm.
+item.pe_mercurial_eye.msg.undo_ok=Undo successful.
+item.pe_mercurial_eye.msg.undo_result=Restored %s blocks, skipped %s (modified elsewhere).
+item.pe_mercurial_eye.gui.page=%s/%s  [Mouse Wheel]
+item.pe_mercurial_eye.gui.no_blocks=No valid blocks with EMC in inventory.
+item.pe_mercurial_eye.gui.undo=UNDO
+item.pe_mercurial_eye.gui.history=Operation History
+item.pe_mercurial_eye.gui.matrix_title=Transform Console
+item.pe_mercurial_eye.gui.rotation=Rotation: %s deg
+item.pe_mercurial_eye.gui.axis=Stack axis: %s
+item.pe_mercurial_eye.gui.axis_none=none
+item.pe_mercurial_eye.gui.dir.down=down
+item.pe_mercurial_eye.gui.dir.up=up
+item.pe_mercurial_eye.gui.dir.north=north
+item.pe_mercurial_eye.gui.dir.south=south
+item.pe_mercurial_eye.gui.dir.west=west
+item.pe_mercurial_eye.gui.dir.east=east
+item.pe_mercurial_eye.gui.count=Count: %s
+item.pe_mercurial_eye.shape.line=Line
+item.pe_mercurial_eye.shape.wall=Wall
+item.pe_mercurial_eye.shape.floor=Floor
+item.pe_mercurial_eye.shape.cube=Cube (Solid)
+item.pe_mercurial_eye.shape.cube_hollow=Cube (Hollow)
+item.pe_mercurial_eye.shape.cube_wire=Cube (Wireframe)
+item.pe_mercurial_eye.shape.sphere=Sphere (Solid)
+item.pe_mercurial_eye.shape.sphere_hollow=Sphere (Hollow)
+item.pe_mercurial_eye.shape.cylinder=Cylinder (Solid)
+item.pe_mercurial_eye.shape.cylinder_hollow=Cylinder (Hollow)
+item.pe_mercurial_eye.shape.slope=Slope
 item.pe_time_watch.name=Watch of Flowing Time
 item.pe_gem_density.name=Gem of Eternal Density
 item.pe_divining_rod_1.name=Divining Rod (low)
@@ -55,6 +107,9 @@ item.pe_rm_sword.name=Red Matter Sword
 item.pe_rm_hoe.name=Red Matter Hoe
 item.pe_rm_shears.name=Red Matter Shears
 item.pe_rm_hammer.name=Red Matter Hammer
+item.pe_dm_bow.name=Dark Matter Bow
+item.pe_rm_bow.name=Red Matter Bow
+item.pe_storm_bow.name=Storm Bow
 item.pe_rm_katar.name=Red Katar
 item.pe_rm_morning_star.name=Red Morningstar
 item.pe_dm_armor_0.name=Dark Matter Helmet
@@ -74,6 +129,7 @@ item.pe_void_ring.name=Void Ring
 item.pe_zero_ring.name=Zero Ring
 item.pe_tome.name=Tome of Knowledge
 item.pe_transmutation_tablet.name=Transmutation Tablet
+item.pe_arcane_transmutation_tablet.name=Arcane Transmutation Tablet
 item.pe_manual.name=Book of the Alchemist [WIP]
 
 pe.manual.tooltip1=Vol. 2
@@ -134,17 +190,30 @@ achievement.dm_pick=Using Matter on Matter
 achievement.dm_pick.desc=Because why not?
 achievement.rm_pick=Is this thing safe?
 achievement.rm_pick.desc=Probably not.
+achievement.dm_bow=Using Matter on Matter, but Bendy
+achievement.dm_bow.desc=Because why not?
+achievement.rm_bow=Is this thing safe?
+achievement.rm_bow.desc=Probably not.
 achievement.klein=EMC Batteries
 achievement.klein.desc=Storing EMC for a rainy day.
 achievement.klein_big=BIG EMC Batteries
 achievement.klein_big.desc=Holding the universe in your pocket.
 
-pe.arcana.mode=Mode: 
+pe.arcana.mode=Mode:
 pe.arcana.mode.0=Zero
 pe.arcana.mode.1=Ignition
 pe.arcana.mode.2=Harvest
 pe.arcana.mode.3=SWRG
 pe.arcana.inactive=Inactive!
+
+pe.arcane_tablet.rotate=Rotate (Clockwise)
+pe.arcane_tablet.rotate.shift=Rotate (Counter-Clockwise)
+pe.arcane_tablet.balance=Balance
+pe.arcane_tablet.balance.shift=Spread
+pe.arcane_tablet.focus_search=Focus Search Box
+pe.arcane_tablet.clear=Clear Crafting Grid
+pe.arcane_tablet.page_prev=Previous Page
+pe.arcane_tablet.page_next=Next Page
 
 pe.archangel.pedestal1=Fires arrows at nearby mobs
 pe.archangel.pedestal2=Triggers every %s
@@ -152,10 +221,19 @@ pe.archangel.pedestal2=Triggers every %s
 pe.bhb.pedestal1=Sucks in nearby item drops
 pe.bhb.pedestal2=Dumps in adjacent inventories
 
-pe.body.pedestal1=Restores nearby players' hunger
-pe.body.pedestal2=Half a shank every %s
+pe.bow.no_emc=Not enough EMC!
+pe.bow.tooltip1=Costs %s EMC per shot
+pe.bow.tooltip2=Draw time: %s ticks
+pe.bow.tooltip3=Effect: %s
+pe.bow.tooltip4=Innate effects: Looting %s, Punch %s, Power %s
+pe.dm_bow.special=No special effect
+pe.rm_bow.special=Arrows ignore gravity
+pe.storm_bow.special=Arrows ignore gravity, track targets and call down lightning
 
-pe.command.main.usage=/projecte <changelog, clearKnowledge, setEMC, reloadEMC, removeEMC, resetEMC>
+pe.body.pedestal1=Restores nearby players' hunger and Nutrition values
+pe.body.pedestal2=Half a shank and extra Nutrition every %s
+
+pe.command.main.usage=/projecte <changelog, clearKnowledge, setEMC, removeEMC, resetEMC>
 
 pe.command.changelog.uptodate=ProjectE is up to date.
 pe.command.clearknowledge.error=Couldn't clear knowledge for: %s
@@ -164,9 +242,8 @@ pe.command.clearknowledge.playernotfound=Couldn't find player named: %s
 pe.command.clearknowledge.success=Cleared knowledge for: %s
 pe.command.clearknowledge.usage=/projecte clearKnowledge [username] (no params to target self)
 
-pe.command.reload.started=Reloading EMC values, expect lag.
-pe.command.reload.success=EMC reload complete. Sending updated data to clients.
-pe.command.reload.notice=Restart or use "/projecte reloadEMC" when all changes are complete.
+pe.command.emc.applied=EMC values updated and synced to clients.
+pe.command.emc.apply_failed=Recalculating the EMC values failed, the previous values were restored. See the server log for details.
 
 pe.command.remove.invaliditem=Error: The item "%s" was not found!
 pe.command.remove.invalidmeta=Error: The meta value "%s" is not valid!
@@ -258,8 +335,8 @@ pe.key.extra_function=Extra Function
 pe.key.fire_projectile=Fire Projectile
 pe.key.mode=Change Mode
 
-pe.life.pedestal1=Restores both hunger and hearts
-pe.life.pedestal2=Half a heart and shank every %s
+pe.life.pedestal1=Restores health, hunger and Nutrition values
+pe.life.pedestal2=Half a heart, half a shank and extra Nutrition every %s
 
 pe.mind.pedestal1=Sucks nearby XP orbs into the Mind Stone
 
@@ -390,7 +467,7 @@ pe.manual.pe_condenser=Transmutation Tables are great for turning one thing into
 
 pe.manual.pe_condenser_mk2=The Energy Condenser MK2 has all the features of the MK1, but splits the inventory to have a separate input and output.
 
-pe.manual.pe_interdiction_torch=The Interdiction Torch is more than just a stylish alternative to coal and twigs, any mob that approaches it will be pushed away, as a wise man once said... NONE SHALL PASS! 
+pe.manual.pe_interdiction_torch=The Interdiction Torch is more than just a stylish alternative to coal and twigs, any mob that approaches it will be pushed away, as a wise man once said... NONE SHALL PASS!
 
 pe.manual.pe_fuel_block_0=Like other solid fuels Mobius Fuel can be compressed into block form. Use it as a efficient fuel, or a poor mans Red Matter for decor.
 
@@ -406,3 +483,51 @@ pe.manual.introduction.header=Introduction
 
 # ImagePage headers
 pe.manual.img_alchchest.header=alchchest.png
+
+# Arcane Transmutation Tablet buttons
+pe.arcane_tablet.rotate=Rotate
+pe.arcane_tablet.rotate.shift=Rotate Counter-Clockwise
+pe.arcane_tablet.balance=Balance
+pe.arcane_tablet.balance.shift=Spread
+pe.arcane_tablet.focus_search=Focus Search Box
+pe.arcane_tablet.clear=Clear Crafting Grid
+pe.arcane_tablet.page_prev=Previous Page
+pe.arcane_tablet.page_next=Next Page
+
+pe.command.emc.rolled_back=EMC update failed. The command's file changes were rolled back; previous EMC values remain active.
+pe.command.emc.restore_failed=EMC update failed and the file could not be restored. Memory still uses previous values; check custom_emc.cfg and server logs.
+pe.command.emc.refresh_failed=EMC values were applied, but client/condenser refresh failed. Check server logs.
+pe.command.emc.external_failed=External EMC reload failed; previous values remain active. This content will not be retried automatically. Fix custom_emc.cfg, save different content, and check server logs.
+
+item.pe_emc_builders_wand.name=EMC Builders' Wand
+item.pe_rod_of_harmony.name=Rod of Harmony
+pe.harmony.voiddanger=§cTeleport cancelled! No footing behind the wall, void below.
+pe.harmony.voidcancel=§cTeleport cancelled! The flight path ends inside the void.
+pe.harmony.toothick=§cTeleport cancelled! The wall is too thick or no safe landing spot was found.
+pe.harmony.noemc=§cTeleport cancelled! Your personal EMC is insufficient (%s EMC required).
+pe.harmony.nosafe=§cTeleport cancelled! No safe landing spot was found nearby.
+pe.harmony.tooltip1=§7Right-click: fly where you aim, charged per block travelled.
+pe.harmony.tooltip2=§7Right-click a wall: tunnel through it, charged per solid block passed.
+pe.harmony.tooltip3=§7When the landing spot is unsafe, a safe one nearby is searched.
+pe.builderswand.tooltip1=§7Charges EMC first, then consumes matching blocks from your inventory.
+pe.builderswand.tooltip2=§7Per-block cost depends on the block EMC value and your knowledge.
+pe.builderswand.tooltip3=§7Sneak + right-click to open the mode panel, sneak + left-click to undo the last placement.
+pe.builderswand.tooltip.focus=§7Focus block: %s
+pe.builderswand.mode.3x3=3x3
+pe.builderswand.mode.5x5=5x5
+pe.builderswand.mode.plane=Infinite Plane
+pe.builderswand.mode.7x7=7x7
+pe.builderswand.mode.pillar=Pillar
+pe.builderswand.mode.cube=Cube
+pe.builderswand.mode.hpillar=Horizontal Pillar
+pe.builderswand.undo.done=§aUndid %s blocks and refunded the cost
+pe.builderswand.undo.none=§cNothing to undo
+pe.builderswand.queue.halt=§cOut of materials, stopped (%s blocks placed)
+pe.builderswand.gui.title=Builders' Wand
+pe.builderswand.gui.undo=Undo last
+pe.builderswand.gui.cost=Estimated cost
+pe.builderswand.gui.focus=Focus block
+pe.builderswand.gui.focus.none=Not set (places the clicked block)
+pe.builderswand.gui.focus.clear=Clear focus
+pe.builderswand.hud.blocks=Blocks
+pe.builderswand.hud.emc=EMC

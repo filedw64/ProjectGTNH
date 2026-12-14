@@ -25,7 +25,15 @@ public final class ProjectEConfig {
 	public static boolean enableInfiniteSteak;
 	public static boolean enableBuildersWand;
 	public static boolean enableRodOfHarmony;
+	public static int buildersWandMaxBlocks;
+	public static int buildersWandBlocksPerTick;
+	public static int rodOfHarmonyCostPerBlock;
+	public static int rodOfHarmonyCostPerWallBlock;
+	public static int rodOfHarmonyMaxDistance;
+	public static int rodOfHarmonySafeRadius;
 	public static boolean enableAEGU;
+	public static boolean enableStoneAlwaysEdible;
+	public static boolean bowLightningEnabled;
 
 	public static boolean craftableTome;
 	public static boolean altCraftingMat;
@@ -56,6 +64,10 @@ public final class ProjectEConfig {
 	public static boolean disableAllRadiusMining;
 	public static int gemChestCooldown;
 
+	public static boolean enablePickBlockTransmute;
+	public static int pickBlockMaxStacks;
+	public static boolean pickBlockCreativeFree;
+
 	public static String sciFormat;
 
 	public static boolean ignitionRingIgniteBlocks;
@@ -63,6 +75,11 @@ public final class ProjectEConfig {
 
 	// GTNH Integration Config
 	public static boolean questMode;
+	public static boolean enableNutritionIntegration;
+
+	// emc 热重载
+	public static boolean emcAutoReload;
+	public static boolean verifyIncrementalEMC;
 
 	// nbt 白名单 与 动态 nbt emc 计算
 	public static String[] nbtWhitelistConfig;
@@ -80,6 +97,10 @@ public final class ProjectEConfig {
 
 			// Load GTNH Integration config
 			questMode = config.getBoolean("questMode", "integration", true, "Whether to add quest when BetterQuesting is loaded");
+			enableNutritionIntegration = config.getBoolean("enableNutritionIntegration", "nutrition", true, "If true and the Nutrition mod is loaded, the Body and Life Stones will also restore Nutrition nutrient values when they restore hunger.");
+
+			emcAutoReload = config.getBoolean("autoReloadEMC", "emc", true, "Watch config/ProjectE/custom_emc.cfg for external changes and hot reload the EMC values incrementally.");
+			verifyIncrementalEMC = config.getBoolean("verifyIncrementalEMC", "emc", false, "Verify incremental EMC with a full remap at most once per 60 seconds. Debug only: runs synchronously on the server thread and may stall ticks. Does not save mapping.cfg. Verification failure rolls back the update.");
 
 			showUnlocalizedNames = config.getBoolean("unToolTips", "misc", false, "Show item unlocalized names in tooltips (useful for custom EMC registration)");
 			showODNames = config.getBoolean("odToolTips", "misc", false, "Show item Ore Dictionary names in tooltips (useful for custom EMC registration)");
@@ -92,6 +113,9 @@ public final class ProjectEConfig {
 			unsafeKeyBinds = config.getBoolean("unsafeKeyBinds", "misc", false, "False requires your hand be empty for Gem Armor Offensive Abilities to be readied or triggered");
 			projectileCooldown = config.getInt("projectileCooldown", "misc", 0, 0, Integer.MAX_VALUE, "A cooldown (in ticks) for firing projectiles");
 			gemChestCooldown = config.getInt("gemChestCooldown", "misc", 0, 0, Integer.MAX_VALUE, "A cooldown (in ticks) for Gem Chestplate explosion");
+			enablePickBlockTransmute = config.getBoolean("enablePickBlockTransmute", "misc", true, "Consume EMC to get the targeted block directly when pick blocking it (middle click)");
+			pickBlockMaxStacks = config.getInt("pickBlockMaxStacks", "misc", 1, 1, 64, "Maximum number of stacks given by one pick block transmutation");
+			pickBlockCreativeFree = config.getBoolean("pickBlockCreativeFree", "misc", true, "If true pick block transmutation costs no EMC in creative mode");
 			sciFormat = config.getString("sciFormat", "misc", "e", "The string used as a separator for scientific notation in tooltips");
 
 			enableTimeWatch = config.getBoolean("enableTimeWatch", "items", true, "Enable Watch of Flowing Time");
@@ -101,7 +125,15 @@ public final class ProjectEConfig {
 			enableInfiniteSteak = config.getBoolean("enableInfiniteSteak", "items", true, "Enable Infinite Steak backported from Project Expansion");
 			enableBuildersWand = config.getBoolean("enableBuildersWand", "items", true, "Enable EMC Builders Wand");
 			enableRodOfHarmony = config.getBoolean("enableRodOfHarmony", "items", true, "Enable Rod of Harmony");
+			buildersWandMaxBlocks = config.getInt("buildersWandMaxBlocks", "items", 1024, 1, 4096, "Maximum number of blocks a single Builders Wand operation may place");
+			buildersWandBlocksPerTick = config.getInt("buildersWandBlocksPerTick", "items", 128, 1, 4096, "Maximum number of blocks the Builders Wand may place per server tick");
+			rodOfHarmonyCostPerBlock = config.getInt("rodOfHarmonyCostPerBlock", "items", 8, 0, Integer.MAX_VALUE, "EMC cost per block flown with the Rod of Harmony");
+			rodOfHarmonyCostPerWallBlock = config.getInt("rodOfHarmonyCostPerWallBlock", "items", 576, 0, Integer.MAX_VALUE, "EMC cost per solid block tunnelled through with the Rod of Harmony");
+			rodOfHarmonyMaxDistance = config.getInt("rodOfHarmonyMaxDistance", "items", 0, 0, 512, "Maximum Rod of Harmony travel distance in blocks; 0 means server view distance * 16");
+			rodOfHarmonySafeRadius = config.getInt("rodOfHarmonySafeRadius", "items", 2, 0, 8, "Horizontal radius searched for a safe landing spot by the Rod of Harmony");
 			enableAEGU = config.getBoolean("enableAEGU", "items", true, "Enable Alchemical Energy Generating Unit");
+			enableStoneAlwaysEdible = config.getBoolean("enableStoneAlwaysEdible", "items", true, "If true, carrying a Body Stone or Life Stone in the main inventory or a Baubles slot lets you keep eating while your hunger bar is full. Does not consume EMC.");
+			bowLightningEnabled = config.getBoolean("bowLightningEnabled", "items", true, "Whether the Storm Bow's arrows call down lightning on impact");
 
 			ignitionRingIgniteBlocks = config.getBoolean("ignitionRingIgniteBlocks", "items", false, "If true, the Ignition Ring will passively ignite surrounding blocks.");
 			zeroRingPlaceSnow = config.getBoolean("zeroRingPlaceSnow", "items", false, "If true, the Zero Ring will passively freeze water and place snow around the player.");
