@@ -131,6 +131,9 @@ public class ClientProxy implements IProxy
 		MinecraftForge.EVENT_BUS.register(new WandRenderer());
 		MinecraftForge.EVENT_BUS.register(new WandHudOverlay());
 		MinecraftForge.EVENT_BUS.register(new MercurialEyeRenderer());
+        moze_intel.projecte.primordial.AccelerationClientEvents acceleration = new moze_intel.projecte.primordial.AccelerationClientEvents();
+        MinecraftForge.EVENT_BUS.register(acceleration);
+        FMLCommonHandler.instance().bus().register(acceleration);
 	}
 
 	@Override
