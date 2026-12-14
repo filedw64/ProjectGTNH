@@ -10,12 +10,18 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.common.MinecraftForge;
+import moze_intel.projecte.events.CamouflageRenderHandler;
+import moze_intel.projecte.events.EngineerDescentHandler;
+import moze_intel.projecte.events.GemCruiseEffects;
+import moze_intel.projecte.events.GemFeetFovHandler;
 import moze_intel.projecte.events.GuiSlotPickEvents;
 import moze_intel.projecte.events.KeyPressEvent;
 import moze_intel.projecte.events.PickBlockEvents;
 import moze_intel.projecte.events.RenderEvents;
 import moze_intel.projecte.events.ToolTipEvent;
 import moze_intel.projecte.events.TransmutationRenderingEvent;
+import moze_intel.projecte.integration.ae2.AEClientSetup;
+import moze_intel.projecte.integration.gt.PeIndustrialCircleRenderer;
 import moze_intel.projecte.gameObjs.ObjHandler;
 import moze_intel.projecte.gameObjs.entity.EntityFireProjectile;
 import moze_intel.projecte.gameObjs.entity.EntityLavaProjectile;
@@ -49,6 +55,7 @@ import moze_intel.projecte.rendering.WandRenderer;
 import net.minecraft.client.renderer.entity.RenderArrow;
 import moze_intel.projecte.gameObjs.entity.EntityPEArrow;
 import moze_intel.projecte.rendering.MercurialEyeRenderer;
+import moze_intel.projecte.rendering.StarSectionPreviewRenderer;
 import moze_intel.projecte.utils.ClientKeyHelper;
 
 public class ClientProxy implements IProxy
@@ -106,6 +113,9 @@ public class ClientProxy implements IProxy
 		RenderingRegistry.registerEntityRenderingHandler(EntityFireProjectile.class, new RenderSnowball(ObjHandler.fireProjectile));
 		RenderingRegistry.registerEntityRenderingHandler(EntitySWRGProjectile.class, new RenderSnowball(ObjHandler.windProjectile));
 		RenderingRegistry.registerEntityRenderingHandler(EntityPEArrow.class, new RenderArrow());
+
+		//AE2 cable model (client render id; no-op when AE is absent)
+		AEClientSetup.register();
 	}
 
 	@Override
@@ -118,6 +128,7 @@ public class ClientProxy implements IProxy
 		MinecraftForge.EVENT_BUS.register(pickEvents);
 		FMLCommonHandler.instance().bus().register(pickEvents);
 		FMLCommonHandler.instance().bus().register(new KeyPressEvent());
+		FMLCommonHandler.instance().bus().register(new EngineerDescentHandler());
 		FMLCommonHandler.instance().bus().register(new PickBlockEvents());
 		// 同一个实例注册到两条总线：HUD 渲染走 Forge 总线，ClientTickEvent 走 FML 总线，共享同一条消息的计时
 		MercurialHUD mercurialHUD = new MercurialHUD();
@@ -131,6 +142,18 @@ public class ClientProxy implements IProxy
 		MinecraftForge.EVENT_BUS.register(new WandRenderer());
 		MinecraftForge.EVENT_BUS.register(new WandHudOverlay());
 		MinecraftForge.EVENT_BUS.register(new MercurialEyeRenderer());
+		MinecraftForge.EVENT_BUS.register(new StarSectionPreviewRenderer());
+		// 工业转化桌头顶那片法阵：与上一行同一个注册点、同一种事件（RenderWorldLastEvent）。缺 GT 时类体永不执行
+		// （第一句就是 PeIndustrialTable#pe$enabled 的模组守卫），所以这里不需要额外的 isModLoaded 判断。
+		MinecraftForge.EVENT_BUS.register(new PeIndustrialCircleRenderer());
+		// 光学迷彩：隐身时把护甲模型整个压掉（RenderPlayerEvent.SetArmorModel，走 Forge 总线）
+		MinecraftForge.EVENT_BUS.register(new CamouflageRenderHandler());
+		// 宝石靴子的 FOV 闪跳修正：FOVUpdateEvent 由 EntityPlayerSP#getFOVMultiplier 末尾 post，
+		// 位置在 EntityRenderer 的 0.5 平滑之前，所以改在这一层就等于改在误差进入平滑器之前
+		MinecraftForge.EVENT_BUS.register(new GemFeetFovHandler());
+		GemCruiseEffects cruiseEffects = new GemCruiseEffects();
+		FMLCommonHandler.instance().bus().register(cruiseEffects);
+		MinecraftForge.EVENT_BUS.register(cruiseEffects);
 	}
 
 	@Override

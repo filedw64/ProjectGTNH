@@ -13,6 +13,7 @@ public final class ReflectionHelper
 	// Mappings. Be sure to have MCP, obf, and SRG name. Not sure if obf name is necessary but doesn't hurt to have it.
 	private static final String[] arrowInGroundNames = new String[] {"inGround", "i", "field_70254_i"};
 	private static final String[] entityFireImmuneNames = new String[] {"isImmuneToFire", "ae", "field_70178_ae"};
+	private static final String[] playerCapaFlySpeedNames = new String[] {"flySpeed", "f", "field_75096_f"};
 	private static final String[] playerCapaWalkSpeedNames = new String[] {"walkSpeed", "g", "field_75097_g"};
 
     static boolean getArrowInGround(EntityArrow instance)
@@ -23,6 +24,11 @@ public final class ReflectionHelper
 	static void setEntityFireImmunity(Entity instance, boolean value)
 	{
 		cpw.mods.fml.relauncher.ReflectionHelper.setPrivateValue(Entity.class, instance, value, entityFireImmuneNames);
+	}
+
+	static void setPlayerCapabilityFlySpeed(PlayerCapabilities instance, float value)
+	{
+		cpw.mods.fml.relauncher.ReflectionHelper.setPrivateValue(PlayerCapabilities.class, instance, value, playerCapaFlySpeedNames);
 	}
 
 	static void setPlayerCapabilityWalkspeed(PlayerCapabilities instance, float value)

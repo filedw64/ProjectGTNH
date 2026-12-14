@@ -151,8 +151,10 @@ public class LazyMapper implements IEMCMapper<NormalizedSimpleStack, Double> {
 		addMapping(Items.skull, 0, 256);
 		addMapping(Items.skull, 2, 256);
 		addMapping(Items.skull, 4, 256);
-
-		addMapping("appliedenergistics2:item.ItemMultiMaterial", 1, 256);
+		// W16: the former "appliedenergistics2:item.ItemMultiMaterial" meta 1..256 blanket mapping is gone. Ten of
+		// those damages are deleted by ItemMultiMaterial.makeUnique under GTNH's orecamouflage (0 2 3 4 5 40 46 49 50
+		// 51), and 1..256 mostly addresses stacks that never existed. Real silicon keeps its EMC from the pack's
+		// OD|itemSilicon: 32 custom conversion; the remaining AE2 materials take EMC from their own crafting recipes.
 	}
 
 	protected void addMapping(Block block, double value) {

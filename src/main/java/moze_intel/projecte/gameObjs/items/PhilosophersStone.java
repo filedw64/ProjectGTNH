@@ -7,8 +7,10 @@ import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.Direction;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -46,6 +48,98 @@ public class PhilosophersStone extends ItemMode implements IProjectileShooter, I
 	{
 		return false;
 	}
+
+	@Override
+    public boolean onItemUseFirst(ItemStack stack, EntityPlayer player, World world, int x, int y, int z,
+            int side, float hitX, float hitY, float hitZ) {
+        // ==== W4 BEGIN (wireless send) ====
+        // The hatch binding is asked first and the AE2 remote access second: the two features keep their selection in
+        // different places (this one on the block's NBT, that one in the stone's "peRemoteAccess"), so each has to be
+        // offered the click before the other can misread it. WirelessSendBinder answers false on the client and for
+        // every click it does not consume - the timing rule of RemoteBinding.java:21-31 - which is what leaves the AE2
+        // branch and the stone's own transmutation untouched below. While the stone is between its two clicks the binder
+        // consumes every click, and that is exactly what turns the transmutation off for the flow.
+        if (moze_intel.projecte.integration.gt.WirelessSendBinder.use(stack, player, world, x, y, z)) return true;
+        // ==== W4 END ====
+        return moze_intel.projecte.integration.ae2.AEIntegration.bind(stack, player, world, x, y, z, side);
+    }
+
+	// ==== T10 BEGIN (clear pending bindings) ====
+	/**
+	 * Sneak + right-click on <b>air</b> drops every unfinished binding selection the stone carries.
+	 *
+	 * <p><b>Two different clicks arrive here, and the line-of-sight test below is what tells them apart.</b> A real air
+	 * click is obvious; the second kind is the client's <em>supplementary</em> packet. When
+	 * {@code PlayerControllerMP.onPlayerRightClick} answers {@code false} - which it does for every sneak-click on a
+	 * block, i.e. exactly the gesture that selects a wireless hatch or an AE2 connector -
+	 * {@code Minecraft.func_147121_ag} keeps the "treat this as an air click" flag it starts with
+	 * ({@code Minecraft.java:1501}, cleared only on a {@code true} answer at {@code :1528-1533}) and then sends an
+	 * air-use packet ({@code :1552-1557}). The server runs that packet through {@code ItemInWorldManager.tryUseItem}
+	 * into this method, so a click on a block does reach it after all.</p>
+	 *
+	 * <p>The three selections live in three different places and each is cleared by whoever writes it: the AEGU/UEGA one
+	 * is four flat ints with no owning class ({@code gameObjs/blocks/AEGU.java:124-127},
+	 * {@code UEGA.java:111-114}), the wireless-send one is {@code WirelessSendBinder.clearPending} and the AE2 one is
+	 * {@code RemoteBinding.clearPending}. No compound tag is nulled and no other key is touched.</p>
+	 */
+	@Override
+	public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player)
+	{
+		if (stack == null || world == null || player == null)
+		{
+			return stack;
+		}
+		// Both sides call this (server: NetHandlerPlayServer.processPlayerBlockPlacement:566-577; client:
+		// PlayerControllerMP.sendUseItem), and the NBT belongs to the server's copy of the stack - clearing it on the
+		// client would report a selection that is still there on the server.
+		if (world.isRemote)
+		{
+			return stack;
+		}
+		// A plain right-click on air had no behaviour here and gains none: every existing use of this stone is a click
+		// on a block or a keybind.
+		if (!player.isSneaking())
+		{
+			return stack;
+		}
+		// A click on a block reaches this method as well, and the caller is not at fault: when
+		// PlayerControllerMP.onPlayerRightClick answers false - which it does for every sneak-click on a block, i.e. the
+		// very gesture that selects a wireless hatch or an AE2 connector - Minecraft.func_147121_ag keeps its "treat this
+		// as an air click" flag (Minecraft.java:1501 starts it true, :1528-1533 clears it only on a true answer) and
+		// sends a second, air-use packet (:1552-1557), which the server runs through ItemInWorldManager.tryUseItem into
+		// this method. Without a test here the stone clears the selection it was just asked to make. The line of sight is
+		// that test, and it is the semantically right one rather than a tick-based debounce: the gesture is "right-click
+		// air", so what has to be known is whether the player is aiming at a block.
+		// Entity.rayTrace does not exist in this mapping (javap on Entity lists no method returning
+		// MovingObjectPosition), so this is Item#getMovingObjectPositionFromPlayer, the project's own idiom
+		// (VolcaniteAmulet.java:78, DiviningRodLow.java:57): eye position + look vector, 5.0 reach, World#rayTraceBlocks.
+		MovingObjectPosition aim = this.getMovingObjectPositionFromPlayer(world, player, false);
+		if (aim != null && aim.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
+		{
+			return stack; // aiming at a block: this is the supplementary packet, never clear
+		}
+
+		boolean cleared = clearAeguSelection(stack);
+		cleared |= moze_intel.projecte.integration.gt.WirelessSendBinder.clearPending(stack);
+		cleared |= moze_intel.projecte.integration.ae2.RemoteBinding.clearPending(stack);
+		player.addChatMessage(new ChatComponentTranslation(cleared ? "pe.philos.clear.done" : "pe.philos.clear.none"));
+		return stack;
+	}
+
+	/** The AEGU/UEGA selection: four flat ints on this stack, read back by {@code PlayerEvents} when a target is clicked. */
+	private static boolean clearAeguSelection(ItemStack stack)
+	{
+		if (!stack.hasTagCompound() || !stack.getTagCompound().hasKey("aegu_bind_x"))
+		{
+			return false;
+		}
+		stack.getTagCompound().removeTag("aegu_bind_x");
+		stack.getTagCompound().removeTag("aegu_bind_y");
+		stack.getTagCompound().removeTag("aegu_bind_z");
+		stack.getTagCompound().removeTag("aegu_bind_dim");
+		return true;
+	}
+	// ==== T10 END ====
 
 	@Override
 	public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int blockX, int blockY, int blockZ, int sideHit, float px, float py, float pz)

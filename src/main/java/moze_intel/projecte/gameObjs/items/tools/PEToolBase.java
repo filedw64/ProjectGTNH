@@ -333,12 +333,30 @@ public abstract class PEToolBase extends ItemMode
 
 	/**
 	 * Attacks in an AOE. Charge affects AOE, not damage (intentional). Optional per-entity EMC cost.
+	 *
+	 * <p>半径系数固定 2.5，是暗物质剑/红物质剑等工具的历史行为，不能变。</p>
 	 */
 	protected void attackAOE(ItemStack stack, EntityPlayer player, boolean slayAll, float damage, int emcCost) {
+		attackAOE(stack, player, slayAll, damage, emcCost, 2.5F);
+	}
+
+	/**
+	 * Attacks in an AOE with a caller-chosen radius per charge level. Charge affects AOE, not damage
+	 * (intentional). Optional per-entity EMC cost.
+	 *
+	 * <p>半径 = {@code rangePerCharge × 充能}。为什么要拆出一个参数：拳剑的攻击范围是玩家可调的
+	 * （{@code ToolSetting.KATAR_ATTACK_RANGE}），而它和暗物质剑共用这段逻辑。给旧调用方留的 5 参版
+	 * 一律传 2.5F，所以除拳剑外的工具半径仍是 2.5c，行为一字不变。</p>
+	 *
+	 * <p>系数取 {@code max(0, rangePerCharge)}：NBT 里的值理论上被 {@code ToolSetting.clampValue}
+	 * 夹在 1..16，但负半径会让 {@code AxisAlignedBB.expand} 把盒子翻成负体积从而静默失效，
+	 * 这里兜一次底，免得将来有人绕过面板直接写 NBT。</p>
+	 */
+	protected void attackAOE(ItemStack stack, EntityPlayer player, boolean slayAll, float damage, int emcCost, float rangePerCharge) {
 		if (player.worldObj.isRemote) return;
 
 		byte charge = getCharge(stack);
-		float factor = 2.5F * charge;
+		float factor = Math.max(0.0F, rangePerCharge) * charge;
 		AxisAlignedBB aabb = player.boundingBox.expand(factor, factor, factor);
 		List<Entity> toAttack = player.worldObj.getEntitiesWithinAABBExcludingEntity(player, aabb);
 

@@ -8,6 +8,7 @@ import gregtech.api.util.GTRecipe;
 import moze_intel.projecte.emc.NormalizedSimpleStack;
 import moze_intel.projecte.integration.helpers.GTItemHelper;
 import moze_intel.projecte.utils.PELogger;
+import cpw.mods.fml.common.Loader;
 import net.minecraft.item.ItemStack;
 
 import java.util.Arrays;
@@ -37,8 +38,10 @@ public class GTMapper extends AbstractIntegrationMapper {
 		processDefaultCategory(RecipeMaps.alloySmelterRecipes);
 
 		/* 粉碎机: 1 -> 4
-		 * 粉碎机回收: 1 -> 4 */
-		processDefaultCategory(RecipeMaps.maceratorRecipes);
+		 * 粉碎机回收: 1 -> 4
+		 * 回收配方在独立分类 RecipeCategories.maceratorRecycling 里，processDefaultCategory 只遍历
+		 * 默认分类会整批漏掉（宝石->粉 就在回收分类），所以这里必须走 processAllCategory。 */
+		processAllCategory(RecipeMaps.maceratorRecipes);
 
 		/* 锻造锤: 2+2 -> 2+2, 仅处理输出只有一种物品/流体的
 		 * 锻造锤回收: 2+2 -> 2+2 (1 -> 1) */
@@ -166,6 +169,11 @@ public class GTMapper extends AbstractIntegrationMapper {
 
 		/* 洗矿机: 1+1(水，忽略) -> 3, 不做处理 (RecipeMaps.oreWasherRecipes) */
 
+		/* 真空冷冻机: 热锭 -> 锭。
+		 * 原先这一条留在这个文件末尾的大段注释里，导致 EBF 出来的热锭有 EMC、冷却后的锭反而没有
+		 * （热龙锭 8704 / 龙锭无价就是这个）。真空冷冻机无回收分类，直接 All。 */
+		processAllCategory(RecipeMaps.vacuumFreezerRecipes);
+
 		// TODO: check 以下配方
 		// 热力离心机
 		/*processAllCategory(RecipeMaps.thermalCentrifugeRecipes);
@@ -199,8 +207,8 @@ public class GTMapper extends AbstractIntegrationMapper {
 		processAllCategory(RecipeMaps.transcendentPlasmaMixerRecipes);
 		// 太空项目
 		processAllCategory(RecipeMaps.spaceProjectFakeRecipes);
-		// 真空冷冻机
-		processAllCategory(RecipeMaps.vacuumFreezerRecipes);
+		// 真空冷冻机 —— 已提到上面主流程（此处保留占位，取消注释本段时不要再加一次）
+		// processAllCategory(RecipeMaps.vacuumFreezerRecipes);
 		// 石油裂化机
 		processAllCategory(RecipeMaps.crackingRecipes);
 		// 热解炉
@@ -245,7 +253,48 @@ public class GTMapper extends AbstractIntegrationMapper {
 		processAllCategory(RecipeMaps.entropicProcessing);
 		// 同位素衰变
 		processAllCategory(RecipeMaps.isotopeDecay);*/
+
+		processExternalRecipeMaps();
 	}
+
+	/**
+	 * 外部模组注册在 GT {@link RecipeMap} 上的配方表。
+	 *
+	 * <p>这些模组没有随工程编译（{@code compileOnly} 面里没有它们），所以一律走
+	 * {@link RecipeMap#ALL_RECIPE_MAPS} 的<b>字符串键</b>查表，不 import 任何外部类：
+	 * 键是 {@code RecipeMap} 构造时传入的 unlocalized name（{@code RecipeMap.java:70}）。
+	 * 模组没装时 {@code isModLoaded} 直接跳过；装了但表名对不上时只打一条 warn，
+	 * 不会让整张 EMC 表崩掉。</p>
+	 *
+	 * <p>表是「{modid, 配方表 unlocalized name}」二元组，加新模组只需加一行。
+	 * 选表依据：产量形态必须是「N 个输入 -> 1 个输出」，否则会被
+	 * {@link #addGTRecipeConversion} 的单产出闸门整条丢弃（多产物配方天然被挡）。</p>
+	 */
+	private void processExternalRecipeMaps() {
+		for (String[] entry : EXTERNAL_RECIPE_MAPS) {
+			if (!Loader.isModLoaded(entry[0])) continue;
+			RecipeMap<?> map = RecipeMap.ALL_RECIPE_MAPS.get(entry[1]);
+			if (map == null) {
+				PELogger.logWarn("Recipe map %s of mod %s not found; skipped.", entry[1], entry[0]);
+				continue;
+			}
+			int total = map.getAllRecipes()
+				.size();
+			processAllCategory(map);
+			PELogger.logInfo("Scanned %d recipe(s) from %s.%s", total, entry[0], entry[1]);
+		}
+	}
+
+	/**
+	 * 外部配方表白名单：{modid, RecipeMap.ALL_RECIPE_MAPS 的键}。
+	 *
+	 * <p>当前只有一条 —— Twist Space Technology 的「深度化学扭曲仪」
+	 * （{@code GTCMRecipe.IntensifyChemicalDistorterRecipes}）。它的配方几乎全是
+	 * N 个输入 -> 1 个输出，正好落在单产出闸门能采信的区间里，覆盖了一批此前
+	 * 无 EMC 的塑料/有机产物。</p>
+	 */
+	private static final String[][] EXTERNAL_RECIPE_MAPS = {
+		{ "TwistSpaceTechnology", "gtcm.recipe.IntensifyChemicalDistorterRecipes" } };
 
 	private void processAllCategory(RecipeMap<?> recipeMap) {
 		for (GTRecipe gtre : recipeMap.getAllRecipes())

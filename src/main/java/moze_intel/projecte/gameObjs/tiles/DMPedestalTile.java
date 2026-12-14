@@ -1,6 +1,7 @@
 package moze_intel.projecte.gameObjs.tiles;
 
 import moze_intel.projecte.api.item.IPedestalItem;
+import moze_intel.projecte.gameObjs.items.IPedestalFluidSource;
 import moze_intel.projecte.network.PacketHandler;
 import moze_intel.projecte.network.packets.SyncPedestalPKT;
 import net.minecraft.entity.player.EntityPlayer;
@@ -10,9 +11,15 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.Packet;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTankInfo;
+import net.minecraftforge.fluids.IFluidHandler;
 
-public class DMPedestalTile extends TileEmc implements IInventory
+public class DMPedestalTile extends TileEmc implements IInventory, IFluidHandler
 {
 	private boolean isActive = false;
 	private ItemStack[] inventory = new ItemStack[1];
@@ -20,6 +27,9 @@ public class DMPedestalTile extends TileEmc implements IInventory
 	private int particleCooldown = 10;
 	private int activityCooldown = 0;
 	public double centeredX, centeredY, centeredZ;
+
+	/** 每个动作向每个相邻流体容器最多推这么多 mB；目标满了会被 fill 自身拒收。 */
+	public static final int PE_PUSH_MB = 1000;
 
 	public DMPedestalTile() {
 		super();
@@ -40,6 +50,9 @@ public class DMPedestalTile extends TileEmc implements IInventory
 			effectBounds = AxisAlignedBB.getBoundingBox(centeredX - 4.5, centeredY - 4.5, centeredZ - 4.5,
 				centeredX + 4.5, centeredY + 4.5, centeredZ + 4.5);
 		}
+
+		// 流体源与激活解耦：未激活也要往邻居推（GT 裸管道不会主动 drain 邻居）
+		pe$pushToNeighbours();
 
 		if (!isActive) return;
 
@@ -193,6 +206,7 @@ public class DMPedestalTile extends TileEmc implements IInventory
 			itemStack.stackSize = this.getInventoryStackLimit();
 
 		this.markDirty();
+		pe$notifyNeighbours();
 	}
 
 	@Override
@@ -285,5 +299,110 @@ public class DMPedestalTile extends TileEmc implements IInventory
 			}
 		}
 		this.isActive = newState;
+	}
+
+	/**
+	 * 解析当前对外供出的流体：槽空、物品不提供、或物品明说关闭（如冷却 -1）时返回 null。
+	 * <b>不要求台座已激活</b>——只要槽里是供流饰品，台座就是源。
+	 */
+	private FluidStack pe$pedestalFluid()
+	{
+		ItemStack stack = inventory[0];
+		if (stack == null || !(stack.getItem() instanceof IPedestalFluidSource source))
+			return null;
+
+		FluidStack fluid = source.getPedestalFluid(stack);
+		if (fluid == null || fluid.getFluid() == null || fluid.amount <= 0)
+			return null;
+
+		return fluid;
+	}
+
+	/**
+	 * 每 tick 主动把源流体 fill 进相邻 6 面的流体容器。
+	 *
+	 * <p>GT5U 的 {@code MTEFluidPipe} 全文没有对邻居调用过 {@code drain}——它只靠 {@code fill} 进水、
+	 * 再 {@code distributeFluid()} 推出去，所以「实现 IFluidHandler 等着被抽」对裸管道永远无效，
+	 * 必须由台座推进去。Mek 之类的主动 drain 消费者走的是同一套 {@code IFluidHandler}，两条路都通。</p>
+	 */
+	private void pe$pushToNeighbours()
+	{
+		if (worldObj == null || worldObj.isRemote)
+			return;
+
+		FluidStack src = pe$pedestalFluid();
+		if (src == null)
+			return;
+
+		for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS)
+		{
+			TileEntity te = worldObj.getTileEntity(xCoord + dir.offsetX, yCoord + dir.offsetY, zCoord + dir.offsetZ);
+			if (!(te instanceof IFluidHandler target) || te == this)
+				continue;
+
+			target.fill(dir.getOpposite(), new FluidStack(src.getFluid(), PE_PUSH_MB), true);
+		}
+	}
+
+	/**
+	 * 槽位内容变化后通知邻居重算：GT 管道要 {@code getTankInfo(side).length > 0} 才会连上来，
+	 * 而它的重连挂在 {@code onNeighborBlockChange} → {@code setCheckConnections()} 上。
+	 */
+	private void pe$notifyNeighbours()
+	{
+		if (worldObj == null || worldObj.isRemote)
+			return;
+
+		worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, getBlockType());
+	}
+
+	/** 台座是「源」不是「槽」：往里灌永远是 0。 */
+	@Override
+	public int fill(ForgeDirection from, FluidStack resource, boolean doFill) {
+		return 0;
+	}
+
+	@Override
+	public boolean canFill(ForgeDirection from, Fluid fluid) {
+		return false;
+	}
+
+	@Override
+	public boolean canDrain(ForgeDirection from, Fluid fluid)
+	{
+		FluidStack src = pe$pedestalFluid();
+		return fluid != null && src != null && src.getFluid() == fluid;
+	}
+
+	/** 无限：不扣任何存量，{@code doDrain} 两个取值返回同一个结果。 */
+	@Override
+	public FluidStack drain(ForgeDirection from, int maxDrain, boolean doDrain)
+	{
+		FluidStack src = pe$pedestalFluid();
+		if (src == null)
+			return null;
+
+		return new FluidStack(src.getFluid(), Math.min(Math.max(maxDrain, 0), src.amount));
+	}
+
+	@Override
+	public FluidStack drain(ForgeDirection from, FluidStack resource, boolean doDrain)
+	{
+		FluidStack src = pe$pedestalFluid();
+		if (resource == null || src == null || !resource.isFluidEqual(src))
+			return null;
+
+		return new FluidStack(src.getFluid(), Math.min(resource.amount, src.amount));
+	}
+
+	/** 每次都新建 FluidStack —— 调用方可以随意改返回值，不能影响下一次查询。 */
+	@Override
+	public FluidTankInfo[] getTankInfo(ForgeDirection from)
+	{
+		FluidStack src = pe$pedestalFluid();
+		if (src == null)
+			return new FluidTankInfo[0];
+
+		return new FluidTankInfo[] { new FluidTankInfo(new FluidStack(src.getFluid(), src.amount), src.amount) };
 	}
 }

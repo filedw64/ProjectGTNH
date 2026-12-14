@@ -8,11 +8,12 @@ import org.lwjgl.input.Keyboard;
  */
 public enum PEKeybind
 {
-	ARMOR_TOGGLE("pe.key.armor_toggle", Keyboard.KEY_F),
 	CHARGE("pe.key.charge", Keyboard.KEY_V),
 	EXTRA_FUNCTION("pe.key.extra_function", Keyboard.KEY_C),
 	FIRE_PROJECTILE("pe.key.fire_projectile", Keyboard.KEY_R),
-	MODE("pe.key.mode", Keyboard.KEY_G);
+	MODE("pe.key.mode", Keyboard.KEY_G),
+	// 追加在末尾：KeyPressPKT 按 ordinal 在线上传，位置固定能让老存档/老客户端里的序号保持原义
+	ARMOR_CONFIG("pe.key.armor_config", Keyboard.KEY_P);
 
 
 	public final String keyName;

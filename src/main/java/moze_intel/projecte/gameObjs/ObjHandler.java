@@ -1,6 +1,7 @@
 package moze_intel.projecte.gameObjs;
 
 import cpw.mods.fml.common.IFuelHandler;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.registry.EntityRegistry;
 import cpw.mods.fml.common.registry.GameRegistry;
 import moze_intel.projecte.PECore;
@@ -19,12 +20,15 @@ import moze_intel.projecte.gameObjs.blocks.NovaCatalyst;
 import moze_intel.projecte.gameObjs.blocks.Pedestal;
 import moze_intel.projecte.gameObjs.blocks.Relay;
 import moze_intel.projecte.gameObjs.blocks.TransmutationStone;
+import moze_intel.projecte.gameObjs.blocks.UEGA;
 import moze_intel.projecte.gameObjs.customRecipes.RecipeAlchemyBag;
+import moze_intel.projecte.gameObjs.customRecipes.RecipeConcreteFromWaterBucket;
 import moze_intel.projecte.gameObjs.customRecipes.RecipeCovalenceRepair;
 import moze_intel.projecte.gameObjs.customRecipes.RecipeShapelessExpansionStar;
 import moze_intel.projecte.gameObjs.customRecipes.RecipeShapelessHidden;
 import moze_intel.projecte.gameObjs.entity.EntityFireProjectile;
 import moze_intel.projecte.gameObjs.entity.EntityHomingArrow;
+import moze_intel.projecte.gameObjs.entity.EntityImmortalItem;
 import moze_intel.projecte.gameObjs.entity.EntityLavaProjectile;
 import moze_intel.projecte.gameObjs.entity.EntityLensProjectile;
 import moze_intel.projecte.gameObjs.entity.EntityLootBall;
@@ -37,16 +41,20 @@ import moze_intel.projecte.gameObjs.entity.EntityWaterProjectile;
 import moze_intel.projecte.gameObjs.items.AlchemicalBag;
 import moze_intel.projecte.gameObjs.items.AlchemicalFuel;
 import moze_intel.projecte.gameObjs.items.ArcaneTransmutationTablet;
+import moze_intel.projecte.gameObjs.items.BrickForm;
 import moze_intel.projecte.gameObjs.items.CataliticLens;
 import moze_intel.projecte.gameObjs.items.CovalenceDust;
+import moze_intel.projecte.gameObjs.items.DarkMatterBucket;
 import moze_intel.projecte.gameObjs.items.DestructionCatalyst;
 import moze_intel.projecte.gameObjs.items.DiviningRodHigh;
 import moze_intel.projecte.gameObjs.items.DiviningRodLow;
 import moze_intel.projecte.gameObjs.items.DiviningRodMedium;
 import moze_intel.projecte.gameObjs.items.EvertideAmulet;
+import moze_intel.projecte.gameObjs.items.FluidBucket;
 import moze_intel.projecte.gameObjs.items.GemEternalDensity;
 import moze_intel.projecte.gameObjs.items.HyperkineticLens;
 import moze_intel.projecte.gameObjs.items.InfiniteFuel;
+import moze_intel.projecte.gameObjs.items.ItemPureNote;
 import moze_intel.projecte.gameObjs.items.InfiniteSteak;
 import moze_intel.projecte.gameObjs.items.BuildersWand;
 import moze_intel.projecte.gameObjs.items.ExpansionStar;
@@ -55,11 +63,13 @@ import moze_intel.projecte.gameObjs.items.Matter;
 import moze_intel.projecte.gameObjs.items.MercurialEye;
 import moze_intel.projecte.gameObjs.items.PEManual;
 import moze_intel.projecte.gameObjs.items.PhilosophersStone;
+import moze_intel.projecte.gameObjs.items.RedMatterBucket;
 import moze_intel.projecte.gameObjs.items.RepairTalisman;
 import moze_intel.projecte.gameObjs.items.RodOfHarmony;
 import moze_intel.projecte.gameObjs.items.TimeWatch;
 import moze_intel.projecte.gameObjs.items.Tome;
 import moze_intel.projecte.gameObjs.items.TransmutationTablet;
+import moze_intel.projecte.gameObjs.items.UniverseBucket;
 import moze_intel.projecte.gameObjs.items.VolcaniteAmulet;
 import moze_intel.projecte.gameObjs.items.armor.DMArmor;
 import moze_intel.projecte.gameObjs.items.armor.GemChest;
@@ -104,7 +114,7 @@ import moze_intel.projecte.gameObjs.items.tools.DarkPick;
 import moze_intel.projecte.gameObjs.items.tools.DarkShears;
 import moze_intel.projecte.gameObjs.items.tools.DarkShovel;
 import moze_intel.projecte.gameObjs.items.tools.DarkSword;
-import moze_intel.projecte.gameObjs.items.tools.GemBow;
+import moze_intel.projecte.gameObjs.items.tools.StarlightBow;
 import moze_intel.projecte.gameObjs.items.tools.RedAxe;
 import moze_intel.projecte.gameObjs.items.tools.RedBow;
 import moze_intel.projecte.gameObjs.items.tools.RedHammer;
@@ -115,6 +125,7 @@ import moze_intel.projecte.gameObjs.items.tools.RedShears;
 import moze_intel.projecte.gameObjs.items.tools.RedShovel;
 import moze_intel.projecte.gameObjs.items.tools.RedStar;
 import moze_intel.projecte.gameObjs.items.tools.RedSword;
+import moze_intel.projecte.gameObjs.tiles.AEGUTile;
 import moze_intel.projecte.gameObjs.tiles.AlchChestTile;
 import moze_intel.projecte.gameObjs.tiles.CollectorMK1Tile;
 import moze_intel.projecte.gameObjs.tiles.CollectorMK2Tile;
@@ -128,8 +139,10 @@ import moze_intel.projecte.gameObjs.tiles.RMFurnaceTile;
 import moze_intel.projecte.gameObjs.tiles.RelayMK1Tile;
 import moze_intel.projecte.gameObjs.tiles.RelayMK2Tile;
 import moze_intel.projecte.gameObjs.tiles.RelayMK3Tile;
+import moze_intel.projecte.gameObjs.tiles.UEGATile;
 import moze_intel.projecte.utils.Constants;
 import moze_intel.projecte.utils.EnumArmorType;
+import moze_intel.projecte.utils.PELogger;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.enchantment.Enchantment;
@@ -138,6 +151,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.RecipeSorter;
 import net.minecraftforge.oredict.RecipeSorter.Category;
@@ -174,6 +188,7 @@ public class ObjHandler
 	public static Block novaCatalyst = new NovaCatalyst();
 	public static Block novaCataclysm = new NovaCataclysm();
 	public static Block aegu = new AEGU();
+	public static Block uega = new UEGA();
 
 	public static Item philosStone = new PhilosophersStone();
 	public static Item alchBag = new AlchemicalBag();
@@ -263,12 +278,32 @@ public class ObjHandler
 	public static Item manual = new PEManual();
 
 	public static Item arcaneTablet = new ArcaneTransmutationTablet();
+	/**
+	 * 角色 56（神秘时代「天堂研究台」）的转化产物「纯净笔记」：一本研究笔记 + 六种原初源质各 10 份换来的，右键完成那项研究。
+	 * 图标复用本模组已有的 tome 纹理（见 {@link ItemPureNote}），本波不新增 png。
+	 */
+	public static Item pureNote = new ItemPureNote();
 	public static Item buildersWand = new BuildersWand();
 	public static Item rodOfHarmony = new RodOfHarmony();
 
+	/**
+	 * 砖模板两档：暗物质版 4800 次（= 木模板 300 × 16）后自毁，红物质版永不磨损。
+	 * 物品本身不依赖任何模组，所以无论 dreamcraft 在不在都注册；能不能合出来由 postInit 的配方决定。
+	 */
+	public static BrickForm brickFormDark = new BrickForm(false);
+	public static BrickForm brickFormRed = new BrickForm(true);
+
+	/**
+	 * 多流体桶三档：暗物质 4×640_000（唯一能在世界里收/倒的）、红物质 12×25_600_000、桶中宇宙 36×1_024_000_000。
+	 * 贴图与语言键由另一分片给（{@code dark_matter_bucket.png} 等 3 张 + {@code pe.fluid_bucket.*} 4 条）。
+	 */
+	public static Item darkMatterBucket = new DarkMatterBucket();
+	public static Item redMatterBucket = new RedMatterBucket();
+	public static Item universeBucket = new UniverseBucket();
+
 	public static Item dmBow = new DarkBow();
 	public static Item rmBow = new RedBow();
-	public static Item stormBow = new GemBow();
+	public static Item stormBow = new StarlightBow();
 
 	public static void register() {
 		// Blocks without ItemBlock
@@ -282,6 +317,9 @@ public class ObjHandler
 
 		if (ProjectEConfig.enableAEGU)
 			GameRegistry.registerBlock(aegu, "aegu");
+
+		if (ProjectEConfig.enableUEGA)
+			GameRegistry.registerBlock(uega, "uega");
 
 		// Blocks with ItemBlock
 		GameRegistry.registerBlock(alchChest, ItemAlchemyChestBlock.class, "alchemical_chest");
@@ -409,6 +447,9 @@ public class ObjHandler
 		if (ProjectEConfig.enableArcaneTablet)
 			GameRegistry.registerItem(arcaneTablet, arcaneTablet.getUnlocalizedName());
 
+		// 纯净笔记没有配置开关：它是角色 56 结算出来的物品，关掉开关只会让那台机器的产物无处可落。
+		GameRegistry.registerItem(pureNote, pureNote.getUnlocalizedName());
+
 		if (ProjectEConfig.enableInfiniteFuel)
 			GameRegistry.registerItem(infiniteFuel, infiniteFuel.getUnlocalizedName());
 
@@ -420,6 +461,13 @@ public class ObjHandler
 
 		if (ProjectEConfig.enableRodOfHarmony)
 			GameRegistry.registerItem(rodOfHarmony, rodOfHarmony.getUnlocalizedName());
+
+		GameRegistry.registerItem(brickFormDark, brickFormDark.getUnlocalizedName());
+		GameRegistry.registerItem(brickFormRed, brickFormRed.getUnlocalizedName());
+
+		GameRegistry.registerItem(darkMatterBucket, darkMatterBucket.getUnlocalizedName());
+		GameRegistry.registerItem(redMatterBucket, redMatterBucket.getUnlocalizedName());
+		GameRegistry.registerItem(universeBucket, universeBucket.getUnlocalizedName());
 
 		//Tile Entities
 		GameRegistry.registerTileEntityWithAlternatives(AlchChestTile.class, "AlchChestTile", "Alchemical Chest Tile");
@@ -435,6 +483,8 @@ public class ObjHandler
 		GameRegistry.registerTileEntityWithAlternatives(RelayMK2Tile.class, "RelayMK2Tile", "AM Relay MK2 Tile");
 		GameRegistry.registerTileEntityWithAlternatives(RelayMK3Tile.class, "RelayMK3Tile", "AM Relay MK3 Tile");
 		GameRegistry.registerTileEntityWithAlternatives(DMPedestalTile.class, "DMPedestalTile", "DM Pedestal Tile");
+		GameRegistry.registerTileEntityWithAlternatives(AEGUTile.class, "AEGUTile", "Alchemical Energy Generating Unit");
+		GameRegistry.registerTileEntityWithAlternatives(UEGATile.class, "UEGATile", "Ultimate Energy Generating Array");
 
 		//Entities
 		EntityRegistry.registerModEntity(EntityWaterProjectile.class, "WaterProjectile", 1, PECore.instance, 256, 10, true);
@@ -449,6 +499,104 @@ public class ObjHandler
 		EntityRegistry.registerModEntity(EntitySWRGProjectile.class, "LightningProjectile", 10, PECore.instance, 256, 10, true);
 
 		EntityRegistry.registerModEntity(EntityPEArrow.class, "PEArrow", 11, PECore.instance, 128, 20, true);
+
+		// 不朽掉落物：不注册的话 writeToNBTOptional 过不去（EntityList 按精确类查表），
+		// 区块一卸载物品就静默消失——"永不消失"会变成"换个区块就没了"。
+		EntityRegistry.registerModEntity(EntityImmortalItem.class, "ImmortalItem", 12, PECore.instance, 64, 20, true);
+	}
+
+	public static void addBrickFormRecipes()
+	{
+		// dreamcraft 的 WoodenBrickForm 在它自己的 PreLoad 里注册，preInit 阶段还不一定能拿到，
+		// 所以这一组配方只能在 postInit 之后调；拿不到就把升级路径整体放弃，让玩家继续用木模板。
+		if (!Loader.isModLoaded("dreamcraft"))
+		{
+			PELogger.logWarn("dreamcraft is absent: skipping the Dark/Red Matter Brick Form recipes.");
+			return;
+		}
+
+		// 注册名带 item. 前缀：YamCore 的 ModItemManager 直接把 getUnlocalizedNameForRegistration()
+		// （= Item.getUnlocalizedName()，内部会拼 "item."）喂给 GameRegistry.registerItem，
+		// 与 PECore.remap 里 findItem(MODID, "item.pe_" + ...) 的口径一致。裸名是版本漂移兜底。
+		Item woodenForm = GameRegistry.findItem("dreamcraft", "item.WoodenBrickForm");
+
+		if (woodenForm != null)
+			PELogger.logInfo("Brick Form recipes: resolved dreamcraft:item.WoodenBrickForm.");
+
+		if (woodenForm == null)
+		{
+			woodenForm = GameRegistry.findItem("dreamcraft", "WoodenBrickForm");
+
+			if (woodenForm != null)
+				PELogger.logInfo("Brick Form recipes: fell back to dreamcraft:WoodenBrickForm (no item. prefix).");
+		}
+
+		if (woodenForm == null)
+		{
+			PELogger.logWarn("dreamcraft:item.WoodenBrickForm is unresolved: skipping the Dark/Red Matter Brick Form recipes.");
+			return;
+		}
+
+		// 32767 是原版 ShapedRecipes 的通配 damage 值：木模板被用过后 damage 会涨，不写通配就永远匹配不上。
+		GameRegistry.addShapedRecipe(new ItemStack(brickFormDark, 1),
+			"DDD", "DFD", "DDD",
+			'D', new ItemStack(matter, 1, 0), 'F', new ItemStack(woodenForm, 1, 32767));
+
+		GameRegistry.addShapedRecipe(new ItemStack(brickFormRed, 1),
+			"RRR", "RFR", "RRR",
+			'R', new ItemStack(matter, 1, 1), 'F', new ItemStack(brickFormDark, 1, 32767));
+	}
+
+	/**
+	 * 「水桶 + 石粉四件套 → 同一只桶（水换混凝土）」三档各一条。必须是 postInit（同 {@link #addBrickFormRecipes()}）：
+	 * GT 的粉在它自己的 postInit 里才进 oreDict、它的混凝土流体也在那时才进 {@code FluidRegistry}，
+	 * preInit 阶段解析必然全空。<b>缺 GT 的整合包</b>同样靠这里整体跳过，不影响启动。
+	 * <p>
+	 * 「石英矿砂」在 GTNH 里有多个可能的名字（{@code dustQuartzSand} / {@code sandQuartzSand} / {@code dustQuartzite}），
+	 * 到底吃的是哪个只有运行日志能回答，所以下面那行 {@code logInfo} 把解析结果全打出来。
+	 */
+	public static void addConcreteRecipes()
+	{
+		String calcite = resolveOre("dustCalcite");
+		String stone = resolveOre("dustStone");
+		String clay = resolveOre("dustClay");
+		String quartzSand = resolveOre("dustQuartzSand", "sandQuartzSand", "dustQuartzite");
+		String concrete = resolveFluid("concrete", "Concrete", "molten.concrete", "molten.Concrete");
+
+		if (calcite == null || stone == null || clay == null || quartzSand == null || concrete == null)
+		{
+			PELogger.logWarn("Concrete bucket recipes: unresolved input(s) - calcite=%s stone=%s clay=%s quartzSand=%s concrete=%s; skipping all 3 recipes.",
+				String.valueOf(calcite), String.valueOf(stone), String.valueOf(clay), String.valueOf(quartzSand),
+				String.valueOf(concrete));
+			return;
+		}
+
+		GameRegistry.addRecipe(new RecipeConcreteFromWaterBucket((FluidBucket) darkMatterBucket, calcite, stone, quartzSand, clay, concrete));
+		GameRegistry.addRecipe(new RecipeConcreteFromWaterBucket((FluidBucket) redMatterBucket, calcite, stone, quartzSand, clay, concrete));
+		GameRegistry.addRecipe(new RecipeConcreteFromWaterBucket((FluidBucket) universeBucket, calcite, stone, quartzSand, clay, concrete));
+
+		RecipeSorter.register("ProjectE Concrete Bucket Recipes", RecipeConcreteFromWaterBucket.class, Category.SHAPELESS, "before:minecraft:shapeless");
+
+		PELogger.logInfo("Concrete bucket recipes: registered 3 (dark/red/universe); calcite=%s quartzSand=%s stone=%s clay=%s concrete=%s; 1000mB water -> 1000mB concrete.",
+			calcite, quartzSand, stone, clay, concrete);
+	}
+
+	/** 按顺序试一批 oreDict 名，返回第一个有内容的；全空返回 null。 */
+	private static String resolveOre(String... names)
+	{
+		for (String name : names)
+			if (!OreDictionary.getOres(name).isEmpty()) return name;
+
+		return null;
+	}
+
+	/** 同上，查流体注册表。 */
+	private static String resolveFluid(String... names)
+	{
+		for (String name : names)
+			if (FluidRegistry.getFluid(name) != null) return name;
+
+		return null;
 	}
 
 	public static void addRecipes()
@@ -509,6 +657,14 @@ public class ObjHandler
 
 		//Collectors
 		GameRegistry.addShapedRecipe(new ItemStack(energyCollector), "GTG", "GDG", "GFG", 'G', Blocks.glowstone, 'F', Blocks.furnace, 'D', diamondBlockReplacement, 'T', Blocks.glass);
+		//AEGU: a collector wrapped in dark matter
+		if (ProjectEConfig.enableAEGU)
+			GameRegistry.addShapedRecipe(new ItemStack(aegu), "DGD", "GCG", "DGD", 'D', matter, 'G', Blocks.glowstone, 'C', energyCollector);
+		//UEGA: an AEGU ringed by red matter, crowned with a dragon egg and three nether stars.
+		//All nine cells are used - four red matter blocks in the corners, the dragon egg in the middle, three
+		//nether stars on three edges and the AEGU on the fourth - because the material list is exactly nine items.
+		if (ProjectEConfig.enableUEGA)
+			GameRegistry.addShapedRecipe(new ItemStack(uega), "RNR", "NDN", "RAR", 'R', new ItemStack(matterBlock, 1, 1), 'N', Items.nether_star, 'D', Blocks.dragon_egg, 'A', aegu);
 		GameRegistry.addShapedRecipe(new ItemStack(collectorMK2), "GDG", "GCG", "GGG", 'G', Blocks.glowstone, 'C', energyCollector, 'D', matter);
 		GameRegistry.addShapedRecipe(new ItemStack(collectorMK3), "GRG", "GCG", "GGG", 'G', Blocks.glowstone, 'C', collectorMK2, 'R', new ItemStack(matter, 1, 1));
 
@@ -672,8 +828,11 @@ public class ObjHandler
 			RecipeSorter.register("Expansion Star Recipes", RecipeShapelessExpansionStar.class, Category.SHAPELESS, "before:minecraft:shaped");
 		}
 
+		// 奥术桌的造价对齐它多出来的能力：6 个红物质 + 工作台 + 熔炉 + 转化桌
 		if (ProjectEConfig.enableArcaneTablet)
-			GameRegistry.addShapelessRecipe(new ItemStack(arcaneTablet), transmutationTablet, Blocks.crafting_table);
+			GameRegistry.addShapelessRecipe(new ItemStack(arcaneTablet), new ItemStack(matter, 1, 1), new ItemStack(matter, 1, 1),
+				new ItemStack(matter, 1, 1), new ItemStack(matter, 1, 1), new ItemStack(matter, 1, 1), new ItemStack(matter, 1, 1),
+				Blocks.crafting_table, Blocks.furnace, transmutationTablet);
 
 		if (ProjectEConfig.enableBuildersWand)
 			GameRegistry.addShapedRecipe(new ItemStack(buildersWand), "XXP", "XSX", "OXX", 'P', philosStone, 'S', new ItemStack(kleinStars, 1, 5), 'O', kleinStars);
@@ -690,6 +849,16 @@ public class ObjHandler
 		RecipeSorter.register("Alchemical Bag Recipes", RecipeAlchemyBag.class, Category.SHAPELESS, "before:minecraft:shaped");
 		RecipeSorter.register("Covalence Repair Recipes", RecipeCovalenceRepair.class, Category.SHAPELESS, "before:minecraft:shaped");
 		RecipeSorter.register("Klein Star Recipes", RecipeShapelessHidden.class, Category.SHAPELESS, "before:minecraft:shaped");
+
+		// 多流体桶三档：水桶 →（暗物质包裹）→ 红物质 →（暗/红块 + Omega 星 + 下界之星）→ 桶中宇宙
+		GameRegistry.addShapedRecipe(new ItemStack(darkMatterBucket), "B B", "MBM", " M ",
+			'B', Items.bucket, 'M', new ItemStack(matter, 1, 0));
+		GameRegistry.addShapedRecipe(new ItemStack(redMatterBucket), " R ", "RDR", " R ",
+			'R', new ItemStack(matter, 1, 1), 'D', new ItemStack(darkMatterBucket, 1, 32767));
+		GameRegistry.addShapedRecipe(new ItemStack(universeBucket), "DKD", "NUN", "RKR",
+			'D', new ItemStack(matterBlock, 1, 0), 'R', new ItemStack(matterBlock, 1, 1),
+			'K', new ItemStack(kleinStars, 1, 5), 'N', Items.nether_star,
+			'U', new ItemStack(redMatterBucket, 1, 32767));
 
 		//Fuel Values
 		GameRegistry.registerFuelHandler(new FuelHandler());

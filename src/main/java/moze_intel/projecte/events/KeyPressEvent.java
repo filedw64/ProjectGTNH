@@ -8,12 +8,19 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ChatComponentTranslation;
+import moze_intel.projecte.gameObjs.gui.GUIGemConfig;
 import moze_intel.projecte.gameObjs.gui.GUIMercurialShape;
+import moze_intel.projecte.gameObjs.gui.GUITimeWatch;
 import moze_intel.projecte.gameObjs.items.MercurialEye;
+import moze_intel.projecte.gameObjs.items.TimeWatch;
+import moze_intel.projecte.gameObjs.items.armor.GemArmorBase;
+import moze_intel.projecte.gameObjs.items.timewatch.TimeWatchBindings;
 import moze_intel.projecte.network.PacketHandler;
 import moze_intel.projecte.network.packets.KeyPressPKT;
 import moze_intel.projecte.utils.ClientKeyHelper;
 import moze_intel.projecte.utils.PEKeybind;
+import moze_intel.projecte.utils.ToolSetting;
 
 import java.util.Map;
 
@@ -25,12 +32,56 @@ public class KeyPressEvent
 		// 避免高频事件下的重复哈希查找开销
 		for (Map.Entry<KeyBinding, PEKeybind> entry : ClientKeyHelper.mcToPe.entrySet()) {
 			if (entry.getKey().isPressed()) {
+				// 宝石套装设置面板只在客户端打开，改值走 GemConfigPKT，没必要再发一个空操作包
+				if (entry.getValue() == PEKeybind.ARMOR_CONFIG) {
+					openGemConfig();
+					continue;
+				}
 				// MercurialEye 的菜单仅在客户端打开，无需额外发送一个空操作包。
 				if (entry.getValue() != PEKeybind.EXTRA_FUNCTION || !openMercurialGui()) {
 					PacketHandler.sendToServer(new KeyPressPKT(entry.getValue()));
 				}
+				// 怀表的 G：切模式在服务端做，面板在客户端开——两边算的是同一页（见 openTimeWatchGui）
+				if (entry.getValue() == PEKeybind.MODE) openTimeWatchGui();
 			}
 		}
+	}
+
+	/**
+	 * 按 G 时把怀表面板翻到<b>下一个模式</b>那一页。
+	 * <p>
+	 * 服务端那一步要一个来回，所以这里按同一个公式先算：{@code changeMode} 就是
+	 * {@code (damage + 1) % 4}，本地与服务端必然算出同一页，面板不会先闪一下旧页。
+	 * <p>
+	 * 面板已经开着时不重开（{@code currentScreen != null}）：那种情况由 {@code GUITimeWatch.keyTyped}
+	 * 自己认 G 键翻页，重开反而会把正在编辑的倍率框丢掉。
+	 */
+	private void openTimeWatchGui() {
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc.thePlayer == null || mc.currentScreen != null) return;
+
+		ItemStack held = mc.thePlayer.getHeldItem();
+		if (held == null || !(held.getItem() instanceof TimeWatch)) return;
+
+		mc.displayGuiScreen(new GUITimeWatch((held.getItemDamage() + 1) % TimeWatchBindings.MODE_COUNT));
+	}
+
+	/**
+	 * 打开宝石套装设置面板。面板里用页签切换四件套装 + 一个「手持物品」页签，所以穿着任意一件、
+	 * 或者手上拿着可调物品（{@link ToolSetting#isSupported}：钉头锤 / 拳剑 / 奥法指环……）就开得出来；
+	 * 每帧现读对应护甲槽与手持物品的 NBT，点按钮只发包。
+	 */
+	private boolean openGemConfig() {
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc.thePlayer == null || mc.currentScreen != null) return false;
+
+		if (!GemArmorBase.hasAnyPiece(mc.thePlayer) && !ToolSetting.isSupported(mc.thePlayer.getHeldItem())) {
+			mc.thePlayer.addChatMessage(new ChatComponentTranslation("pe.gem.config.no_boots"));
+			return false;
+		}
+
+		mc.displayGuiScreen(new GUIGemConfig());
+		return true;
 	}
 
 	/**

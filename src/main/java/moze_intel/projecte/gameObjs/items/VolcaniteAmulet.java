@@ -37,7 +37,7 @@ import java.util.List;
 
 // 强化：添加了 IFluidContainerItem 接口实现
 @Optional.Interface(iface = "baubles.api.IBauble", modid = "Baubles")
-public class VolcaniteAmulet extends ItemPE implements IProjectileShooter, IBauble, IPedestalItem, IFireProtector, IFluidContainerItem
+public class VolcaniteAmulet extends ItemPE implements IProjectileShooter, IBauble, IPedestalItem, IFireProtector, IFluidContainerItem, IPedestalFluidSource
 {
 	public VolcaniteAmulet()
 	{
@@ -175,6 +175,14 @@ public class VolcaniteAmulet extends ItemPE implements IProjectileShooter, IBaub
 	}
 	/** End IFluidContainerItem **/
 
+	/** 放上台座后（无需激活），台座成为无限岩浆源；冷却为 -1 时该功能整体关闭。 */
+	@Override
+	public FluidStack getPedestalFluid(ItemStack stack)
+	{
+		return ProjectEConfig.volcanitePedCooldown == -1 ? null
+			: new FluidStack(FluidRegistry.LAVA, getCapacity(stack));
+	}
+
 	@Override
 	@SideOnly(Side.CLIENT)
 	public void registerIcons(IIconRegister register)
@@ -259,6 +267,7 @@ public class VolcaniteAmulet extends ItemPE implements IProjectileShooter, IBaub
 		{
 			list.add(EnumChatFormatting.BLUE + StatCollector.translateToLocal("pe.volcanite.pedestal1"));
 			list.add(EnumChatFormatting.BLUE + String.format(StatCollector.translateToLocal("pe.volcanite.pedestal2"), MathUtils.tickToSecFormatted(ProjectEConfig.volcanitePedCooldown)));
+			list.add(EnumChatFormatting.BLUE + StatCollector.translateToLocal("pe.volcanite.pedestal3"));
 		}
 		return list;
 	}
